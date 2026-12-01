@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { STAGE_KEYS } from '../../../lib/pipeline'
-import { isSpam } from '../../../lib/spamFilter'
+import { analyzeSubmission } from '../../../lib/spamFilter'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -68,10 +68,29 @@ export async function POST(request) {
     const isManualEntry = source === 'calendar' || source === 'manual' || source === 'admin'
     if (!isManualEntry) {
       if (!email) return NextResponse.json({ error: 'Missing email' }, { status: 400 })
-      const spamReason = isSpam({ name, email, phone, address, message, service_type, referral_source, company })
-      if (spamReason) {
-        console.log(`[SPAM BLOCKED] reason=${spamReason} name="${name}" email="${email}" address="${address || ''}"`)
-        // Respond like a normal success so bots don't learn they were filtered. No row, no contact, no text.
+      const verdict = analyzeSubmission({ name, email, phone, address, message, service_type, referral_source, company })
+      if (verdict.blocked) {
+        console.log(`[SPAM BLOCKED] reason=${verdict.reason} matches=${verdict.matches.join('|')} name="${name}" email="${email}" address="${address || ''}"`)
+        // Keep a copy so a real person caught by mistake can be moved back to Requests
+        // from https://www.waterhelpme.com/admin/contacts/blocked. Honeypot hits are pure
+        // bots, so those are not stored.
+        if (verdict.reason !== 'honeypot') {
+          const { error: blockedError } = await supabase.from('rsa_blocked_submissions').insert([{
+            name: name || null,
+            email: email || null,
+            phone: phone || null,
+            address: address || null,
+            message: message || null,
+            service_type: service_type || null,
+            referral_source: referral_source || null,
+            source: source || 'website',
+            reason: verdict.reason,
+            score: verdict.score,
+            matches: verdict.matches,
+          }])
+          if (blockedError) console.error('[SPAM BLOCKED] failed to store:', blockedError.message)
+        }
+        // Respond like a normal success so bots don't learn they were filtered. No contact, no text.
         return NextResponse.json({ success: true })
       }
     }

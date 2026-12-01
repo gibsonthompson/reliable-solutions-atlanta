@@ -79,14 +79,15 @@ export async function POST(request) {
 
     const { data, error } = await supabase
       .from('contact_submissions')
-      .select('name, phone, email, service_type, scheduled_date, scheduled_time, address, message, referral_source')
+      .select('name, phone, email, service_type, scheduled_date, scheduled_time, address, message, referral_source, source')
       .eq('id', id)
       .single()
     if (error || !data) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     // Second line of defense: never text the team about something that looks like spam,
-    // no matter how the row got into the table.
-    const spamReason = isSpam(data)
+    // no matter how the row got into the table. Requests an admin moved back from the
+    // Blocked list were already reviewed by a person, so they always go through.
+    const spamReason = data.source === 'website_restored' ? null : isSpam(data)
     if (spamReason) {
       console.log(`[SPAM BLOCKED] notify skipped reason=${spamReason} id=${id} name="${data.name}"`)
       return NextResponse.json({ success: true, skipped: 'spam' })

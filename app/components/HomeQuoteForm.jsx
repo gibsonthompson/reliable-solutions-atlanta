@@ -83,7 +83,10 @@ export default function HomeQuoteForm({ services }) {
 
       notify(id, 'new_lead')
 
-      setStatus('booking')
+      // No id means the submission was held for review (spam filter). Skip the
+      // booking step, since there is no request to attach a date to, and show
+      // the normal thank-you.
+      setStatus(id ? 'booking' : 'complete')
       setFormData({ name: '', email: '', phone: '', address: '', service_type: '', referral_source: '' })
     } catch (error) {
       setStatus('error')
