@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import BookingCalendar from './BookingCalendar'
 import { notify } from './notify'
 
 export default function ContactForm() {
@@ -16,8 +15,6 @@ export default function ContactForm() {
   })
   const [honeypot, setHoneypot] = useState('')
   const [status, setStatus] = useState('idle')
-  const [leadId, setLeadId] = useState(null)
-  const [leadName, setLeadName] = useState('')
 
   const serviceOptions = [
     'Basement Waterproofing',
@@ -63,47 +60,32 @@ export default function ContactForm() {
 
       const result = await response.json()
       const id = result.data?.id || null
-      setLeadId(id)
-      setLeadName(formData.name)
 
       notify(id, 'new_lead')
 
-      // No id means the submission was held for review (spam filter). Skip the
-      // booking step, since there is no request to attach a date to, and show
-      // the normal thank-you.
-      setStatus(id ? 'booking' : 'complete')
+      // Request received. Show the thank-you; the team gets the new lead alert.
+      setStatus('complete')
       setFormData({ name: '', email: '', phone: '', address: '', service_type: '', referral_source: '', message: '' })
     } catch (error) {
       setStatus('error')
     }
   }
 
-  if (status === 'booking' || status === 'complete') {
-    if (status === 'complete') {
-      return (
-        <div className="bg-green-500/20 backdrop-blur-sm rounded-xl p-8 text-center">
-          <svg className="w-16 h-16 text-green-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <h3 className="text-2xl font-bold text-white mb-2">Thank You!</h3>
-          <p className="text-white/90 mb-4">We&apos;ve received your request and will contact you shortly.</p>
-          <button
-            onClick={() => { setStatus('idle'); setLeadId(null) }}
-            className="px-6 py-2 bg-white text-[#273373] rounded-lg font-semibold hover:bg-gray-100 transition-colors"
-          >
-            Submit Another Request
-          </button>
-        </div>
-      )
-    }
-
+  if (status === 'complete') {
     return (
-      <BookingCalendar
-        leadId={leadId}
-        leadName={leadName}
-        variant="dark"
-        onComplete={() => setStatus('complete')}
-      />
+      <div className="bg-green-500/20 backdrop-blur-sm rounded-xl p-8 text-center">
+        <svg className="w-16 h-16 text-green-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <h3 className="text-2xl font-bold text-white mb-2">Thank You!</h3>
+        <p className="text-white/90 mb-4">We&apos;ve received your request and will contact you shortly.</p>
+        <button
+          onClick={() => setStatus('idle')}
+          className="px-6 py-2 bg-white text-[#273373] rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+        >
+          Submit Another Request
+        </button>
+      </div>
     )
   }
 

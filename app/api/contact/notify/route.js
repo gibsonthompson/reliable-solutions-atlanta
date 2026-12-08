@@ -64,8 +64,6 @@ function formatDateForSms(dateStr) {
   return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-
 // type: 'new_lead' | 'booked' | 'skipped'
 // Customer-facing confirmation texts are disabled. This endpoint only sends
 // internal team/admin alerts to the numbers in rsa_notification_recipients.
@@ -73,9 +71,6 @@ export async function POST(request) {
   try {
     const { id, type } = await request.json()
     if (!id || !type) return NextResponse.json({ error: 'Missing id or type' }, { status: 400 })
-
-    // Wait 60 seconds server-side before sending (lets customer complete booking flow)
-    await sleep(60000)
 
     const { data, error } = await supabase
       .from('contact_submissions')

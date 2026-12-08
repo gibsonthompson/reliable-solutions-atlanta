@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import BookingCalendar from './BookingCalendar'
 import { notify } from './notify'
 
 export default function HomeQuoteForm({ services }) {
@@ -16,8 +15,6 @@ export default function HomeQuoteForm({ services }) {
   const [honeypot, setHoneypot] = useState('')
   const [status, setStatus] = useState('idle')
   const [phoneError, setPhoneError] = useState('')
-  const [leadId, setLeadId] = useState(null)
-  const [leadName, setLeadName] = useState('')
 
   const referralOptions = [
     'Google Search',
@@ -70,8 +67,6 @@ export default function HomeQuoteForm({ services }) {
 
       const result = await response.json()
       const id = result.data?.id || null
-      setLeadId(id)
-      setLeadName(formData.name)
 
       // Fire Meta Pixel Lead event
       if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
@@ -83,44 +78,31 @@ export default function HomeQuoteForm({ services }) {
 
       notify(id, 'new_lead')
 
-      // No id means the submission was held for review (spam filter). Skip the
-      // booking step, since there is no request to attach a date to, and show
-      // the normal thank-you.
-      setStatus(id ? 'booking' : 'complete')
+      // Request received. Show the thank-you; the team gets the new lead alert.
+      setStatus('complete')
       setFormData({ name: '', email: '', phone: '', address: '', service_type: '', referral_source: '' })
     } catch (error) {
       setStatus('error')
     }
   }
 
-  if (status === 'booking' || status === 'complete') {
-    if (status === 'complete') {
-      return (
-        <div className="text-center py-8">
-          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <h3 className="text-xl font-bold text-[#273373] mb-2">Thank You!</h3>
-          <p className="text-gray-600 mb-4">We&apos;ll contact you shortly.</p>
-          <button
-            onClick={() => { setStatus('idle'); setLeadId(null) }}
-            className="text-[#115997] font-semibold hover:underline"
-          >
-            Submit another request
-          </button>
-        </div>
-      )
-    }
-
+  if (status === 'complete') {
     return (
-      <BookingCalendar
-        leadId={leadId}
-        leadName={leadName}
-        variant="light"
-        onComplete={() => setStatus('complete')}
-      />
+      <div className="text-center py-8">
+        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <h3 className="text-xl font-bold text-[#273373] mb-2">Thank You!</h3>
+        <p className="text-gray-600 mb-4">We&apos;ll contact you shortly.</p>
+        <button
+          onClick={() => setStatus('idle')}
+          className="text-[#115997] font-semibold hover:underline"
+        >
+          Submit another request
+        </button>
+      </div>
     )
   }
 
