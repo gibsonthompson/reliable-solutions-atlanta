@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { phoneKey } from '../../../../lib/reviews'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -144,14 +145,16 @@ async function handleBulkImport({ leads, columnMapping, defaultSource }) {
 
   // Get existing emails to check duplicates
   const existingEmails = new Set()
+  const existingPhones = new Set()
   const { data: existing } = await supabase
     .from('rsa_prospects')
-    .select('email')
-    .not('email', 'is', null)
+    .select('email, phone')
 
   if (existing) {
     existing.forEach(p => {
       if (p.email) existingEmails.add(p.email.toLowerCase().trim())
+      const key = phoneKey(p.phone)
+      if (key) existingPhones.add(key)
     })
   }
 
@@ -170,16 +173,16 @@ async function handleBulkImport({ leads, columnMapping, defaultSource }) {
       for (const [fieldKey, csvHeader] of Object.entries(columnMapping)) {
         if (!csvHeader || !csvHeader.trim()) continue // Skip unmapped fields
 
-        const value = row[csvHeader]
-        if (!value || !value.trim()) continue // Skip empty values
+        const value = row[csvHeader] == null ? '' : String(row[csvHeader]).trim()
+        if (!value) continue // Skip empty values
 
         // Only set recognized database columns
         if (VALID_COLUMNS.includes(fieldKey)) {
-          prospect[fieldKey] = value.trim()
+          prospect[fieldKey] = value
         }
         // Handle alternate key names
         if (fieldKey === 'contact_name' && !prospect.name) {
-          prospect.name = value.trim()
+          prospect.name = value
         }
       }
 
@@ -189,15 +192,15 @@ async function handleBulkImport({ leads, columnMapping, defaultSource }) {
         continue
       }
 
-      // Check duplicate by email
-      if (prospect.email) {
-        const emailLower = prospect.email.toLowerCase().trim()
-        if (existingEmails.has(emailLower)) {
-          duplicates++
-          continue
-        }
-        existingEmails.add(emailLower)
+      // Check duplicate by email or phone (customer lists often have no email)
+      const emailLower = prospect.email ? prospect.email.toLowerCase().trim() : ''
+      const phone = phoneKey(prospect.phone)
+      if ((emailLower && existingEmails.has(emailLower)) || (phone && existingPhones.has(phone))) {
+        duplicates++
+        continue
       }
+      if (emailLower) existingEmails.add(emailLower)
+      if (phone) existingPhones.add(phone)
 
       toInsert.push(prospect)
     } catch (err) {

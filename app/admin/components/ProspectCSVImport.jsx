@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useCallback } from 'react'
+import ThemedSelect from './ThemedSelect'
 
 const PROSPECT_FIELDS = [
   { key: 'name', label: 'Name', required: true },
@@ -12,7 +13,8 @@ const PROSPECT_FIELDS = [
 ]
 
 const SOURCE_OPTIONS = [
-  { value: 'csv_import', label: 'CSV Import' },
+  { value: 'customer_list', label: 'Past Customers' },
+  { value: 'csv_import', label: 'File Import' },
   { value: 'meta_ads', label: 'Meta Ads' },
   { value: 'linkedin', label: 'LinkedIn' },
   { value: 'google', label: 'Google Search' },
@@ -27,6 +29,13 @@ const AUTO_MAP = {
   'full_name': 'name',
   'contact name': 'name',
   'contact_name': 'name',
+  'customer': 'name',
+  'customer name': 'name',
+  'customer_name': 'name',
+  'client': 'name',
+  'client name': 'name',
+  'homeowner': 'name',
+  'homeowner name': 'name',
   'agent name': 'name',
   'agent': 'name',
   'first name': '_first_name',
@@ -51,6 +60,10 @@ const AUTO_MAP = {
   'mobile phone': 'phone',
   'cell': 'phone',
   'cell phone': 'phone',
+  'primary phone': 'phone',
+  'home phone': 'phone',
+  'phone 1': 'phone',
+  'telephone': 'phone',
   'work phone': 'phone',
   'office phone': 'phone',
   'direct phone': 'phone',
@@ -66,6 +79,10 @@ const AUTO_MAP = {
   'broker': 'brokerage',
   'broker name': 'brokerage',
   'area': 'area',
+  'address': 'area',
+  'street address': 'area',
+  'property address': 'area',
+  'job address': 'area',
   'market': 'area',
   'city': 'area',
   'location': 'area',
@@ -154,7 +171,7 @@ function fuzzyMatch(header) {
   if (lower.includes('service')) return 'area'
   if (lower.includes('email')) return 'email'
   if (lower.includes('phone') || lower.includes('mobile') || lower.includes('cell')) return 'phone'
-  if (lower.includes('area') || lower.includes('market') || lower.includes('city') || lower.includes('region')) return 'area'
+  if (lower.includes('area') || lower.includes('market') || lower.includes('city') || lower.includes('region') || lower.includes('address')) return 'area'
   if (lower.includes('campaign') || lower.includes('ad_name') || lower.includes('ad name')) return 'notes'
   return null
 }
@@ -227,14 +244,14 @@ function isMetaCSV(headers) {
   return lower.has('ad_id') || lower.has('campaign_id') || lower.has('platform') || lower.has('form_id') || lower.has('lead_status')
 }
 
-export default function ProspectCSVImport({ isOpen, onClose, onImportComplete }) {
+export default function ProspectCSVImport({ isOpen, onClose, onImportComplete, initialSource = 'csv_import' }) {
   const fileInputRef = useRef(null)
   const [step, setStep] = useState('upload')
   const [fileName, setFileName] = useState('')
   const [csvHeaders, setCsvHeaders] = useState([])
   const [csvRows, setCsvRows] = useState([])
   const [columnMapping, setColumnMapping] = useState({})
-  const [defaultSource, setDefaultSource] = useState('csv_import')
+  const [defaultSource, setDefaultSource] = useState(initialSource)
   const [importing, setImporting] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -244,7 +261,7 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete })
 
   const reset = () => {
     setStep('upload'); setFileName(''); setCsvHeaders([]); setCsvRows([])
-    setColumnMapping({}); setDefaultSource('csv_import'); setImporting(false)
+    setColumnMapping({}); setDefaultSource(initialSource); setImporting(false)
     setResult(null); setError(''); setFirstNameCol(null); setLastNameCol(null); setIsMeta(false)
   }
 
@@ -257,16 +274,19 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete })
   }, [])
 
   const processFile = (file) => {
-    if (!file.name.match(/\.(csv|tsv|txt)$/i)) {
-      setError('Please upload a CSV or TSV file')
+    const isExcel = /\.(xlsx|xls|xlsm)$/i.test(file.name)
+    if (!isExcel && !file.name.match(/\.(csv|tsv|txt)$/i)) {
+      setError('Please upload an Excel (.xlsx, .xls) or CSV file')
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('File too large. Maximum 5MB.')
+    if (file.size > 10 * 1024 * 1024) {
+      setError('File too large. Maximum 10MB.')
       return
     }
     setError('')
     setFileName(file.name)
+
+    if (isExcel) { processExcel(file); return }
 
     // Try UTF-16 first (Meta exports), fall back to UTF-8
     const reader = new FileReader()
@@ -294,10 +314,50 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete })
     reader.readAsText(file, 'UTF-8')
   }
 
+  // Excel: read every sheet, use the one with the most rows, and find the header
+  // row (the first row with at least two filled cells, so a title row above the
+  // table is skipped). Every value comes back as text, so phone numbers keep
+  // their digits instead of turning into numbers.
+  const processExcel = async (file) => {
+    try {
+      const XLSX = await import('xlsx')
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' })
+      let grid = []
+      for (const sheetName of workbook.SheetNames) {
+        const g = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, raw: false, defval: '', blankrows: false })
+        if (g.length > grid.length) grid = g
+      }
+      const filled = (r) => r.filter(c => String(c ?? '').trim()).length
+      const headerIdx = grid.findIndex((r, i) => i < 15 && filled(r) >= 2)
+      if (headerIdx === -1) { setError('Could not find a header row in that sheet.'); return }
+
+      const seen = {}
+      const headers = grid[headerIdx].map((h, i) => {
+        let name = String(h ?? '').trim() || `Column ${i + 1}`
+        if (seen[name]) { seen[name]++; name = `${name} (${seen[name]})` } else seen[name] = 1
+        return name
+      })
+      const rows = []
+      for (const r of grid.slice(headerIdx + 1)) {
+        if (!filled(r)) continue
+        const row = {}
+        headers.forEach((h, i) => { row[h] = String(r[i] ?? '').trim() })
+        rows.push(row)
+      }
+      handleParsedTable(headers, rows)
+    } catch (err) {
+      console.error('Excel parse failed:', err)
+      setError('Could not read that Excel file. Try saving it as .xlsx or CSV and upload again.')
+    }
+  }
+
   const handleParsedText = (text) => {
     const delimiter = detectDelimiter(text)
     const { headers, rows } = parseCSV(text, delimiter)
+    handleParsedTable(headers, rows)
+  }
 
+  const handleParsedTable = (headers, rows) => {
     if (headers.length === 0 || rows.length === 0) {
       setError('Could not parse file. Make sure it has headers and data rows.')
       return
@@ -412,8 +472,8 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete })
             <div>
               <h3 className="font-semibold text-[#273373] text-sm sm:text-base">Import Contacts</h3>
               <p className="text-xs text-gray-500">
-                {step === 'upload' && 'Upload your CSV file'}
-                {step === 'map' && `${csvRows.length} rows found${isMeta ? ' (Meta Ads detected)' : ''} — map columns`}
+                {step === 'upload' && 'Upload an Excel or CSV file'}
+                {step === 'map' && `${csvRows.length} rows found${isMeta ? ' (Meta Ads detected)' : ''}, map columns`}
                 {step === 'review' && 'Review before importing'}
                 {step === 'importing' && 'Importing...'}
                 {step === 'done' && 'Import complete'}
@@ -439,16 +499,16 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete })
             <div>
               <div className="rounded-xl p-8 sm:p-12 text-center cursor-pointer border-2 border-dashed border-gray-200 bg-gray-50 hover:bg-gray-100 transition-colors" onDragOver={(e) => e.preventDefault()} onDrop={handleFileDrop} onClick={() => fileInputRef.current?.click()}>
                 <svg className="w-10 h-10 text-gray-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
-                <p className="font-medium text-sm text-gray-700 mb-1">Drop your CSV here or click to browse</p>
-                <p className="text-xs text-gray-500">Supports .csv, .tsv files up to 5MB</p>
+                <p className="font-medium text-sm text-gray-700 mb-1">Drop your Excel or CSV file here or click to browse</p>
+                <p className="text-xs text-gray-500">Supports .xlsx, .xls, .csv files up to 10MB</p>
               </div>
-              <input ref={fileInputRef} type="file" accept=".csv,.tsv,.txt" onChange={(e) => { const f = e.target.files?.[0]; if (f) processFile(f) }} className="hidden" />
+              <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt" onChange={(e) => { const f = e.target.files?.[0]; if (f) processFile(f) }} className="hidden" />
               <div className="mt-4 rounded-xl p-4 bg-blue-50 border border-blue-100">
                 <p className="text-xs text-gray-700 font-medium mb-1">Supported formats:</p>
                 <p className="text-xs text-gray-500">- Meta / Facebook Ads lead exports (auto-detected)</p>
                 <p className="text-xs text-gray-500">- LinkedIn, Apollo, or any CRM export</p>
                 <p className="text-xs text-gray-500">- Include at minimum: Name and Email or Phone</p>
-                <p className="text-xs text-gray-500">- Duplicate emails will be skipped automatically</p>
+                <p className="text-xs text-gray-500">- Duplicate emails and phone numbers are skipped automatically</p>
               </div>
             </div>
           )}
@@ -465,9 +525,7 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete })
 
               <div>
                 <label className="block text-xs text-gray-500 mb-1.5">Lead Source</label>
-                <select value={defaultSource} onChange={(e) => setDefaultSource(e.target.value)} className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997] focus:border-transparent outline-none">
-                  {SOURCE_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-                </select>
+                <ThemedSelect value={defaultSource} onChange={setDefaultSource} options={SOURCE_OPTIONS} />
               </div>
 
               <div className="space-y-2">
@@ -477,10 +535,13 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete })
                       <p className="text-sm font-medium text-gray-800">{field.label}{field.required && <span className="text-red-500"> *</span>}</p>
                     </div>
                     <svg className="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-                    <select value={columnMapping[field.key] || ''} onChange={(e) => setColumnMapping(prev => ({ ...prev, [field.key]: e.target.value }))} className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-[#115997] focus:border-transparent outline-none">
-                      <option value="">-- Skip --</option>
-                      {csvHeaders.filter(h => !IGNORED_HEADERS.has(h.toLowerCase().trim())).map(h => <option key={h} value={h}>{h}</option>)}
-                    </select>
+                    <ThemedSelect
+                      className="flex-1 min-w-0"
+                      size="sm"
+                      value={columnMapping[field.key] || ''}
+                      onChange={(v) => setColumnMapping(prev => ({ ...prev, [field.key]: v }))}
+                      options={[{ value: '', label: 'Skip' }, ...csvHeaders.filter(h => !IGNORED_HEADERS.has(h.toLowerCase().trim())).map(h => ({ value: h, label: h }))]}
+                    />
                   </div>
                 ))}
               </div>
@@ -495,7 +556,7 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete })
               {isMeta && (
                 <div className="rounded-lg p-3 bg-blue-50 border border-blue-200 flex items-center gap-2">
                   <svg className="w-4 h-4 text-blue-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                  <p className="text-xs text-blue-700">Meta Ads format detected — phone numbers will be cleaned automatically</p>
+                  <p className="text-xs text-blue-700">Meta Ads format detected, phone numbers will be cleaned automatically</p>
                 </div>
               )}
 
@@ -533,7 +594,7 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete })
               {csvRows.length > 5 && <p className="text-xs text-center text-gray-400">...and {csvRows.length - 5} more rows</p>}
               <div className="rounded-xl p-4 bg-[#115997]/10 border border-[#115997]/20">
                 <p className="text-sm font-medium text-[#115997]">Ready to import {csvRows.length} contacts</p>
-                <p className="text-xs text-gray-500 mt-1">Source: {SOURCE_OPTIONS.find(s => s.value === defaultSource)?.label} · Duplicate emails will be skipped</p>
+                <p className="text-xs text-gray-500 mt-1">Source: {SOURCE_OPTIONS.find(s => s.value === defaultSource)?.label} · Duplicate emails and phones will be skipped</p>
               </div>
             </div>
           )}
@@ -552,7 +613,7 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete })
                 <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
               </div>
               <p className="text-lg font-semibold text-gray-800 mb-1">{result.imported} contact{result.imported !== 1 ? 's' : ''} imported</p>
-              {result.duplicates > 0 && <p className="text-sm text-amber-600">{result.duplicates} duplicate{result.duplicates !== 1 ? 's' : ''} skipped</p>}
+              {result.duplicates > 0 && <p className="text-sm text-amber-600">{result.duplicates} duplicate{result.duplicates !== 1 ? 's' : ''} skipped (same email or phone)</p>}
             </div>
           )}
         </div>
