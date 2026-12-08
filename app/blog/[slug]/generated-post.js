@@ -36,7 +36,10 @@ const CATEGORY_IMAGE = {
   'water-damage': '/images/portfolio/basement-waterproofing-interior.png',
 }
 
+// The post's own first photo is its search and share image; the category photo is the fallback.
 function postImageUrl(post) {
+  const first = (post.html_content || '').match(/<img[^>]+src="([^"]+)"/i)
+  if (first) return first[1].startsWith('http') ? first[1] : `${SITE_URL}${first[1]}`
   return `${SITE_URL}${CATEGORY_IMAGE[post.category] || '/images/og-image.jpg'}`
 }
 

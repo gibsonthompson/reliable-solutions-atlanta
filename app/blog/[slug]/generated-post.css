@@ -224,3 +224,27 @@
   color: #374151;
   line-height: 1.75;
 }
+
+/* Job photos inside posts */
+.generated-article .article-content figure {
+  margin: 2rem 0;
+}
+
+.generated-article .article-content figure img,
+.generated-article .article-content img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 560px;
+  object-fit: cover;
+  border-radius: 0.75rem;
+}
+
+.generated-article .article-content figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #6b7280;
+  text-wrap: pretty;
+}
+
