@@ -24,6 +24,59 @@ const CATEGORY_LABELS = {
   'guide': 'Guide',
 }
 
+const SITE_URL = 'https://www.waterhelpme.com'
+const BUSINESS_ID = `${SITE_URL}/#business`
+
+const CATEGORY_IMAGE = {
+  'foundation-repair': '/images/foundation-repair-atlanta.png',
+  'basement-waterproofing': '/images/portfolio/basement-waterproofing-interior.png',
+  'crawl-space': '/images/portfolio/crawl-space-encapsulation-vapor-barrier.png',
+  'drainage': '/images/portfolio/french-drain-pipe-installation.png',
+  'concrete-repair': '/images/portfolio/concrete-pad-finishing.png',
+  'water-damage': '/images/portfolio/basement-waterproofing-interior.png',
+}
+
+function postImageUrl(post) {
+  return `${SITE_URL}${CATEGORY_IMAGE[post.category] || '/images/og-image.jpg'}`
+}
+
+// The page builds all schema itself. Strip any script or style a post body carries
+// (older farm posts embedded their own FAQPage JSON-LD, which doubled the FAQ markup).
+function cleanHtml(html) {
+  return (html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+}
+
+// dateModified only moves when the post was edited after its publish day.
+function modifiedDate(post) {
+  const published = post.publish_date || null
+  const updated = post.updated_at ? new Date(post.updated_at).toISOString().split('T')[0] : null
+  if (published && updated && updated > published) return updated
+  return published || updated || undefined
+}
+
+export function generatedPostMetadata(post) {
+  const url = `${SITE_URL}/blog/${post.slug}`
+  const description = post.meta_description || post.title
+  return {
+    title: post.title,
+    description,
+    alternates: { canonical: `/blog/${post.slug}` },
+    openGraph: {
+      title: post.title,
+      description,
+      url,
+      type: 'article',
+      publishedTime: post.publish_date || undefined,
+      modifiedTime: modifiedDate(post),
+      authors: ['Reliable Solutions Atlanta'],
+      siteName: 'Reliable Solutions Atlanta',
+      images: [{ url: postImageUrl(post) }],
+    },
+  }
+}
+
 export async function getGeneratedPost(slug) {
   try {
     const { data: biz } = await blogSupabase
@@ -32,7 +85,7 @@ export async function getGeneratedPost(slug) {
 
     const { data: post } = await blogSupabase
       .from('blog_generated_posts')
-      .select('title, slug, html_content, meta_description, primary_keyword, secondary_keywords, category, publish_date, read_time, word_count, excerpt')
+      .select('title, slug, html_content, meta_description, primary_keyword, secondary_keywords, category, publish_date, updated_at, read_time, word_count, excerpt')
       .eq('business_id', biz.id)
       .eq('slug', slug)
       .eq('status', 'published')
@@ -138,7 +191,7 @@ export async function getGeneratedPostsForIndex() {
       excerpt: p.meta_description || '',
       category: CATEGORY_LABELS[p.category] || p.category || 'Guide',
       date: p.publish_date
-        ? new Date(p.publish_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+        ? new Date(`${p.publish_date}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
         : 'April 2026',
       readTime: p.read_time || `${Math.ceil((p.word_count || 2000) / 200)} min read`,
       image: pickImage(p.slug, p.category),
@@ -151,8 +204,10 @@ export async function getGeneratedPostsForIndex() {
 
 export function GeneratedPostPage({ post }) {
   const category = CATEGORY_LABELS[post.category] || post.category || 'Guide'
+  const html = cleanHtml(post.html_content)
+  const url = `${SITE_URL}/blog/${post.slug}`
   const publishDate = post.publish_date
-    ? new Date(post.publish_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    ? new Date(`${post.publish_date}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
     : new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
 
   // Extract FAQ items for schema
@@ -163,7 +218,7 @@ export function GeneratedPostPage({ post }) {
   ]
   for (const regex of patterns) {
     let m
-    while ((m = regex.exec(post.html_content)) !== null) {
+    while ((m = regex.exec(html)) !== null) {
       const q = m[1].replace(/<[^>]*>/g, '').trim()
       const a = m[2].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
       if (q && a) faqItems.push({ question: q, answer: a })
@@ -171,42 +226,38 @@ export function GeneratedPostPage({ post }) {
     if (faqItems.length > 0) break
   }
 
+  // One connected graph. Author and publisher point at the business entity that
+  // app/layout.js defines once for the whole site (HomeAndConstructionBusiness).
   const schemaGraph = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'Article',
+        '@id': `${url}#article`,
         headline: post.title,
         description: post.meta_description || post.title,
-        datePublished: post.publish_date || new Date().toISOString().split('T')[0],
-        dateModified: post.publish_date || new Date().toISOString().split('T')[0],
-        author: { '@id': 'https://www.waterhelpme.com/#organization' },
-        publisher: { '@id': 'https://www.waterhelpme.com/#organization' },
-        mainEntityOfPage: `https://www.waterhelpme.com/blog/${post.slug}`,
+        image: [postImageUrl(post)],
+        datePublished: post.publish_date || undefined,
+        dateModified: modifiedDate(post),
+        author: { '@id': BUSINESS_ID },
+        publisher: { '@id': BUSINESS_ID },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+        url,
         wordCount: post.word_count || undefined,
-      },
-      {
-        '@type': 'Organization',
-        '@id': 'https://www.waterhelpme.com/#organization',
-        name: 'Reliable Solutions Atlanta',
-        url: 'https://www.waterhelpme.com',
-        description: "Atlanta's Trusted Waterproofing & Foundation Experts",
-        foundingDate: '2015',
-        telephone: '770-895-2039',
-        email: 'rsolrepair@gmail.com',
-        areaServed: { '@type': 'State', name: 'Georgia' },
-        knowsAbout: ['basement waterproofing', 'foundation repair', 'crawl space encapsulation', 'French drain installation', 'concrete leveling', 'mold remediation'],
+        articleSection: category,
+        inLanguage: 'en-US',
       },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.waterhelpme.com' },
-          { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://www.waterhelpme.com/blog' },
-          { '@type': 'ListItem', position: 3, name: post.title },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
+          { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
+          { '@type': 'ListItem', position: 3, name: post.title, item: url },
         ],
       },
       ...(faqItems.length > 0 ? [{
         '@type': 'FAQPage',
+        '@id': `${url}#faq`,
         mainEntity: faqItems.map(faq => ({
           '@type': 'Question',
           name: faq.question,
@@ -234,7 +285,7 @@ export function GeneratedPostPage({ post }) {
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-[#273373] font-display mb-6">{post.title}</h1>
             <div className="w-24 h-1 bg-gradient-to-r from-[#115997] to-[#84d2f2] rounded-full mb-6"></div>
             <div className="flex items-center text-gray-500">
-              <span>{publishDate}</span>
+              <time dateTime={post.publish_date || undefined}>{publishDate}</time>
               <span className="mx-3">&bull;</span>
               <span>{post.read_time || `${Math.ceil((post.word_count || 2000) / 200)} min read`}</span>
             </div>
@@ -245,7 +296,7 @@ export function GeneratedPostPage({ post }) {
       <section className="pb-16 md:pb-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl generated-article">
-            <div className="article-content" dangerouslySetInnerHTML={{ __html: post.html_content }} />
+            <div className="article-content" dangerouslySetInnerHTML={{ __html: html }} />
           </div>
         </div>
       </section>
