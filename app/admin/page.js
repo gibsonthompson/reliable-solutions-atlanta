@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { useAdminAuth } from './layout'
 import { normalizeStage, estimateStep, followUpLabel, todayET, daysFromToday, TAGS } from '../../lib/pipeline'
-import EstimateFlow, { NewEstimateSheet } from './components/EstimateFlow'
+import { NewEstimateSheet } from './components/EstimateFlow'
 
 // Admin home: what needs doing right now, then today's crew and schedule,
 // then how the website is doing this week.
@@ -134,7 +134,7 @@ export default function DashboardPage() {
     const etToday = todayET()
     const estimates = contacts.filter(c => normalizeStage(c.status) === 'estimate')
     const followUps = estimates
-      .filter(c => !c.next_follow_up || c.next_follow_up <= etToday)
+      .filter(c => c.next_follow_up && c.next_follow_up <= etToday)
       .sort((a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0'))
     const jobs = contacts.filter(c => normalizeStage(c.status) === 'job')
     const unread = (inbox?.conversations || []).filter(c => (c.unread_count || 0) > 0)
@@ -162,7 +162,7 @@ export default function DashboardPage() {
   const p = d.site?.previous || {}
   const callChange = changePct(t.call_clicks || 0, p.call_clicks || 0)
 
-  const overdue = d.followUps.filter(c => !c.next_follow_up || daysFromToday(c.next_follow_up) < 0).length
+  const overdue = d.followUps.filter(c => c.next_follow_up && daysFromToday(c.next_follow_up) < 0).length
   const quotedTotal = d.estimates.reduce((sum, c) => sum + (Number(c.quoted_amount) || 0), 0)
   const jobsWeek = d.jobs.filter(c => { const x = daysFromToday(c.job_date); return x !== null && x >= 0 && x <= 7 }).length
   const onChanged = (updated, msg) => {
@@ -172,7 +172,7 @@ export default function DashboardPage() {
       const contacts = prev.contacts.some(c => c.id === updated.id) ? prev.contacts.map(c => (c.id === updated.id ? { ...c, ...updated } : c)) : [updated, ...prev.contacts]
       const etToday = todayET()
       const estimates = contacts.filter(c => normalizeStage(c.status) === 'estimate')
-      return { ...prev, contacts, estimates, jobs: contacts.filter(c => normalizeStage(c.status) === 'job'), followUps: estimates.filter(c => !c.next_follow_up || c.next_follow_up <= etToday).sort((a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0')) }
+      return { ...prev, contacts, estimates, jobs: contacts.filter(c => normalizeStage(c.status) === 'job'), followUps: estimates.filter(c => c.next_follow_up && c.next_follow_up <= etToday).sort((a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0')) }
     })
   }
 
@@ -187,7 +187,7 @@ export default function DashboardPage() {
   ]
 
   const shortcuts = [
-    { href: '/admin/contacts', label: 'Estimates', icon: I.doc, tone: 'bg-blue-50 text-blue-600' },
+    { href: '/admin/contacts', label: 'Contacts', icon: I.doc, tone: 'bg-blue-50 text-blue-600' },
     { href: '/admin/messaging', label: 'Inbox', icon: I.chat, tone: 'bg-violet-50 text-violet-600' },
     { href: '/admin/calendar', label: 'Calendar', icon: I.calendar, tone: 'bg-cyan-50 text-cyan-600' },
     { href: '/admin/schedule', label: 'Schedule', icon: I.schedule, tone: 'bg-indigo-50 text-indigo-600' },
@@ -247,15 +247,15 @@ export default function DashboardPage() {
 
       {/* Requests + website */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 mb-4 sm:mb-5 animate-[fadeUp_0.45s_ease-out]">
-        <Card title="Follow-Ups Due" dot="bg-amber-500" href="/admin/contacts?tab=due" linkLabel={d.followUps.length > 8 ? `All ${d.followUps.length}` : 'Estimates'} count={d.followUps.length} className="lg:col-span-2">
+        <Card title="Follow-Ups Due" dot="bg-amber-500" href="/admin/contacts?tab=due" linkLabel={d.followUps.length > 8 ? `All ${d.followUps.length}` : 'Contacts'} count={d.followUps.length} className="lg:col-span-2">
           {d.followUps.length === 0 ? <EmptyState icon={I.bell} text="All caught up. No follow-ups due." href="/admin/contacts?tab=estimate" linkLabel="See open estimates" /> : (
             <div className="divide-y divide-gray-50">
               {d.followUps.slice(0, 8).map(c => {
                 const step = estimateStep(c)
                 const f = followUpLabel(c.next_follow_up)
                 return (
-                  <div key={c.id} className="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
-                    <Link href={'/admin/contacts/' + c.id} className="flex items-center gap-3 min-w-0 flex-1 group">
+                  <Link key={c.id} href={'/admin/contacts/' + c.id} className="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50/70 active:bg-gray-100/70 transition-colors group">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-bold bg-blue-100 text-blue-700">{(c.name || '?').charAt(0).toUpperCase()}</span>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold text-gray-900 truncate group-hover:text-[#115997] transition-colors">{c.name}</p>
@@ -266,9 +266,10 @@ export default function DashboardPage() {
                           {c.service_type && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-gray-100 text-gray-600">{c.service_type}</span>}
                         </div>
                       </div>
-                    </Link>
-                    <EstimateFlow record={c} user={user} canMessage={can.messaging} onChanged={onChanged} compact className="sm:justify-end [&>span>*]:flex-1 sm:[&>span>*]:flex-none" />
-                  </div>
+                    </div>
+                    <span className="hidden sm:inline text-xs font-semibold text-[#115997] opacity-0 group-hover:opacity-100 transition-opacity">Open</span>
+                    <svg className="w-4 h-4 text-gray-300 group-hover:text-[#115997] flex-shrink-0 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                  </Link>
                 )
               })}
             </div>

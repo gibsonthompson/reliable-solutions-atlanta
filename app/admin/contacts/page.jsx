@@ -8,11 +8,14 @@ import ThemedSelect from '../components/ThemedSelect'
 import EstimateFlow, { NewEstimateSheet } from '../components/EstimateFlow'
 import { normalizeStage, getStage, estimateStep, followUpLabel, prettyDate, todayET, daysFromToday, TAGS } from '../../../lib/pipeline'
 
-// Estimates & Jobs: the working list for the whole flow.
+// Contacts: everyone who asked for a price, one row per person, grouped by
+// where they are in the flow. Tapping a row opens their contact page, where
+// everything for that person happens.
 //   Follow-Ups Due  every open estimate whose follow-up is today or late
 //   Estimates       every open estimate, soonest follow-up first
 //   Jobs            booked work, soonest date first
-//   Completed / Lost
+//   Completed / Lost / Everyone
+// Searching always looks through everyone, whatever tab is open.
 
 const SOURCE_NAMES = { google: 'Google', bing: 'Bing', facebook: 'Facebook', instagram: 'Instagram', nextdoor: 'Nextdoor', yelp: 'Yelp', chatgpt: 'ChatGPT', gbp: 'Google Profile', direct: 'Direct', homeadvisor: 'HomeAdvisor' }
 const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US')
@@ -32,6 +35,7 @@ const TABS = [
   { key: 'job', label: 'Jobs' },
   { key: 'completed', label: 'Completed' },
   { key: 'lost', label: 'Lost' },
+  { key: 'all', label: 'Everyone' },
 ]
 
 function RowPills({ r }) {
@@ -63,7 +67,7 @@ function WhenCell({ r }) {
   return <p className="text-xs text-gray-500 flex-shrink-0">{r.close_reason || 'Lost'}</p>
 }
 
-export default function EstimatesPage() {
+export default function ContactsPage() {
   const { user, hasPermission } = useAdminAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -99,6 +103,8 @@ export default function EstimatesPage() {
   useEffect(() => {
     const t = searchParams.get('tab')
     if (t && TABS.some(x => x.key === t)) setTab(t)
+    const q = searchParams.get('q')
+    if (q) setSearch(q)
     if (searchParams.get('new') === '1') { setShowNew(true); router.replace('/admin/contacts') }
   }, [searchParams, router])
 
@@ -110,11 +116,11 @@ export default function EstimatesPage() {
 
   const today = todayET()
   const groups = useMemo(() => {
-    const g = { due: [], estimate: [], job: [], completed: [], lost: [] }
+    const g = { due: [], estimate: [], job: [], completed: [], lost: [], all: rows }
     for (const r of rows) {
       const s = normalizeStage(r.status)
       g[s].push(r)
-      if (s === 'estimate' && (!r.next_follow_up || r.next_follow_up <= today)) g.due.push(r)
+      if (s === 'estimate' && (r.next_follow_up && r.next_follow_up <= today)) g.due.push(r)
     }
     return g
   }, [rows, today])
@@ -125,7 +131,7 @@ export default function EstimatesPage() {
     const jobValue = groups.job.reduce((s, r) => s + (Number(r.job_amount) || 0), 0)
     const doneMonth = groups.completed.filter(r => (r.completed_at || '').slice(0, 10) >= monthStart)
     return {
-      overdue: groups.due.filter(r => !r.next_follow_up || r.next_follow_up < today).length,
+      overdue: groups.due.filter(r => r.next_follow_up && r.next_follow_up < today).length,
       openQuoted, jobValue,
       doneMonth: doneMonth.length,
       doneValue: doneMonth.reduce((s, r) => s + (Number(r.job_amount) || 0), 0),
@@ -134,8 +140,9 @@ export default function EstimatesPage() {
   }, [groups, today, monthStart])
 
   const list = useMemo(() => {
-    let l = groups[tab] || []
-    if ((tab === 'estimate' || tab === 'due') && stepFilter !== 'all') {
+    const searching = !!search.trim()
+    let l = searching ? groups.all : (groups[tab] || [])
+    if (!searching && (tab === 'estimate' || tab === 'due') && stepFilter !== 'all') {
       l = l.filter(r => stepFilter === 'missed' ? (r.tags || []).includes('needs_follow_up') : stepFilter === 'cold' ? (r.tags || []).includes('gone_cold') : estimateStep(r).key === stepFilter)
     }
     if (search.trim()) {
@@ -145,15 +152,16 @@ export default function EstimatesPage() {
     }
     const by = {
       due: (a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0') || new Date(a.created_at) - new Date(b.created_at),
-      estimate: (a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0'),
+      estimate: (a, b) => (a.next_follow_up || '9').localeCompare(b.next_follow_up || '9') || new Date(b.created_at) - new Date(a.created_at),
       job: (a, b) => (a.job_date || '9').localeCompare(b.job_date || '9'),
       completed: (a, b) => new Date(b.completed_at || b.updated_at || 0) - new Date(a.completed_at || a.updated_at || 0),
       lost: (a, b) => new Date(b.lost_at || b.updated_at || 0) - new Date(a.lost_at || a.updated_at || 0),
+      all: (a, b) => new Date(b.created_at) - new Date(a.created_at),
     }
     const sorted = [...l]
     if (sortBy === 'newest') sorted.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
     else if (sortBy === 'oldest') sorted.sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
-    else sorted.sort(by[tab])
+    else sorted.sort(searching ? by.all : by[tab])
     return sorted
   }, [groups, tab, stepFilter, search, sortBy])
 
@@ -187,8 +195,8 @@ export default function EstimatesPage() {
     <div className="px-4 py-5 sm:py-8 pb-24">
       <div className="flex items-center justify-between gap-3 mb-5 animate-[fadeUp_0.3s_ease-out]">
         <div className="min-w-0">
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">Estimates And Jobs</h2>
-          <p className="text-gray-400 text-sm mt-0.5 [text-wrap:pretty] hidden sm:block">Estimate, then Job, then Completed. Every open estimate has a follow-up date.</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">Contacts</h2>
+          <p className="text-gray-400 text-sm mt-0.5 [text-wrap:pretty] hidden sm:block">Tap anyone to text them, follow up, book the job or send a review.</p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           <button onClick={() => setShowHelp(true)} aria-label="Help" className="w-10 h-10 flex items-center justify-center text-gray-400 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 hover:text-gray-600 transition-all"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.065 2.05-1.37 2.772-1.153.508.153.942.535 1.025 1.059.108.685-.378 1.232-.816 1.627-.39.354-.816.659-.816 1.267V13m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></button>
@@ -228,13 +236,15 @@ export default function EstimatesPage() {
         <div className="flex gap-2 flex-1">
           <div className="relative flex-1">
             <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-            <input type="text" placeholder="Search name, phone, address..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ fontSize: '16px' }} className="w-full pl-10 pr-4 h-10 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" />
+            <input type="text" placeholder="Search everyone: name, phone, address..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ fontSize: '16px' }} className="w-full pl-10 pr-4 h-10 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" />
           </div>
-          <ThemedSelect value={sortBy} onChange={setSortBy} className="w-44 flex-shrink-0" buttonClassName="h-10 px-3 bg-white border border-gray-200 rounded-xl text-sm" options={[{ value: 'smart', label: tab === 'job' ? 'Soonest Job' : tab === 'due' || tab === 'estimate' ? 'Follow-Up Date' : 'Most Recent' }, { value: 'newest', label: 'Newest First' }, { value: 'oldest', label: 'Oldest First' }]} />
+          <ThemedSelect value={sortBy} onChange={setSortBy} className="w-44 flex-shrink-0" buttonClassName="h-10 px-3 bg-white border border-gray-200 rounded-xl text-sm" options={[{ value: 'smart', label: search.trim() || tab === 'all' ? 'Newest First' : tab === 'job' ? 'Soonest Job' : tab === 'due' || tab === 'estimate' ? 'Follow-Up Date' : 'Most Recent' }, { value: 'newest', label: 'Newest First' }, { value: 'oldest', label: 'Oldest First' }]} />
         </div>
       </div>
 
-      {(tab === 'estimate' || tab === 'due') && (
+      {search.trim() && <p className="text-xs font-semibold text-gray-500 mb-3">{list.length} {list.length === 1 ? 'match' : 'matches'} across everyone</p>}
+
+      {!search.trim() && (tab === 'estimate' || tab === 'due') && (
         <div className="mb-4 -mx-4 px-4 overflow-x-auto scrollbar-hide">
           <div className="flex gap-1.5 sm:flex-wrap py-1">
             {STEP_CHIPS.filter(c => c.key === 'all' || c.n > 0).map(c => (
@@ -256,7 +266,7 @@ export default function EstimatesPage() {
           <>
             <div className="hidden lg:block">
               <table className="w-full">
-                <thead className="bg-gray-50/70"><tr className="text-xs font-semibold text-gray-500"><th className="px-5 py-3 text-left">Customer</th><th className="px-5 py-3 text-left">Where They Are</th><th className="px-5 py-3 text-left w-40">{tab === 'job' ? 'Job Date' : tab === 'completed' ? 'Completed' : tab === 'lost' ? 'Reason' : 'Next Follow-Up'}</th><th className="px-5 py-3 text-right">Next Step</th></tr></thead>
+                <thead className="bg-gray-50/70"><tr className="text-xs font-semibold text-gray-500"><th className="px-5 py-3 text-left">Customer</th><th className="px-5 py-3 text-left">Where They Are</th><th className="px-5 py-3 text-left w-40">{search.trim() || tab === 'all' ? 'Status' : tab === 'job' ? 'Job Date' : tab === 'completed' ? 'Completed' : tab === 'lost' ? 'Reason' : 'Next Follow-Up'}</th><th className="px-5 py-3 text-right">Next Step</th></tr></thead>
                 <tbody className="divide-y divide-gray-100">
                   {list.map(r => (
                     <tr key={r.id} onClick={() => router.push('/admin/contacts/' + r.id)} className="hover:bg-gray-50/70 transition-colors cursor-pointer group">
@@ -303,13 +313,14 @@ export default function EstimatesPage() {
       {showHelp && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowHelp(false)}>
           <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 border-b border-gray-100"><div className="w-8 h-1 bg-gray-300 rounded-full mx-auto mb-3 sm:hidden" /><div className="flex items-center justify-between"><h3 className="text-lg font-bold text-gray-900">How Estimates And Jobs Work</h3><button onClick={() => setShowHelp(false)} aria-label="Close" className="text-gray-400 hover:text-gray-600"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button></div></div>
+            <div className="p-5 border-b border-gray-100"><div className="w-8 h-1 bg-gray-300 rounded-full mx-auto mb-3 sm:hidden" /><div className="flex items-center justify-between"><h3 className="text-lg font-bold text-gray-900">How Contacts Work</h3><button onClick={() => setShowHelp(false)} aria-label="Close" className="text-gray-400 hover:text-gray-600"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button></div></div>
             <div className="p-5 space-y-4">
               {[
+                ['One page per person', 'Tap anyone to open their contact page. Call, text, the Inbox conversation, email, the Google review text and every step of their estimate or job are all on that page.'],
                 ['1. Estimate', 'Every website request lands here on its own, with a follow-up due the same day. Add phone-in or referral estimates with New Estimate.'],
-                ['2. Follow up until they decide', 'Text writes the follow-up message for you and logs it when you send it. Log is for calls: one tap for no answer, or pick what happened when you talked (inspection booked, quote given, thinking it over, yes or no). The next follow-up date is set for you: 2 days, then 4, then 7. After 4 tries with no answer it is marked Gone Cold and checked every 2 weeks.'],
+                ['2. Follow up until they decide', 'Text opens a window with the right message for where they are (follow-up, quote check-in, job confirmation and more). Edit it, then tap Send. Nothing goes out until you do. Log is for calls: one tap for no answer, or pick what happened when you talked. The next follow-up date is set for you: 2 days, then 4, then 7. After 4 tries with no answer it is marked Gone Cold and checked every 2 weeks.'],
                 ['3. Convert To Job', 'When they say yes. Add the job date, price and crew. It goes on the Schedule and Calendar.'],
-                ['4. Job Completed', 'When the work is done. They are saved as a past customer and you can send the Google review text right away.'],
+                ['4. Job Completed', 'When the work is done. You see the Google review text before it sends and can send it right away.'],
                 ['Where they are', 'Each estimate shows its real step: Needs Inspection, Inspection Booked, Needs Quote (inspected but no price yet) or Quoted. Missed Follow-Up marks older estimates nobody got back to.'],
               ].map(([h, t]) => <div key={h}><h4 className="text-sm font-bold text-gray-800 mb-1">{h}</h4><p className="text-sm text-gray-500 leading-relaxed">{t}</p></div>)}
             </div>

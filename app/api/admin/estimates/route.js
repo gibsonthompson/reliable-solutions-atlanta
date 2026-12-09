@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { verifyAdmin } from '../../../../lib/admin-auth'
-import { todayET, addDaysET, nextFollowUpAfter, COLD_AFTER, SERVICE_OPTIONS } from '../../../../lib/pipeline'
+import { todayET, addDaysET, nextFollowUpAfter, COLD_AFTER, SERVICE_OPTIONS, normalizeStage } from '../../../../lib/pipeline'
+import { DEFAULT_REVIEW_LINK, formatPhoneForSms } from '../../../../lib/reviews'
 
 // Every step of the Estimate -> Job -> Completed flow goes through here, so each
 // step updates the record, its follow-up date and the history the same way
@@ -18,6 +19,11 @@ import { todayET, addDaysET, nextFollowUpAfter, COLD_AFTER, SERVICE_OPTIONS } fr
 //   complete        job done; marks them a past customer for review texts
 //   lost            did not go ahead, with a reason
 //   reopen          back to an open estimate, follow-up today
+//   text_sent       a text went out from the Text window (counts as a follow-up when asked)
+//   review_info     what the Review Text window needs: message, link, last one sent
+//   review_sent     note a review text on the history
+//   update_info     name, phone, email, service, address, notes, assigned to
+//   resolve_prospect  { prospect_id } -> the record for that person (old Contacts links)
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -111,6 +117,25 @@ export async function POST(request) {
       return NextResponse.json({ success: true, data })
     }
 
+    // ---------- Old Contacts links: find this person's record ----------
+    if (action === 'resolve_prospect') {
+      const { data: p } = await supabase.from('rsa_prospects').select('*').eq('id', body.prospect_id).maybeSingle()
+      if (!p) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+      const phone = digits(p.phone)
+      const email = p.email ? String(p.email).toLowerCase().trim() : null
+      const { data: subs } = await supabase.from('contact_submissions').select('id, phone, email, status, created_at').order('created_at', { ascending: false }).limit(5000)
+      const matches = (subs || []).filter(s => (phone.length === 10 && digits(s.phone) === phone) || (email && String(s.email || '').toLowerCase() === email))
+      const best = matches.find(s => !['lost', 'completed'].includes(normalizeStage(s.status))) || matches[0]
+      if (best) return NextResponse.json({ success: true, id: best.id })
+      const { data: made, error: mErr } = await supabase.from('contact_submissions').insert([{
+        name: p.name, phone: phone || '0000000000', email: email || 'noemail@placeholder.com', address: p.address || null,
+        service_type: p.area && SERVICE_OPTIONS.includes(p.area) ? p.area : 'Other', notes: p.notes || null,
+        status: p.is_customer ? 'completed' : 'estimate', source: p.source || 'manual', next_follow_up: null,
+      }]).select('id').single()
+      if (mErr) return NextResponse.json({ error: mErr.message }, { status: 500 })
+      return NextResponse.json({ success: true, id: made.id })
+    }
+
     if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
     const { data: c, error: getErr } = await supabase.from('contact_submissions').select('*').eq('id', id).single()
     if (getErr || !c) return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -118,9 +143,9 @@ export async function POST(request) {
     let update = {}
     let result = {}
 
-    switch (action) {
-      // ---------- Follow-up logged ----------
-      case 'follow_up': {
+    // Logs one follow-up try and sets the next date.
+    async function followUp() {
+      {
         const method = ['text', 'call_no_answer', 'voicemail', 'talked', 'email', 'in_person'].includes(body.method) ? body.method : 'text'
         const count = (c.followup_count || 0) + 1
         let tags = withoutTags(c.tags, ['needs_follow_up'])
@@ -128,10 +153,66 @@ export async function POST(request) {
         else if (count >= COLD_AFTER && !tags.includes('gone_cold')) tags = [...tags, 'gone_cold']
         const next = validDate(body.next_follow_up) || (method === 'talked' ? addDaysET(2) : nextFollowUpAfter(count))
         update = { followup_count: count, last_follow_up_at: new Date().toISOString(), last_contacted_at: new Date().toISOString(), next_follow_up: next, tags }
-        await log(id, 'follow_up', { new_value: method, note: clean(body.note, 1000) })
-        result.next_follow_up = next
+        await log(id, 'follow_up', { new_value: method, note: clean(body.note, 1600) })
+        const { data, error } = await supabase.from('contact_submissions').update(update).eq('id', id).select(SELECT).single()
+        if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+        return NextResponse.json({ success: true, data, next_follow_up: next })
+      }
+    }
+
+    switch (action) {
+      // ---------- Follow-up logged ----------
+      case 'text_sent': {
+        const text = clean(body.body, 1600)
+        if (body.follow_up && normalizeStage(c.status) === 'estimate') { body.method = 'text'; body.note = text; return await followUp() }
+        update = { last_contacted_at: new Date().toISOString() }
+        await log(id, 'sms_sent', { note: text })
         break
       }
+
+      case 'review_info': {
+        const prospectId = await ensureProspect(c.email === 'noemail@placeholder.com' ? { ...c, email: null } : c, { customer: normalizeStage(c.status) === 'completed' })
+        const [{ data: settings }, sentRes] = await Promise.all([
+          supabase.from('rsa_review_settings').select('review_link, message_template').eq('id', 1).maybeSingle(),
+          formatPhoneForSms(c.phone)
+            ? supabase.from('rsa_review_requests').select('created_at').eq('phone_snapshot', formatPhoneForSms(c.phone)).eq('status', 'sent').order('created_at', { ascending: false }).limit(1)
+            : Promise.resolve({ data: [] }),
+        ])
+        return NextResponse.json({
+          success: true,
+          prospect_id: prospectId,
+          review_link: settings?.review_link || DEFAULT_REVIEW_LINK,
+          message_template: settings?.message_template || 'Hi {first_name}, thank you for choosing Reliable Solutions Atlanta! If you have a minute, a quick Google review would mean a lot to our team: {link}',
+          last_sent_at: sentRes.data?.[0]?.created_at || null,
+        })
+      }
+
+      // ---------- Contact details edited on the record page ----------
+      case 'update_info': {
+        const has = (k) => Object.prototype.hasOwnProperty.call(body, k)
+        if (has('name')) { const n = clean(body.name, 120); if (!n) return NextResponse.json({ error: 'Name is required' }, { status: 400 }); update.name = n }
+        if (has('phone')) { const p = digits(body.phone); if (p && p.length !== 10) return NextResponse.json({ error: 'Phone needs 10 digits' }, { status: 400 }); update.phone = p || '0000000000' }
+        if (has('email')) update.email = clean(body.email, 200) || 'noemail@placeholder.com'
+        if (has('service_type')) update.service_type = clean(body.service_type, 80) || 'Other'
+        if (has('address')) update.address = clean(body.address, 300)
+        if (has('notes')) update.notes = typeof body.notes === 'string' ? body.notes.slice(0, 8000) : null
+        if (has('assigned_to') && auth.user.role === 'admin') update.assigned_to = body.assigned_to || null
+        if (!Object.keys(update).length) return NextResponse.json({ success: true, data: c })
+        if (update.phone || update.email || update.address) {
+          const merged = { ...c, ...update }
+          try { await ensureProspect({ ...merged, phone: merged.phone === '0000000000' ? null : merged.phone, email: merged.email === 'noemail@placeholder.com' ? null : merged.email }) } catch {}
+        }
+        break
+      }
+
+      case 'review_sent': {
+        await log(id, 'review_request_sent', { note: clean(body.body, 1600) })
+        update = { last_contacted_at: new Date().toISOString() }
+        break
+      }
+
+      case 'follow_up': return await followUp()
+
 
       // ---------- Inspection booked ----------
       case 'book_inspection': {

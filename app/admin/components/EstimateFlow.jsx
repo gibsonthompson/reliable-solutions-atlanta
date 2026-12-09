@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import ThemedSelect from './ThemedSelect'
 import {
-  normalizeStage, estimateStep, followUpText, jobConfirmText, todayET, addDaysET, prettyDate,
+  normalizeStage, estimateStep, textTemplatesFor, todayET, addDaysET, prettyDate,
   CLOSE_REASONS, SERVICE_OPTIONS, TIME_OPTIONS,
 } from '../../../lib/pipeline'
 
@@ -184,6 +184,156 @@ function FollowUpSheet({ record, user, onClose, onDone, openConvert }) {
   )
 }
 
+// ---------------- Text window ----------------
+// Nothing goes out until Send is tapped. Picks the message that fits where the
+// record is, lets you edit it, then sends from RSA's number (same thread as the
+// Inbox). On an open estimate it also counts as a follow-up try.
+const fillName = (body, name) => {
+  const n = String(name || '').trim().split(/\s+/)[0] || 'there'
+  return String(body || '').replace(/\{first_name\}/gi, n).replace(/\{name\}/gi, n)
+}
+const segments = (t) => { const l = (t || '').length; return l === 0 ? 0 : l <= 160 ? 1 : Math.ceil(l / 153) }
+
+export function TextSheet({ record, user, canMessage = true, onClose, onDone }) {
+  const situational = textTemplatesFor(record)
+  const [saved, setSaved] = useState([])
+  const [pick, setPick] = useState(situational[0]?.key || 'blank')
+  const [body, setBody] = useState(situational[0]?.body || '')
+  const [countFollowUp, setCountFollowUp] = useState(!!situational[0]?.followUp)
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState(null)
+  const [err, setErr] = useState('')
+  const isEstimate = normalizeStage(record.status) === 'estimate'
+  const phone = digits(record.phone)
+
+  useEffect(() => {
+    fetch('/api/admin/messaging/templates').then(r => r.json())
+      .then(d => setSaved((d.templates || []).filter(t => t.category !== 'crew').map(t => ({ key: 'saved-' + t.id, label: t.name, body: fillName(t.body, record.name), followUp: false }))))
+      .catch(() => {})
+  }, [record.name])
+
+  const all = [...situational, ...saved, { key: 'blank', label: 'Blank', body: '', followUp: false }]
+  const choose = (t) => { setPick(t.key); setBody(t.body); setCountFollowUp(isEstimate && (t.followUp || countFollowUp)) }
+
+  const send = async () => {
+    const text = body.trim()
+    if (!text) return
+    setSending(true); setErr('')
+    try {
+      const headers = { 'Content-Type': 'application/json', 'x-admin-user-id': user?.id || '' }
+      const key = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now())
+      const r = await fetch('/api/admin/inbox/send', { method: 'POST', headers, body: JSON.stringify({ to: '+1' + phone, body: text, client_key: key }) })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.type === 'opted_out' ? 'This person opted out of texts (replied STOP).' : (d.error || 'Text did not send'))
+      let updated = null; let msg = 'Text sent'
+      try {
+        const l = await act(user, { action: 'text_sent', id: record.id, body: text, follow_up: isEstimate && countFollowUp })
+        updated = l.data
+        if (isEstimate && countFollowUp && l.next_follow_up) msg = `Text sent. Next follow-up ${prettyDate(l.next_follow_up)}`
+      } catch {}
+      setSent({ updated, msg })
+    } catch (e) { setErr(e.message) } finally { setSending(false) }
+  }
+
+  const inboxHref = '/admin/messaging?' + new URLSearchParams({ to: phone, name: record.name || '' }).toString()
+
+  if (sent) {
+    return (
+      <Sheet title="Text Sent" sub={record.name} onClose={() => onDone(sent.updated, sent.msg)}
+        footer={<div className="grid grid-cols-2 gap-2">
+          <Link href={inboxHref} className="py-3 rounded-xl bg-violet-50 text-violet-700 font-semibold text-center hover:bg-violet-100">Open Conversation</Link>
+          <button onClick={() => onDone(sent.updated, sent.msg)} className="py-3 rounded-xl text-white font-semibold" style={{ backgroundColor: BRAND }}>Done</button>
+        </div>}>
+        <div className="rounded-xl bg-emerald-50 p-4 flex items-start gap-3"><Icon d={I.check} className="w-5 h-5 text-emerald-600 flex-shrink-0" /><p className="text-sm text-emerald-800">{sent.msg}. Their reply shows up in the Inbox.</p></div>
+        <p className="text-sm text-gray-700 bg-[#F5F6F8] rounded-xl p-3 whitespace-pre-wrap">{body.trim()}</p>
+      </Sheet>
+    )
+  }
+
+  return (
+    <Sheet title={'Text ' + (String(record.name || '').split(/\s+/)[0] || 'Customer')} sub={formatPhoneShort(phone)} onClose={onClose}
+      footer={canMessage
+        ? <PrimaryBtn onClick={send} disabled={!body.trim() || sending} color="#7c3aed">{sending ? 'Sending...' : 'Send Text'}</PrimaryBtn>
+        : <a href={'sms:' + phone + '?&body=' + encodeURIComponent(body)} className="block w-full py-3 rounded-xl text-white font-semibold text-center" style={{ backgroundColor: '#7c3aed' }}>Open In My Phone</a>}>
+      <div>
+        <p className="text-xs font-semibold text-gray-500 mb-2">Pick A Message</p>
+        <div className="flex flex-wrap gap-1.5">
+          {all.map(t => (
+            <button key={t.key} type="button" onClick={() => choose(t)} className={'px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ' + (pick === t.key ? 'border-violet-300 bg-violet-50 text-violet-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50')}>{t.label}</button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} placeholder="Write your text..." style={{ fontSize: '16px' }} className={inputCls + ' resize-none leading-relaxed'} />
+        <div className="flex items-center justify-between mt-1"><p className="text-[11px] text-gray-400">Edit anything before sending.</p><p className="text-[11px] text-gray-400 tabular-nums">{body.length} chars{segments(body) > 1 ? ` · ${segments(body)} texts` : ''}</p></div>
+      </div>
+      {isEstimate && (
+        <button type="button" onClick={() => setCountFollowUp(v => !v)} className={'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-colors ' + (countFollowUp ? 'border-amber-200 bg-amber-50' : 'border-gray-200 hover:bg-gray-50')}>
+          <span className={'w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 ' + (countFollowUp ? 'bg-amber-500 border-amber-500 text-white' : 'border-gray-300')}>{countFollowUp && <Icon d={I.done} className="w-3 h-3" />}</span>
+          <span className="text-sm"><span className="font-semibold text-gray-800">Count As A Follow-Up</span><span className="block text-xs text-gray-500">Logs try {(record.followup_count || 0) + 1} and sets the next follow-up date</span></span>
+        </button>
+      )}
+      {!canMessage && <p className="text-xs text-gray-500">Your login cannot text from the business number, so this opens your phone's messages with the text filled in.</p>}
+      {err && <p className="text-sm text-red-600">{err}</p>}
+    </Sheet>
+  )
+}
+
+function formatPhoneShort(d) { return d && d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : '' }
+
+// ---------------- Review text window ----------------
+// Shows the exact text the customer gets (the saved Reviews message with their
+// name and the review link filled in), editable, then sends it.
+export function ReviewSheet({ record, user, onClose, onDone }) {
+  const [info, setInfo] = useState(null)
+  const [body, setBody] = useState('')
+  const [sending, setSending] = useState(false)
+  const [sentOk, setSentOk] = useState(false)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    act(user, { action: 'review_info', id: record.id })
+      .then(d => { setInfo(d); setBody(fillName(d.message_template, record.name).replace(/\{link\}/gi, d.review_link || '')) })
+      .catch(e => setErr(e.message))
+  }, [record.id, record.name, user])
+
+  const hasLink = /https?:\/\/\S+/i.test(body)
+  const send = async () => {
+    setSending(true); setErr('')
+    try {
+      const headers = { 'Content-Type': 'application/json', 'x-admin-user-id': user?.id || '' }
+      const r = await fetch('/api/admin/reviews/send', { method: 'POST', headers, body: JSON.stringify({ prospect_ids: [info.prospect_id], message_template: body.trim(), review_link: info.review_link, allow_resend: !!info.last_sent_at }) })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || 'Review text did not send')
+      const res = (d.results || [])[0]
+      if (res && res.status !== 'sent') throw new Error(res.reason || 'Not sent')
+      let updated = null
+      try { const l = await act(user, { action: 'review_sent', id: record.id, body: body.trim() }); updated = l.data } catch {}
+      setSentOk(true)
+      setTimeout(() => onDone(updated, 'Review text sent'), 900)
+    } catch (e) { setErr(e.message) } finally { setSending(false) }
+  }
+
+  return (
+    <Sheet title="Send Review Text" sub={record.name} onClose={onClose}
+      footer={<PrimaryBtn onClick={send} disabled={!info || !hasRealPhone(record) || !body.trim() || !hasLink || sending || sentOk} color="#d97706">{sentOk ? 'Sent' : sending ? 'Sending...' : info?.last_sent_at ? 'Send Again' : 'Send Review Text'}</PrimaryBtn>}>
+      {!info && !err && <div className="py-6 flex justify-center"><div className="w-7 h-7 border-[3px] border-amber-500 border-t-transparent rounded-full animate-spin" /></div>}
+      {info && !hasRealPhone(record) && <p className="text-sm text-gray-600">There is no phone number on this record. Add one to send a review text.</p>}
+      {info && hasRealPhone(record) && (
+        <>
+          {info.last_sent_at && <div className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800 font-semibold">Already sent them one on {new Date(info.last_sent_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>}
+          <div>
+            <p className="text-xs font-semibold text-gray-500 mb-1.5">What They Get</p>
+            <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} style={{ fontSize: '16px' }} className={inputCls + ' resize-none leading-relaxed'} />
+            <div className="flex items-center justify-between mt-1"><p className={'text-[11px] ' + (hasLink ? 'text-gray-400' : 'text-red-600 font-semibold')}>{hasLink ? 'Edit just for this person if you like.' : 'The review link has to stay in the message.'}</p><p className="text-[11px] text-gray-400 tabular-nums">{body.length} chars</p></div>
+          </div>
+          <Link href="/admin/reviews" className="block text-xs font-semibold text-[#115997] hover:underline">Change the saved message on the Reviews page</Link>
+        </>
+      )}
+      {err && <p className="text-sm text-red-600">{err}</p>}
+    </Sheet>
+  )
+}
+
 // ---------------- Convert to job ----------------
 function ConvertSheet({ record, user, onClose, onDone }) {
   const [date, setDate] = useState(record.job_date || '')
@@ -231,40 +381,27 @@ function ConvertSheet({ record, user, onClose, onDone }) {
 // ---------------- Job completed (+ review text) ----------------
 function CompleteSheet({ record, user, canMessage, onClose, onDone }) {
   const [stage, setStage] = useState('confirm')
-  const [prospectId, setProspectId] = useState(null)
   const [saving, setSaving] = useState(false)
-  const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [updated, setUpdated] = useState(null)
   const complete = async () => {
     setSaving(true); setErr('')
-    try { const d = await act(user, { action: 'complete', id: record.id }); setUpdated(d.data); setProspectId(d.prospect_id); setStage('review') }
+    try { const d = await act(user, { action: 'complete', id: record.id }); setUpdated(d.data); setStage('review') }
     catch (e) { setErr(e.message) } finally { setSaving(false) }
   }
-  const sendReview = async () => {
-    setSaving(true); setErr('')
-    try {
-      const headers = { 'Content-Type': 'application/json', 'x-admin-user-id': user.id }
-      const s = await fetch('/api/admin/reviews', { headers }).then(r => r.json())
-      const r = await fetch('/api/admin/reviews/send', { method: 'POST', headers, body: JSON.stringify({ prospect_ids: [prospectId], message_template: s.settings?.message_template, review_link: s.settings?.review_link }) })
-      const d = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error(d.error || 'Review text did not send')
-      const res = (d.results || [])[0]
-      if (res && res.status && res.status !== 'sent') throw new Error(res.error || res.reason || 'Not sent: ' + res.status)
-      setMsg('Review text sent')
-      setTimeout(() => onDone(updated, 'Job completed, review text sent'), 900)
-    } catch (e) { setErr(e.message) } finally { setSaving(false) }
+  if (stage === 'preview') {
+    return <ReviewSheet record={{ ...record, ...(updated || {}) }} user={user} onClose={() => setStage('review')} onDone={(d) => onDone(d || updated, 'Job completed, review text sent')} />
   }
   if (stage === 'review') {
+    const canReview = canMessage && hasRealPhone(record)
     return (
       <Sheet title="Job Completed" sub={record.name} onClose={() => onDone(updated, 'Job completed')}
-        footer={<div className="space-y-2">
-          {canMessage && prospectId && hasRealPhone(record) && <PrimaryBtn onClick={sendReview} disabled={saving || !!msg} color="#d97706">{msg || (saving ? 'Sending...' : 'Send Google Review Text')}</PrimaryBtn>}
-          <button onClick={() => onDone(updated, 'Job completed')} className="w-full py-3 rounded-xl bg-gray-100 text-gray-700 font-semibold hover:bg-gray-200">{msg ? 'Done' : 'Not Now'}</button>
+        footer={<div className={canReview ? 'grid grid-cols-2 gap-2' : ''}>
+          <button onClick={() => onDone(updated, 'Job completed')} className="w-full py-3 rounded-xl bg-gray-100 text-gray-700 font-semibold hover:bg-gray-200">Not Now</button>
+          {canReview && <button onClick={() => setStage('preview')} className="w-full py-3 rounded-xl text-white font-semibold" style={{ backgroundColor: '#d97706' }}>Review Text</button>}
         </div>}>
-        <div className="rounded-xl bg-emerald-50 p-4 flex items-start gap-3"><Icon d={I.check} className="w-5 h-5 text-emerald-600 flex-shrink-0" /><p className="text-sm text-emerald-800">Marked completed and saved as a past customer, so they show up in Reviews.</p></div>
+        <div className="rounded-xl bg-emerald-50 p-4 flex items-start gap-3"><Icon d={I.check} className="w-5 h-5 text-emerald-600 flex-shrink-0" /><p className="text-sm text-emerald-800">Marked completed. Want to ask them for a Google review? You will see the text before it sends.</p></div>
         {!hasRealPhone(record) && <p className="text-sm text-gray-500">There is no phone number on this record, so a review text cannot go out.</p>}
-        {err && <p className="text-sm text-red-600">{err}</p>}
       </Sheet>
     )
   }
@@ -382,17 +519,17 @@ export function NewEstimateSheet({ user, onClose, onDone }) {
 
 // ---------------- The buttons ----------------
 // compact: the row version for lists (fewest buttons that cover the next step).
-export default function EstimateFlow({ record, user, canMessage = true, onChanged, compact = false, className = '' }) {
+export default function EstimateFlow({ record, user, canMessage = true, onChanged, compact = false, contactButtons = true, className = '' }) {
   const [sheet, setSheet] = useState(null)
   const stage = normalizeStage(record.status)
   const done = (data, msg) => { setSheet(null); onChanged?.(data, msg) }
   const phone = hasRealPhone(record)
 
   const btn = 'flex items-center justify-center gap-1.5 rounded-xl font-semibold transition-all active:scale-[0.97] ' + (compact ? 'h-9 px-3 text-xs' : 'py-3 px-4 text-sm')
-  const textBtn = phone && canMessage
-    ? <Link href={textHref(record, stage === 'job' ? jobConfirmText(record) : stage === 'estimate' ? followUpText(record) : '')} onClick={(e) => e.stopPropagation()} className={btn + ' bg-violet-50 text-violet-700 hover:bg-violet-100'}><Icon d={I.text} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />Text</Link>
+  const textBtn = phone && contactButtons
+    ? <button key="text" onClick={(e) => { e.stopPropagation(); setSheet('text') }} className={btn + ' bg-violet-50 text-violet-700 hover:bg-violet-100'}><Icon d={I.text} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />Text</button>
     : null
-  const callBtn = phone && !compact
+  const callBtn = phone && !compact && contactButtons
     ? <a href={'tel:' + String(record.phone).replace(/\D/g, '')} className={btn + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}><Icon d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />Call</a>
     : null
 
@@ -414,7 +551,7 @@ export default function EstimateFlow({ record, user, canMessage = true, onChange
   } else if (stage === 'completed') {
     buttons = [
       compact ? null : callBtn,
-      canMessage ? <Link key="rev" href="/admin/reviews" onClick={(e) => e.stopPropagation()} className={btn + ' bg-amber-50 text-amber-700 hover:bg-amber-100'}><Icon d={I.star} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />Reviews</Link> : null,
+      canMessage && phone && contactButtons ? <button key="rev" onClick={(e) => { e.stopPropagation(); setSheet('review') }} className={btn + ' bg-amber-50 text-amber-700 hover:bg-amber-100'}><Icon d={I.star} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />{compact ? 'Review' : 'Review Text'}</button> : null,
       compact ? null : <button key="re" onClick={() => setSheet('reopen')} className={btn + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}><Icon d={I.undo} />Reopen</button>,
     ]
   } else {
@@ -439,10 +576,14 @@ export default function EstimateFlow({ record, user, canMessage = true, onChange
         <div className="mt-2"><button onClick={() => setSheet('lost')} className="w-full py-2.5 rounded-xl text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200">Job Cancelled (Mark Lost)</button></div>
       )}
 
+      {sheet && <span className="contents" onClick={(e) => e.stopPropagation()}>
+      {sheet === 'text' && <TextSheet record={record} user={user} canMessage={canMessage} onClose={() => setSheet(null)} onDone={done} />}
+      {sheet === 'review' && <ReviewSheet record={record} user={user} onClose={() => setSheet(null)} onDone={done} />}
       {sheet === 'follow' && <FollowUpSheet record={record} user={user} onClose={() => setSheet(null)} onDone={done} openConvert={() => setSheet('convert')} />}
       {sheet === 'convert' && <ConvertSheet record={record} user={user} onClose={() => setSheet(null)} onDone={done} />}
       {sheet === 'complete' && <CompleteSheet record={record} user={user} canMessage={canMessage} onClose={() => setSheet(null)} onDone={done} />}
       {['snooze', 'inspection', 'quote', 'job_date', 'lost', 'reopen'].includes(sheet) && <SimpleSheet kind={sheet} record={record} user={user} onClose={() => setSheet(null)} onDone={done} />}
+      </span>}
     </>
   )
 }
