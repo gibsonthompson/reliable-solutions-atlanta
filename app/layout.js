@@ -1,4 +1,5 @@
 import './globals.css'
+import SiteConversion from './components/SiteConversion'
 
 export const metadata = {
   metadataBase: new URL('https://www.waterhelpme.com'),
@@ -167,7 +168,10 @@ export default function RootLayout({ children }) {
           />
         </noscript>
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <SiteConversion />
+      </body>
     </html>
   )
 }

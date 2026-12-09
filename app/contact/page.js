@@ -111,20 +111,15 @@ export default function ContactPage() {
                 </div>
               </div>
 
-              {/* GreenSky Financing Badge */}
-              <div className="mt-8">
-                <a 
-                  href="https://greensky.com" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="inline-block"
-                >
-                  <div className="bg-[#00A651] text-white px-6 py-4 rounded-lg text-center">
-                    <div className="text-2xl font-bold mb-1">GreenSky®</div>
-                    <div className="text-xs mb-2">A Goldman Sachs Company</div>
-                    <div className="text-sm font-semibold">SPECIAL FINANCING OPTIONS AVAILABLE FROM GREENSKY.</div>
-                  </div>
-                </a>
+              {/* GreenSky Financing */}
+              <div className="mt-8 rounded-xl bg-[#00A651] text-white p-5">
+                <div className="text-2xl font-bold mb-1">GreenSky®</div>
+                <div className="text-sm font-semibold mb-1">Special Financing Options Available</div>
+                <p className="text-white/85 text-sm mb-4">Including No Interest If Paid In Full plans. Mention financing in your message and we will go over your options at the free estimate.</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <a href="#contact-form" className="text-center px-4 py-3 rounded-lg bg-white text-[#00843f] font-bold hover:bg-green-50 transition-colors">Request Estimate</a>
+                  <a href="tel:770-895-2039" className="text-center px-4 py-3 rounded-lg border-2 border-white/50 font-bold hover:bg-white/10 transition-colors">Call About Financing</a>
+                </div>
               </div>
             </div>
           </div>

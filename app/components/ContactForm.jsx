@@ -2,6 +2,9 @@
 
 import { useState } from 'react'
 import { notify } from './notify'
+import ThemedSelect from '../admin/components/ThemedSelect'
+
+const selectBtnCls = 'px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 text-gray-800 text-base'
 
 export default function ContactForm() {
   const [formData, setFormData] = useState({
@@ -15,6 +18,7 @@ export default function ContactForm() {
   })
   const [honeypot, setHoneypot] = useState('')
   const [status, setStatus] = useState('idle')
+  const [serviceError, setServiceError] = useState('')
 
   const serviceOptions = [
     'Basement Waterproofing',
@@ -47,6 +51,7 @@ export default function ContactForm() {
     e.preventDefault()
     // Honeypot check: bots fill this hidden field, humans never see it
     if (honeypot) return
+    if (!formData.service_type) { setServiceError('Please pick a service.'); return }
     setStatus('submitting')
 
     try {
@@ -61,7 +66,16 @@ export default function ContactForm() {
       const result = await response.json()
       const id = result.data?.id || null
 
+      // Meta Pixel Lead event (same as the homepage form)
+      if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
+        window.fbq('track', 'Lead', { content_name: formData.service_type || 'General Inquiry', content_category: 'Contact Page' })
+      }
+
       notify(id, 'new_lead')
+
+      // Lets the site stop showing estimate prompts to someone who already asked.
+      try { localStorage.setItem('rsa_lead_submitted', String(Date.now())) } catch {}
+      window.dispatchEvent(new Event('rsa-lead-submitted'))
 
       // Request received. Show the thank-you; the team gets the new lead alert.
       setStatus('complete')
@@ -90,7 +104,7 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form id="contact-form" onSubmit={handleSubmit} className="space-y-4 scroll-mt-28">
       {status === 'error' && (
         <div className="bg-red-500/20 backdrop-blur-sm rounded-lg p-4 text-white">
           <p>Something went wrong. Please try again.</p>
@@ -114,53 +128,56 @@ export default function ContactForm() {
       <div className="grid md:grid-cols-2 gap-4">
         <div>
           <label htmlFor="name" className="block text-white mb-1">Name</label>
-          <input type="text" id="name" name="name" value={formData.name} onChange={handleChange} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800" required />
+          <input type="text" id="name" name="name" value={formData.name} onChange={handleChange} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800 text-base" required />
         </div>
         <div>
           <label htmlFor="phone" className="block text-white mb-1">Phone</label>
-          <input type="tel" id="phone" name="phone" value={formData.phone} onChange={handleChange} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800" required />
+          <input type="tel" id="phone" name="phone" value={formData.phone} onChange={handleChange} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800 text-base" required />
         </div>
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
         <div>
           <label htmlFor="email" className="block text-white mb-1">Email</label>
-          <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800" required />
+          <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800 text-base" required />
         </div>
         <div>
           <label htmlFor="service_type" className="block text-white mb-1">Service type</label>
-          <select id="service_type" name="service_type" value={formData.service_type} onChange={handleChange} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800" required>
-            <option value="">Select a service</option>
-            {serviceOptions.map((service, index) => (
-              <option key={index} value={service}>{service}</option>
-            ))}
-          </select>
+          <ThemedSelect
+            value={formData.service_type}
+            onChange={(v) => { setFormData(prev => ({ ...prev, service_type: v })); setServiceError('') }}
+            options={serviceOptions.map(o => ({ value: o, label: o }))}
+            placeholder="Select a service"
+            buttonClassName={selectBtnCls + (serviceError ? ' ring-2 ring-red-400' : '')}
+          />
+          {serviceError && <p className="text-red-200 text-xs mt-1">{serviceError}</p>}
         </div>
       </div>
 
       <div>
         <label htmlFor="address" className="block text-white mb-1">Property Address</label>
-        <input type="text" id="address" name="address" value={formData.address} onChange={handleChange} placeholder="Street address of the property" className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800" />
+        <input type="text" id="address" name="address" value={formData.address} onChange={handleChange} placeholder="Street address of the property" className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800 text-base" />
       </div>
 
       <div>
         <label htmlFor="referral_source" className="block text-white mb-1">How did you hear about us?</label>
-        <select id="referral_source" name="referral_source" value={formData.referral_source} onChange={handleChange} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800">
-          <option value="">Select one...</option>
-          {referralOptions.map((option, index) => (
-            <option key={index} value={option}>{option}</option>
-          ))}
-        </select>
+        <ThemedSelect
+          value={formData.referral_source}
+          onChange={(v) => setFormData(prev => ({ ...prev, referral_source: v }))}
+          options={referralOptions.map(o => ({ value: o, label: o }))}
+          placeholder="Select one..."
+          buttonClassName={selectBtnCls}
+        />
       </div>
 
       <div>
         <label htmlFor="message" className="block text-white mb-1">Message</label>
-        <textarea id="message" name="message" rows={5} value={formData.message} onChange={handleChange} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800 resize-none" />
+        <textarea id="message" name="message" rows={5} value={formData.message} onChange={handleChange} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800 text-base resize-none" />
       </div>
 
       <div className="text-center pt-4">
-        <button type="submit" disabled={status === 'submitting'} className="inline-flex items-center gap-2 px-8 py-4 bg-[#115997] text-white rounded-lg font-semibold hover:bg-[#273373] transition-all duration-200 text-lg disabled:opacity-50">
-          {status === 'submitting' ? 'Submitting...' : 'Submit Request'}
+        <button type="submit" disabled={status === 'submitting'} className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#115997] text-white rounded-lg font-bold hover:bg-[#273373] shadow-lg shadow-black/20 transition-all duration-200 text-lg disabled:opacity-50">
+          {status === 'submitting' ? 'Sending...' : 'Get My Free Estimate'}
           {status !== 'submitting' && (
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />

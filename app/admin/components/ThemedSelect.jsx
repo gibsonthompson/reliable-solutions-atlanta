@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 
 // Custom dropdown used in place of native <select> so no OS picker ever shows.
 // options: [{ value, label }]
-export default function ThemedSelect({ value, onChange, options, placeholder = 'Select...', className = '', size = 'md' }) {
+export default function ThemedSelect({ value, onChange, options, placeholder = 'Select...', className = '', size = 'md', buttonClassName = '' }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
@@ -30,7 +30,7 @@ export default function ThemedSelect({ value, onChange, options, placeholder = '
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className={`w-full ${pad} flex items-center justify-between gap-2 bg-white border rounded-lg text-sm text-left transition-all outline-none ${open ? 'border-[#115997] ring-2 ring-[#115997]/20' : 'border-gray-200 hover:border-gray-300'}`}
+        className={buttonClassName ? `w-full flex items-center justify-between gap-2 text-left transition-all outline-none ${buttonClassName} ${open ? 'ring-2 ring-[#84d2f2]' : ''}` : `w-full ${pad} flex items-center justify-between gap-2 bg-white border rounded-lg text-sm text-left transition-all outline-none ${open ? 'border-[#115997] ring-2 ring-[#115997]/20' : 'border-gray-200 hover:border-gray-300'}`}
       >
         <span className={'truncate ' + (selected ? 'text-gray-800' : 'text-gray-400')}>{selected ? selected.label : placeholder}</span>
         <svg className={'w-4 h-4 text-gray-400 flex-shrink-0 transition-transform ' + (open ? 'rotate-180' : '')} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>

@@ -2,30 +2,49 @@
 
 import { useState } from 'react'
 import { notify } from './notify'
+import ThemedSelect from '../admin/components/ThemedSelect'
 
-export default function HomeQuoteForm({ services }) {
+const DEFAULT_SERVICES = [
+  'Basement Waterproofing',
+  'Crawl Space Encapsulation',
+  'Crawl Space Repair',
+  'Crawl Space Waterproofing',
+  'Concrete Repair',
+  'Drainage',
+  'Foundation Repair',
+]
+
+const REFERRAL_OPTIONS = [
+  'Google Search',
+  'Facebook',
+  'Nextdoor',
+  'Referral / Word of Mouth',
+  'Yard Sign',
+  'Drove By',
+  'Angi / HomeAdvisor',
+  'Other',
+]
+
+const inputCls = 'w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#84d2f2] focus:border-[#2692cc] outline-none transition-all bg-white'
+const selectBtnCls = 'px-4 py-3 border border-gray-200 rounded-lg bg-white text-base'
+
+// compact: the short version used in the pop-up (no address or referral question).
+// defaultService: preselects the service (e.g. the service page the visitor is on).
+// note: extra context saved with the lead (e.g. "Asked about GreenSky financing").
+export default function HomeQuoteForm({ services, compact = false, defaultService = '', note = '', onSubmitted }) {
+  const serviceNames = (services && services.length ? services.map(s => s.name || s) : DEFAULT_SERVICES)
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
     address: '',
-    service_type: '',
+    service_type: serviceNames.includes(defaultService) ? defaultService : '',
     referral_source: '',
   })
   const [honeypot, setHoneypot] = useState('')
   const [status, setStatus] = useState('idle')
   const [phoneError, setPhoneError] = useState('')
-
-  const referralOptions = [
-    'Google Search',
-    'Facebook',
-    'Nextdoor',
-    'Referral / Word of Mouth',
-    'Yard Sign',
-    'Drove By',
-    'Angi / HomeAdvisor',
-    'Other',
-  ]
+  const [serviceError, setServiceError] = useState('')
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -34,7 +53,7 @@ export default function HomeQuoteForm({ services }) {
   }
 
   const validatePhone = (phone) => {
-    const digits = phone.replace(/\D/g, '')
+    const digits = phone.replace(/\D/g, '').replace(/^1(\d{10})$/, '$1')
     if (digits.length !== 10) return false
     // Reject obvious fakes: all same digit, sequential
     if (/^(\d)\1{9}$/.test(digits)) return false
@@ -45,12 +64,15 @@ export default function HomeQuoteForm({ services }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
-    // Honeypot check — bots fill this hidden field, humans don't see it
+    // Honeypot check: bots fill this hidden field, humans don't see it
     if (honeypot) return
 
-    // Phone validation
     if (!validatePhone(formData.phone)) {
       setPhoneError('Please enter a valid 10-digit phone number.')
+      return
+    }
+    if (!formData.service_type) {
+      setServiceError('Please pick what you need help with.')
       return
     }
 
@@ -60,7 +82,7 @@ export default function HomeQuoteForm({ services }) {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, company: honeypot }),
+        body: JSON.stringify({ ...formData, message: note || undefined, company: honeypot }),
       })
 
       if (!response.ok) throw new Error('Failed to submit')
@@ -78,9 +100,13 @@ export default function HomeQuoteForm({ services }) {
 
       notify(id, 'new_lead')
 
-      // Request received. Show the thank-you; the team gets the new lead alert.
+      // Lets the site stop showing estimate prompts to someone who already asked.
+      try { localStorage.setItem('rsa_lead_submitted', String(Date.now())) } catch {}
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('rsa-lead-submitted'))
+
       setStatus('complete')
       setFormData({ name: '', email: '', phone: '', address: '', service_type: '', referral_source: '' })
+      onSubmitted?.()
     } catch (error) {
       setStatus('error')
     }
@@ -95,82 +121,90 @@ export default function HomeQuoteForm({ services }) {
           </svg>
         </div>
         <h3 className="text-xl font-bold text-[#273373] mb-2">Thank You!</h3>
-        <p className="text-gray-600 mb-4">We&apos;ll contact you shortly.</p>
-        <button
-          onClick={() => setStatus('idle')}
-          className="text-[#115997] font-semibold hover:underline"
-        >
-          Submit another request
-        </button>
+        <p className="text-gray-600 mb-5">We got your request and will reach out shortly to set up your free estimate.</p>
+        <a href="tel:770-895-2039" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-[#115997] bg-[#84d2f2]/30 hover:bg-[#84d2f2]/50 transition-colors">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+          Need Help Now? Call 770-895-2039
+        </a>
+        <div>
+          <button onClick={() => setStatus('idle')} className="mt-4 text-sm text-gray-500 hover:text-[#115997] hover:underline">
+            Submit another request
+          </button>
+        </div>
       </div>
     )
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className={compact ? 'space-y-3.5' : 'space-y-5'}>
       {status === 'error' && (
         <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
-          Something went wrong. Please try again.
+          Something went wrong. Please try again or call 770-895-2039.
         </div>
       )}
 
-      {/* Honeypot — hidden from humans, bots auto-fill it */}
+      {/* Honeypot: hidden from humans, bots auto-fill it */}
       <div className="absolute -left-[9999px]" aria-hidden="true">
-        <label htmlFor="company">Company</label>
-        <input
-          type="text"
-          id="company"
-          name="company"
-          value={honeypot}
-          onChange={(e) => setHoneypot(e.target.value)}
-          tabIndex={-1}
-          autoComplete="off"
-        />
+        <label>Company</label>
+        <input type="text" name="company" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} tabIndex={-1} autoComplete="off" />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Name</label>
-        <input type="text" name="name" value={formData.name} onChange={handleChange} className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#84d2f2] focus:border-[#2692cc] outline-none transition-all" placeholder="Your name" required />
+        <label className="block text-sm font-medium text-gray-700 mb-1.5">What do you need help with?</label>
+        <ThemedSelect
+          value={formData.service_type}
+          onChange={(v) => { setFormData(prev => ({ ...prev, service_type: v })); setServiceError('') }}
+          options={serviceNames.map(n => ({ value: n, label: n }))}
+          placeholder="Select a service..."
+          buttonClassName={selectBtnCls + (serviceError ? ' !border-red-400' : '')}
+        />
+        {serviceError && <p className="text-red-500 text-xs mt-1">{serviceError}</p>}
+      </div>
+      <div className={compact ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5' : 'space-y-5'}>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">Name</label>
+          <input type="text" name="name" autoComplete="name" value={formData.name} onChange={handleChange} className={inputCls} style={{ fontSize: '16px' }} placeholder="Your name" required />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone</label>
+          <input type="tel" name="phone" autoComplete="tel" inputMode="tel" value={formData.phone} onChange={handleChange} className={inputCls + (phoneError ? ' !border-red-400' : '')} style={{ fontSize: '16px' }} placeholder="(770) 000-0000" required />
+          {phoneError && <p className="text-red-500 text-xs mt-1">{phoneError}</p>}
+        </div>
       </div>
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-        <input type="email" name="email" value={formData.email} onChange={handleChange} className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#84d2f2] focus:border-[#2692cc] outline-none transition-all" placeholder="your@email.com" required />
+        <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
+        <input type="email" name="email" autoComplete="email" inputMode="email" value={formData.email} onChange={handleChange} className={inputCls} style={{ fontSize: '16px' }} placeholder="your@email.com" required />
       </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Phone</label>
-        <input type="tel" name="phone" value={formData.phone} onChange={handleChange} className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-[#84d2f2] focus:border-[#2692cc] outline-none transition-all ${phoneError ? 'border-red-400' : 'border-gray-200'}`} placeholder="(770) 000-0000" required />
-        {phoneError && <p className="text-red-500 text-xs mt-1">{phoneError}</p>}
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Property Address</label>
-        <input type="text" name="address" value={formData.address} onChange={handleChange} className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#84d2f2] focus:border-[#2692cc] outline-none transition-all" placeholder="Street address of the property" />
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">What services do you need?</label>
-        <select name="service_type" value={formData.service_type} onChange={handleChange} className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#84d2f2] focus:border-[#2692cc] outline-none transition-all bg-white" required>
-          <option value="">Select a service...</option>
-          {services.map((service) => (
-            <option key={service.href} value={service.name}>{service.name}</option>
-          ))}
-        </select>
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">How did you hear about us?</label>
-        <select name="referral_source" value={formData.referral_source} onChange={handleChange} className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#84d2f2] focus:border-[#2692cc] outline-none transition-all bg-white">
-          <option value="">Select one...</option>
-          {referralOptions.map((option, index) => (
-            <option key={index} value={option}>{option}</option>
-          ))}
-        </select>
-      </div>
-      <button type="submit" disabled={status === 'submitting'} className="w-full py-4 rounded-lg font-semibold text-white bg-[#115997] hover:bg-[#273373] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50">
-        {status === 'submitting' ? 'Submitting...' : 'Submit'}
+      {!compact && (
+        <>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">Property Address</label>
+            <input type="text" name="address" autoComplete="street-address" value={formData.address} onChange={handleChange} className={inputCls} style={{ fontSize: '16px' }} placeholder="Street address of the property" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1.5">How did you hear about us?</label>
+            <ThemedSelect
+              value={formData.referral_source}
+              onChange={(v) => setFormData(prev => ({ ...prev, referral_source: v }))}
+              options={REFERRAL_OPTIONS.map(o => ({ value: o, label: o }))}
+              placeholder="Select one..."
+              buttonClassName={selectBtnCls}
+            />
+          </div>
+        </>
+      )}
+      <button type="submit" disabled={status === 'submitting'} className="w-full py-4 rounded-lg font-bold text-lg text-white bg-[#115997] hover:bg-[#273373] shadow-lg shadow-[#115997]/25 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.99]">
+        {status === 'submitting' ? 'Sending...' : 'Get My Free Estimate'}
         {status !== 'submitting' && (
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
           </svg>
         )}
       </button>
+      <p className="flex items-center justify-center gap-1.5 text-xs text-gray-500 text-center">
+        <svg className="w-3.5 h-3.5 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+        Free and no obligation. We never share your info.
+      </p>
     </form>
   )
 }
