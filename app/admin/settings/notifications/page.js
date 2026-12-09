@@ -135,21 +135,21 @@ export default function NotificationsPage() {
       {error && <div className="rounded-xl p-3 text-sm bg-red-50 border border-red-200 text-red-700">{error}</div>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1.5">Name *</label>
+          <label className="block text-xs text-gray-500 font-semibold mb-1.5">Name *</label>
           <input type="text" value={formData.name} onChange={(e) => setFormData(p => ({ ...p, name: e.target.value }))} placeholder="Gibson, Field Manager, etc." style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" />
         </div>
         <div>
-          <label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1.5">Phone *</label>
+          <label className="block text-xs text-gray-500 font-semibold mb-1.5">Phone *</label>
           <input type="tel" value={formData.phone} onChange={(e) => setFormData(p => ({ ...p, phone: e.target.value }))} placeholder="(770) 000-0000" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" />
         </div>
       </div>
       <div>
-        <label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1.5">Email (optional)</label>
+        <label className="block text-xs text-gray-500 font-semibold mb-1.5">Email (optional)</label>
         <input type="email" value={formData.email} onChange={(e) => setFormData(p => ({ ...p, email: e.target.value }))} placeholder="name@example.com" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" />
         <p className="text-[10px] text-gray-300 mt-1">Stored for future email notifications. SMS only is sent today.</p>
       </div>
       <div>
-        <label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-2">Receives</label>
+        <label className="block text-xs text-gray-500 font-semibold mb-2">Receives</label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {NOTIFICATION_TYPES.map(t => (
             <button key={t.key} type="button" onClick={() => toggleType(t.key)} className={'flex items-center justify-between px-3.5 py-3 rounded-xl border text-sm transition-all ' + (formData.notification_types.includes(t.key) ? 'border-[#115997]/20 bg-[#115997]/[0.04]' : 'border-gray-200 bg-white')}>

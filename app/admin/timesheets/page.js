@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useAdminAuth } from '../layout'
+import ThemedSelect from '../components/ThemedSelect'
 
 export default function TimesheetsPage() {
   const { user: adminUser, hasPermission } = useAdminAuth()
@@ -97,6 +98,33 @@ export default function TimesheetsPage() {
 
       {successMsg && <div className="mb-4 rounded-xl p-3 text-sm bg-green-50 border border-green-200 text-green-700 flex items-center gap-2 animate-[fadeUp_0.2s_ease-out]"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>{successMsg}</div>}
 
+      {/* Summary tiles for the day or week on screen */}
+      {(() => {
+        const onClock = entries.filter(e => !e.clock_out).length
+        const pending = entries.filter(e => e.status === 'pending' && e.clock_out).length
+        const working = new Set(entries.map(e => e.user_id)).size
+        const tiles = [
+          { label: view === 'day' ? 'Hours Today' : 'Hours This Week', value: formatHours(totalMins), sub: totalCost > 0 ? `$${totalCost.toFixed(0)} in labor` : 'Clocked so far', tint: 'from-blue-500 to-[#115997]', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
+          { label: 'On The Clock Now', value: onClock, sub: onClock ? 'Still clocked in' : 'Nobody clocked in', tint: 'from-emerald-500 to-emerald-700', icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
+          { label: 'Waiting Approval', value: pending, sub: pending ? 'Entries to review' : 'All reviewed', tint: 'from-amber-400 to-amber-600', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
+          { label: 'Crew Who Worked', value: working, sub: `of ${users.length} crew`, tint: 'from-violet-500 to-violet-700', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
+        ]
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5 animate-[fadeUp_0.32s_ease-out]">
+            {tiles.map(t => (
+              <div key={t.label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-semibold text-gray-500">{t.label}</p>
+                  <span className={'w-9 h-9 rounded-xl bg-gradient-to-br text-white flex items-center justify-center flex-shrink-0 shadow-sm ' + t.tint}><svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={t.icon} /></svg></span>
+                </div>
+                <p className="text-3xl font-bold text-gray-900 tabular-nums leading-none mt-1">{t.value}</p>
+                <p className="text-[11px] font-semibold text-gray-400 mt-2">{t.sub}</p>
+              </div>
+            ))}
+          </div>
+        )
+      })()}
+
       {/* Controls */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-4 animate-[fadeUp_0.35s_ease-out]">
         <div className="flex bg-white rounded-xl p-0.5 w-fit border border-gray-200">
@@ -109,10 +137,7 @@ export default function TimesheetsPage() {
           <button onClick={() => setDateOffset(p => p + 1)} className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-white transition-all"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
           {dateOffset !== 0 && <button onClick={() => setDateOffset(0)} className="text-xs text-[#115997] font-semibold hover:underline">Today</button>}
         </div>
-        <select value={filterUser} onChange={(e) => setFilterUser(e.target.value)} className="px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-[#115997]/20 outline-none sm:ml-auto transition-all">
-          <option value="">All crew</option>
-          {users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
-        </select>
+        <ThemedSelect value={filterUser} onChange={(v) => setFilterUser(v)} className="sm:ml-auto sm:w-48" options={[{ value: '', label: 'All Crew' }, ...users.map(u => ({ value: u.id, label: u.name }))]} />
       </div>
 
       {/* Add/Edit Form */}
@@ -122,17 +147,17 @@ export default function TimesheetsPage() {
           <div className="space-y-4">
             {adding && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Crew Member *</label><select value={formData.user_id} onChange={(e) => setFormData(p => ({ ...p, user_id: e.target.value }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none"><option value="">Select crew member</option>{users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
-                <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Type</label><select value={formData.entry_type} onChange={(e) => setFormData(p => ({ ...p, entry_type: e.target.value }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none"><option value="general">General</option><option value="job">Job</option><option value="break">Break</option></select></div>
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Crew Member *</label><ThemedSelect value={formData.user_id} onChange={(v) => setFormData(p => ({ ...p, user_id: v }))} placeholder="Select Crew Member" className="w-full" options={[...users.map(u => ({ value: u.id, label: u.name }))]} /></div>
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Type</label><ThemedSelect value={formData.entry_type} onChange={(v) => setFormData(p => ({ ...p, entry_type: v }))} className="w-full" options={[{ value: 'general', label: 'General' }, { value: 'job', label: 'Job' }, { value: 'break', label: 'Break' }]} /></div>
               </div>
             )}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Clock In Date</label><input type="date" value={formData.clock_in_date} onChange={(e) => setFormData(p => ({ ...p, clock_in_date: e.target.value, clock_out_date: p.clock_out_date || e.target.value }))} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Clock In Time</label><input type="time" value={formData.clock_in_time} onChange={(e) => setFormData(p => ({ ...p, clock_in_time: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Clock Out Date</label><input type="date" value={formData.clock_out_date} onChange={(e) => setFormData(p => ({ ...p, clock_out_date: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Clock Out Time</label><input type="time" value={formData.clock_out_time} onChange={(e) => setFormData(p => ({ ...p, clock_out_time: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Clock In Date</label><input type="date" value={formData.clock_in_date} onChange={(e) => setFormData(p => ({ ...p, clock_in_date: e.target.value, clock_out_date: p.clock_out_date || e.target.value }))} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Clock In Time</label><input type="time" value={formData.clock_in_time} onChange={(e) => setFormData(p => ({ ...p, clock_in_time: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Clock Out Date</label><input type="date" value={formData.clock_out_date} onChange={(e) => setFormData(p => ({ ...p, clock_out_date: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Clock Out Time</label><input type="time" value={formData.clock_out_time} onChange={(e) => setFormData(p => ({ ...p, clock_out_time: e.target.value }))} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
             </div>
-            <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Notes</label><input type="text" value={formData.notes} onChange={(e) => setFormData(p => ({ ...p, notes: e.target.value }))} placeholder="Optional" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+            <div><label className="block text-xs text-gray-500 font-semibold mb-1">Notes</label><input type="text" value={formData.notes} onChange={(e) => setFormData(p => ({ ...p, notes: e.target.value }))} placeholder="Optional" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
             {formData.clock_in_time && formData.clock_out_time && (
               <div className="bg-[#F5F6F8] rounded-xl px-4 py-2.5 text-xs text-gray-400">
                 Duration: <span className="font-bold text-gray-700">{(() => { const ci = new Date(`${formData.clock_in_date}T${formData.clock_in_time}:00`); const co = new Date(`${formData.clock_out_date || formData.clock_in_date}T${formData.clock_out_time}:00`); const mins = Math.round((co - ci) / 60000); return mins > 0 ? formatDuration(mins) : 'Invalid' })()}</span>
@@ -191,8 +216,8 @@ export default function TimesheetsPage() {
                           <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${!entry.clock_out ? 'bg-emerald-500 animate-pulse' : entry.entry_type === 'break' ? 'bg-amber-400' : entry.entry_type === 'job' ? 'bg-blue-400' : 'bg-gray-300'}`} />
                           <div className="min-w-0">
                             <p className="text-sm text-gray-700">
-                              {formatTime(entry.clock_in)} — {entry.clock_out ? formatTime(entry.clock_out) : <span className="text-emerald-600 font-semibold">Active</span>}
-                              {entry.is_manual && <span className="text-[9px] text-amber-500 font-semibold ml-1.5">MANUAL</span>}
+                              {formatTime(entry.clock_in)} to {entry.clock_out ? formatTime(entry.clock_out) : <span className="text-emerald-600 font-semibold">Active</span>}
+                              {entry.is_manual && <span className="text-[9px] text-amber-500 font-semibold ml-1.5">Manual</span>}
                             </p>
                             <div className="flex items-center gap-2 mt-0.5">
                               {entry.job_address && <span className="text-[11px] text-gray-400 truncate max-w-[200px]">{entry.job_address}</span>}

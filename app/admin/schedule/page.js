@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useAdminAuth } from '../layout'
+import ThemedSelect from '../components/ThemedSelect'
 
 export default function SchedulePage() {
   const { user: adminUser, hasPermission } = useAdminAuth()
@@ -138,8 +139,8 @@ export default function SchedulePage() {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead><tr className="bg-gray-50/80 border-b border-gray-200">
-              <th className="text-left px-3 py-2.5 font-bold text-gray-400 text-[10px] uppercase tracking-widest w-[140px] sticky left-0 bg-gray-50/80 z-10">Crew</th>
-              {weekDates.map(d => <th key={d.toISOString()} className={`text-center px-2 py-2.5 font-bold text-[10px] uppercase tracking-widest min-w-[130px] ${isToday(d) ? 'text-[#115997] bg-blue-50/50' : 'text-gray-400'}`}><div>{d.toLocaleDateString('en-US', { weekday: 'short' })}</div><div className={`text-[9px] mt-0.5 font-semibold ${isToday(d) ? 'text-[#115997]' : 'text-gray-300'}`}>{d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>{isToday(d) && <div className="w-1.5 h-1.5 rounded-full bg-[#115997] mx-auto mt-1" />}</th>)}
+              <th className="text-left px-3 py-2.5 font-bold text-gray-500 text-xs w-[140px] sticky left-0 bg-gray-50/80 z-10">Crew</th>
+              {weekDates.map(d => <th key={d.toISOString()} className={`text-center px-2 py-2.5 font-bold text-xs min-w-[130px] ${isToday(d) ? 'text-[#115997] bg-blue-50/50' : 'text-gray-400'}`}><div>{d.toLocaleDateString('en-US', { weekday: 'short' })}</div><div className={`text-[9px] mt-0.5 font-semibold ${isToday(d) ? 'text-[#115997]' : 'text-gray-300'}`}>{d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>{isToday(d) && <div className="w-1.5 h-1.5 rounded-full bg-[#115997] mx-auto mt-1" />}</th>)}
             </tr></thead>
             <tbody className="divide-y divide-gray-50">
               {users.map(u => (
@@ -157,7 +158,7 @@ export default function SchedulePage() {
                                 <button onClick={() => openAddModal(d, u.id)} className="p-1 text-gray-200 hover:text-[#115997] hover:bg-[#115997]/10 rounded-lg transition-all" title="New job"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg></button>
                                 <button onClick={() => openAssignModal(u.id, d)} className="p-1 text-gray-200 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all" title="Assign existing"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 015.656 0l4 4a4 4 0 01-5.656 5.656l-1.1-1.1" /></svg></button>
                               </div>
-                            ) : <span className="text-gray-200">—</span>}
+                            ) : <span className="text-gray-200">-</span>}
                           </div>
                         ) : (
                           <div className="space-y-1">
@@ -236,15 +237,15 @@ export default function SchedulePage() {
               <div className="flex items-center justify-between"><h3 className="text-lg font-bold text-gray-900">New Job</h3><button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-gray-600 p-1"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button></div>
             </div>
             <div className="p-5 space-y-4">
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Job Address *</label><input type="text" value={addForm.address} onChange={(e) => setAddForm(p => ({ ...p, address: e.target.value }))} placeholder="e.g. 1234 Main St NE" autoFocus style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" /></div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Client</label><input type="text" value={addForm.client} onChange={(e) => setAddForm(p => ({ ...p, client: e.target.value }))} placeholder="Customer name" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Job Address *</label><input type="text" value={addForm.address} onChange={(e) => setAddForm(p => ({ ...p, address: e.target.value }))} placeholder="e.g. 1234 Main St NE" autoFocus style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Client</label><input type="text" value={addForm.client} onChange={(e) => setAddForm(p => ({ ...p, client: e.target.value }))} placeholder="Customer name" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" /></div>
               <div className="grid grid-cols-2 gap-3">
-                <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Start Date *</label><input type="date" value={addForm.date_start} onChange={(e) => setAddForm(p => ({ ...p, date_start: e.target.value, date_end: p.date_end < e.target.value ? e.target.value : p.date_end }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
-                <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">End Date</label><input type="date" value={addForm.date_end} onChange={(e) => setAddForm(p => ({ ...p, date_end: e.target.value }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Start Date *</label><input type="date" value={addForm.date_start} onChange={(e) => setAddForm(p => ({ ...p, date_start: e.target.value, date_end: p.date_end < e.target.value ? e.target.value : p.date_end }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">End Date</label><input type="date" value={addForm.date_end} onChange={(e) => setAddForm(p => ({ ...p, date_end: e.target.value }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
               </div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Notes</label><input type="text" value={addForm.notes} onChange={(e) => setAddForm(p => ({ ...p, notes: e.target.value }))} placeholder="Optional" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Notes</label><input type="text" value={addForm.notes} onChange={(e) => setAddForm(p => ({ ...p, notes: e.target.value }))} placeholder="Optional" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
               <div className="pt-3 border-t border-gray-100">
-                <label className="block text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-2">Assign Crew</label>
+                <label className="block text-[11px] font-bold text-gray-500 mb-2">Assign Crew</label>
                 {addForm.crew.length > 0 && <div className="space-y-1.5 mb-3">{addForm.crew.map(c => (
                   <div key={c.user_id} className="flex items-center justify-between bg-[#F5F6F8] rounded-xl px-3 py-2">
                     <div className="flex items-center gap-2">
@@ -256,8 +257,8 @@ export default function SchedulePage() {
                   </div>
                 ))}</div>}
                 <div className="flex items-center gap-2">
-                  <select value={addCrewUserId} onChange={(e) => setAddCrewUserId(e.target.value)} className="flex-1 px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none"><option value="">Select crew member...</option>{availableForAdd.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
-                  <select value={addCrewRole} onChange={(e) => setAddCrewRole(e.target.value)} className="px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none w-24"><option value="crew">Crew</option><option value="lead">Lead</option><option value="subcontractor">Sub</option></select>
+                  <ThemedSelect value={addCrewUserId} onChange={(v) => setAddCrewUserId(v)} placeholder="Select Crew Member" className="flex-1" options={[...availableForAdd.map(u => ({ value: u.id, label: u.name }))]} />
+                  <ThemedSelect value={addCrewRole} onChange={(v) => setAddCrewRole(v)} className="w-24" options={[{ value: 'crew', label: 'Crew' }, { value: 'lead', label: 'Lead' }, { value: 'subcontractor', label: 'Sub' }]} />
                   <button onClick={addCrewToForm} disabled={!addCrewUserId} className="px-3 py-2.5 bg-gray-100 text-gray-700 text-sm font-semibold rounded-xl hover:bg-gray-200 disabled:opacity-40 transition-colors">Add</button>
                 </div>
               </div>
@@ -292,8 +293,8 @@ export default function SchedulePage() {
                 )
                 return (
                   <div className="space-y-3">
-                    <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1.5">Select Job</label><select value={assignJobId} onChange={(e) => setAssignJobId(e.target.value)} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none"><option value="">Choose a job...</option>{available.map(j => <option key={j.id} value={j.id}>{j.address}{j.client ? ` (${j.client})` : ''}</option>)}</select></div>
-                    <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1.5">Role</label><select value={assignRole} onChange={(e) => setAssignRole(e.target.value)} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none"><option value="crew">Crew</option><option value="lead">Lead</option><option value="subcontractor">Sub</option></select></div>
+                    <div><label className="block text-xs text-gray-500 font-semibold mb-1.5">Select Job</label><ThemedSelect value={assignJobId} onChange={(v) => setAssignJobId(v)} placeholder="Choose A Job" className="w-full" options={[...available.map(j => ({ value: j.id, label: `${j.address}${j.client ? ` (${j.client})` : ''}` }))]} /></div>
+                    <div><label className="block text-xs text-gray-500 font-semibold mb-1.5">Role</label><ThemedSelect value={assignRole} onChange={(v) => setAssignRole(v)} className="w-full" options={[{ value: 'crew', label: 'Crew' }, { value: 'lead', label: 'Lead' }, { value: 'subcontractor', label: 'Sub' }]} /></div>
                     <button onClick={handleQuickAssign} disabled={!assignJobId} className="w-full py-3 bg-[#115997] text-white rounded-xl font-semibold hover:bg-[#0d4a7a] disabled:opacity-40 shadow-sm shadow-[#115997]/20 transition-all">Assign</button>
                   </div>
                 )

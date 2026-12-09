@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useAdminAuth } from '../layout'
 import { PIPELINE_STAGES, STAGE_BY_KEY, SERVICE_OPTIONS } from '../../../lib/pipeline'
+import ThemedSelect from '../components/ThemedSelect'
 
 // Derive color/label maps from the pipeline single source of truth.
 const STATUS_COLORS = Object.fromEntries(PIPELINE_STAGES.map(s => [s.key, { bg: s.bg, text: s.text, dot: s.dot }]))
@@ -86,7 +87,7 @@ export default function CalendarPage() {
 
       <div className="flex items-center justify-between mb-4 animate-[fadeUp_0.35s_ease-out]">
         <button onClick={() => navigate(-1)} className="p-2 hover:bg-white rounded-lg transition-all text-gray-400 hover:text-gray-600"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button>
-        <h3 className="text-sm sm:text-base font-bold text-gray-900">{view === 'month' ? MONTHS[currentDate.getMonth()] + ' ' + currentDate.getFullYear() : (() => { const s = new Date(currentDate); s.setDate(s.getDate() - s.getDay()); const e = new Date(s); e.setDate(e.getDate() + 6); return s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' — ' + e.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) })()}</h3>
+        <h3 className="text-sm sm:text-base font-bold text-gray-900">{view === 'month' ? MONTHS[currentDate.getMonth()] + ' ' + currentDate.getFullYear() : (() => { const s = new Date(currentDate); s.setDate(s.getDate() - s.getDay()); const e = new Date(s); e.setDate(e.getDate() + 6); return s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' to ' + e.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) })()}</h3>
         <button onClick={() => navigate(1)} className="p-2 hover:bg-white rounded-lg transition-all text-gray-400 hover:text-gray-600"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
       </div>
 
@@ -102,7 +103,7 @@ export default function CalendarPage() {
                 <div key={i} className={'bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100 ' + (isPast ? 'opacity-60' : '') + (today ? ' ring-2 ring-[#115997]' : '')}>
                   <div className={`px-4 py-3 flex items-center justify-between ${today ? 'bg-[#115997] text-white' : 'border-l-4 border-l-gray-200'}`}>
                     <div className="flex items-center gap-3">
-                      <div className="text-center w-10"><p className={`text-[10px] font-bold uppercase ${today ? 'text-white/70' : 'text-gray-400'}`}>{DAYS_OF_WEEK[day.date.getDay()]}</p><p className={`text-xl font-extrabold ${today ? 'text-white' : 'text-gray-800'}`}>{day.date.getDate()}</p></div>
+                      <div className="text-center w-10"><p className={`text-xs font-bold ${today ? 'text-white/70' : 'text-gray-400'}`}>{DAYS_OF_WEEK[day.date.getDay()]}</p><p className={`text-xl font-extrabold ${today ? 'text-white' : 'text-gray-800'}`}>{day.date.getDate()}</p></div>
                       {today && <span className="text-[9px] font-bold bg-white/20 px-1.5 py-0.5 rounded-md">TODAY</span>}
                     </div>
                     {events.length > 0 && <span className={`text-xs font-bold ${today ? 'text-white/70' : 'text-gray-400'}`}>{events.length}</span>}
@@ -132,7 +133,7 @@ export default function CalendarPage() {
       {/* Desktop Grid */}
       {(view === 'month' || view === 'week') && (
         <div className={'bg-white rounded-xl shadow-sm overflow-hidden mb-4 border border-gray-100 animate-[fadeUp_0.4s_ease-out] ' + (view === 'week' ? 'hidden sm:block' : '')}>
-          <div className="grid grid-cols-7 border-b border-gray-100">{DAYS_OF_WEEK.map((day) => <div key={day} className="py-2 text-center text-[10px] font-bold text-gray-400 uppercase tracking-widest">{day}</div>)}</div>
+          <div className="grid grid-cols-7 border-b border-gray-100">{DAYS_OF_WEEK.map((day) => <div key={day} className="py-2 text-center text-xs font-bold text-gray-500">{day}</div>)}</div>
           <div className="grid grid-cols-7">
             {days.map((day, i) => {
               const events = getEventsForDate(day.date); const today = isToday(day.date); const selected = isSameDate(day.date, selectedDate)
@@ -185,19 +186,19 @@ export default function CalendarPage() {
             </div>
             <div className="p-4 sm:p-6 space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Date *</label><input type="date" value={newEvent.scheduled_date} onChange={(e) => setNewEvent(p => ({ ...p, scheduled_date: e.target.value }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
-                <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Time</label><select value={newEvent.scheduled_time} onChange={(e) => setNewEvent(p => ({ ...p, scheduled_time: e.target.value }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-[#115997]/20 outline-none bg-white transition-all">{TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Date *</label><input type="date" value={newEvent.scheduled_date} onChange={(e) => setNewEvent(p => ({ ...p, scheduled_date: e.target.value }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Time</label><ThemedSelect value={newEvent.scheduled_time} onChange={(v) => setNewEvent(p => ({ ...p, scheduled_time: v }))} className="w-full" options={[...TIME_OPTIONS.map(t => ({ value: t, label: t }))]} /></div>
               </div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Type</label><select value={newEvent.status} onChange={(e) => setNewEvent(p => ({ ...p, status: e.target.value }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none bg-white transition-all"><option value="estimate_scheduled">Estimate</option><option value="job_scheduled">Scheduled Job</option><option value="in_progress">Active Job</option></select></div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Name *</label><input type="text" value={newEvent.name} onChange={(e) => setNewEvent(p => ({ ...p, name: e.target.value }))} placeholder="Customer name" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Phone</label><input type="tel" value={newEvent.phone} onChange={(e) => setNewEvent(p => ({ ...p, phone: e.target.value }))} placeholder="(770) 000-0000" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Type</label><ThemedSelect value={newEvent.status} onChange={(v) => setNewEvent(p => ({ ...p, status: v }))} className="w-full" options={[{ value: 'estimate_scheduled', label: 'Estimate' }, { value: 'job_scheduled', label: 'Scheduled Job' }, { value: 'in_progress', label: 'Active Job' }]} /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Name *</label><input type="text" value={newEvent.name} onChange={(e) => setNewEvent(p => ({ ...p, name: e.target.value }))} placeholder="Customer name" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Phone</label><input type="tel" value={newEvent.phone} onChange={(e) => setNewEvent(p => ({ ...p, phone: e.target.value }))} placeholder="(770) 000-0000" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
               <div>
-                <label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Service *</label>
-                <select value={newEvent.service_type} onChange={(e) => setNewEvent(p => ({ ...p, service_type: e.target.value, custom_service: '' }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs focus:ring-2 focus:ring-[#115997]/20 outline-none bg-white transition-all"><option value="">Select service...</option>{SERVICE_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}</select>
+                <label className="block text-xs text-gray-500 font-semibold mb-1">Service *</label>
+                <ThemedSelect value={newEvent.service_type} onChange={(v) => setNewEvent(p => ({ ...p, service_type: v, custom_service: '' }))} placeholder="Select Service" className="w-full" options={[...SERVICE_OPTIONS.map(s => ({ value: s, label: s }))]} />
                 {newEvent.service_type === 'Other' && <input type="text" value={newEvent.custom_service} onChange={(e) => setNewEvent(p => ({ ...p, custom_service: e.target.value }))} placeholder="Describe the service..." style={{ fontSize: '16px' }} className="w-full mt-2 px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" />}
               </div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Address</label><input type="text" value={newEvent.address} onChange={(e) => setNewEvent(p => ({ ...p, address: e.target.value }))} placeholder="Property address" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Notes</label><textarea value={newEvent.notes} onChange={(e) => setNewEvent(p => ({ ...p, notes: e.target.value }))} rows={2} placeholder="Optional..." style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none resize-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Address</label><input type="text" value={newEvent.address} onChange={(e) => setNewEvent(p => ({ ...p, address: e.target.value }))} placeholder="Property address" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Notes</label><textarea value={newEvent.notes} onChange={(e) => setNewEvent(p => ({ ...p, notes: e.target.value }))} rows={2} placeholder="Optional..." style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none resize-none transition-all" /></div>
               <button onClick={handleAddEvent} disabled={saving || !newEvent.name || !serviceValid || !newEvent.scheduled_date} className="w-full mt-2 py-3 bg-[#115997] text-white rounded-xl font-semibold hover:bg-[#0d4a7a] disabled:opacity-40 shadow-sm shadow-[#115997]/20 transition-all">{saving ? 'Adding...' : 'Add to Calendar'}</button>
             </div>
           </div>

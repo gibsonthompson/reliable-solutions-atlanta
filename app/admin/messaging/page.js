@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { useAdminAuth } from '../layout'
 import Inbox from './Inbox'
+import ThemedSelect from '../components/ThemedSelect'
 
 const CATEGORY_LABELS = { crew: 'Crew', customer: 'Customer', general: 'General' }
 const CATEGORY_BADGE = { crew: 'bg-blue-100 text-blue-700', customer: 'bg-purple-100 text-purple-700', general: 'bg-gray-100 text-gray-600' }
@@ -251,7 +252,7 @@ function TeamBroadcast() {
           {/* Recipients */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Recipients <span className="text-gray-300 ml-1">({selectedIds.size} selected)</span></label>
+              <label className="text-xs text-gray-500 font-bold">Recipients <span className="text-gray-300 ml-1">({selectedIds.size} selected)</span></label>
               <div className="flex items-center gap-2">
                 <button onClick={selectAll} className="text-[11px] font-semibold text-[#115997] hover:underline">Select all</button>
                 <span className="text-gray-200">·</span>
@@ -287,7 +288,7 @@ function TeamBroadcast() {
           {/* Templates - always render so the section is visible even when empty */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Templates <span className="text-gray-300 ml-1">({relevantTemplates.length} for {mode === 'users' ? 'crew' : 'customers'} · {templates.length} total)</span></label>
+              <label className="text-xs text-gray-500 font-bold">Templates <span className="text-gray-300 ml-1">({relevantTemplates.length} for {mode === 'users' ? 'crew' : 'customers'} · {templates.length} total)</span></label>
               <button onClick={() => setShowTemplatesModal(true)} className="text-[11px] font-semibold text-[#115997] hover:underline">Manage</button>
             </div>
             {relevantTemplates.length > 0 ? (
@@ -309,7 +310,7 @@ function TeamBroadcast() {
 
           {/* Composer */}
           <div>
-            <label className="text-[10px] text-gray-400 uppercase tracking-widest font-bold mb-2 block">Message</label>
+            <label className="text-xs text-gray-500 font-bold mb-2 block">Message</label>
             <textarea value={messageBody} onChange={(e) => { setMessageBody(e.target.value); setActiveTemplateId(null) }} rows={5} placeholder="Type your message or pick a template above..." style={{ fontSize: '16px' }} className="w-full px-3.5 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none resize-none transition-all" />
             <div className="flex items-center justify-between mt-1.5">
               <p className="text-[11px] text-gray-400">{segmentInfo.len} chars · {segmentInfo.segments} SMS{segmentInfo.segments !== 1 ? ' segments' : ''}{segmentInfo.segments > 1 ? ' (charged per segment)' : ''}</p>
@@ -356,7 +357,7 @@ function TeamBroadcast() {
                   </button>
                   {expanded && (
                     <div className="bg-[#F5F6F8]/50 px-4 sm:px-5 py-3 border-t border-gray-100">
-                      <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold mb-2">Recipients ({b.recipients.length})</p>
+                      <p className="text-xs text-gray-500 font-bold mb-2">Recipients ({b.recipients.length})</p>
                       <div className="space-y-1">
                         {b.recipients.map((r) => (
                           <div key={r.id} className="flex items-center justify-between bg-white rounded-lg px-3 py-2 text-xs">
@@ -390,11 +391,11 @@ function TeamBroadcast() {
             </div>
             <div className="p-5 space-y-3">
               <div>
-                <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold mb-1.5">Preview</p>
+                <p className="text-xs text-gray-500 font-bold mb-1.5">Preview</p>
                 <div className="bg-[#F5F6F8] rounded-xl p-3 text-sm text-gray-800 whitespace-pre-wrap">{messageBody}</div>
               </div>
               <div>
-                <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold mb-1.5">Recipients</p>
+                <p className="text-xs text-gray-500 font-bold mb-1.5">Recipients</p>
                 <div className="max-h-48 overflow-y-auto space-y-1">
                   {selectedRecipients.map(r => (
                     <div key={r.id} className="flex items-center justify-between text-xs px-2 py-1">
@@ -496,10 +497,10 @@ function TemplatesModal({ templates, onClose, onRefresh }) {
               <h4 className="font-bold text-gray-900 text-sm">{editing === 'new' ? 'New Template' : 'Edit Template'}</h4>
               {error && <div className="rounded-xl p-2.5 text-xs bg-red-50 border border-red-200 text-red-700">{error}</div>}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Name *</label><input type="text" value={formData.name} onChange={(e) => setFormData(p => ({ ...p, name: e.target.value }))} placeholder="e.g. Morning meeting" style={{ fontSize: '16px' }} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none bg-white" /></div>
-                <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Category</label><select value={formData.category} onChange={(e) => setFormData(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none bg-white"><option value="crew">Crew</option><option value="customer">Customer</option><option value="general">General</option></select></div>
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Name *</label><input type="text" value={formData.name} onChange={(e) => setFormData(p => ({ ...p, name: e.target.value }))} placeholder="e.g. Morning meeting" style={{ fontSize: '16px' }} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none bg-white" /></div>
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Category</label><ThemedSelect value={formData.category} onChange={(v) => setFormData(p => ({ ...p, category: v }))} className="w-full" options={[{ value: 'crew', label: 'Crew' }, { value: 'customer', label: 'Customer' }, { value: 'general', label: 'General' }]} /></div>
               </div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Body *</label><textarea value={formData.body} onChange={(e) => setFormData(p => ({ ...p, body: e.target.value }))} rows={4} placeholder="Use [BRACKETS] for placeholders you fill in before sending..." style={{ fontSize: '16px' }} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none bg-white resize-none" /><p className="text-[10px] text-gray-400 mt-1">{formData.body.length} chars</p></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Body *</label><textarea value={formData.body} onChange={(e) => setFormData(p => ({ ...p, body: e.target.value }))} rows={4} placeholder="Use [BRACKETS] for placeholders you fill in before sending..." style={{ fontSize: '16px' }} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none bg-white resize-none" /><p className="text-[10px] text-gray-400 mt-1">{formData.body.length} chars</p></div>
               <div className="flex gap-2">
                 <button onClick={cancel} className="flex-1 py-2 bg-white border border-gray-200 text-gray-600 text-sm font-semibold rounded-lg hover:bg-gray-50">Cancel</button>
                 <button onClick={handleSave} disabled={saving} className="flex-1 py-2 bg-[#115997] text-white text-sm font-semibold rounded-lg hover:bg-[#0d4a7a] disabled:opacity-40">{saving ? 'Saving...' : 'Save'}</button>
@@ -511,7 +512,7 @@ function TemplatesModal({ templates, onClose, onRefresh }) {
 
           {['crew', 'customer', 'general'].map(cat => grouped[cat].length > 0 && (
             <div key={cat}>
-              <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold mb-2">{CATEGORY_LABELS[cat]} ({grouped[cat].length})</p>
+              <p className="text-xs text-gray-500 font-bold mb-2">{CATEGORY_LABELS[cat]} ({grouped[cat].length})</p>
               <div className="space-y-1.5">
                 {grouped[cat].map(t => (
                   <div key={t.id} className="bg-white rounded-xl border border-gray-100 p-3 group">

@@ -562,7 +562,7 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete, i
               <div className="flex items-center justify-between mb-2">
                 <p className="text-sm font-medium text-gray-800">Map your columns</p>
                 <div className="flex items-center gap-2">
-                  {isMeta && <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold">META ADS</span>}
+                  {isMeta && <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold">Meta Ads</span>}
                   <span className="text-xs px-2 py-1 rounded-full bg-[#115997]/10 text-[#115997] font-medium">{csvRows.length} rows</span>
                 </div>
               </div>

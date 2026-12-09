@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import ThemedSelect from './ThemedSelect'
 
 const RSA_PHONE = '(770) 895-2039'
 const RSA_WEBSITE = 'waterhelpme.com'
@@ -273,19 +274,10 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
               {/* Template Selector */}
               <div>
                 <label className="block text-xs text-gray-500 mb-1.5">Template</label>
-                <select
-                  value={selectedTemplate}
-                  onChange={(e) => {
-                    const tmpl = templates.find(t => t.id === e.target.value)
+                <ThemedSelect value={selectedTemplate} onChange={(v) => {
+                    const tmpl = templates.find(t => t.id === v)
                     if (tmpl) handleTemplateSelect(tmpl)
-                  }}
-                  className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997] focus:border-transparent outline-none"
-                >
-                  <option value="">Select a template...</option>
-                  {templates.map((t) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
+                  }} placeholder="Select A Template" className="w-full" options={[...templates.map(t => ({ value: t.id, label: t.name }))]} />
               </div>
 
               {/* Subject */}
@@ -330,7 +322,7 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
             {/* Live Preview */}
             <div className={'lg:w-[380px] lg:border-l border-gray-100 bg-gray-50 p-4 sm:p-6 ' + (showPreview ? 'block' : 'hidden lg:block')}>
               <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Email Preview</p>
+                <p className="text-xs font-semibold text-gray-500">Email Preview</p>
                 <span className="text-[10px] text-gray-400">How it looks in inbox</span>
               </div>
               <div

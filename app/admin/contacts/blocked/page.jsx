@@ -128,10 +128,10 @@ export default function BlockedSubmissionsPage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mt-3 text-sm">
-                  <div className="min-w-0"><p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Phone</p><p className="text-gray-700 truncate">{formatPhone(row.phone) || '-'}</p></div>
-                  <div className="min-w-0"><p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Email</p><p className="text-gray-700 truncate">{row.email || '-'}</p></div>
-                  <div className="min-w-0"><p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Service</p><p className="text-gray-700 truncate">{row.service_type || '-'}</p></div>
-                  <div className="min-w-0"><p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Address</p><p className="text-gray-700 truncate">{row.address || '-'}</p></div>
+                  <div className="min-w-0"><p className="text-xs text-gray-500 font-semibold">Phone</p><p className="text-gray-700 truncate">{formatPhone(row.phone) || '-'}</p></div>
+                  <div className="min-w-0"><p className="text-xs text-gray-500 font-semibold">Email</p><p className="text-gray-700 truncate">{row.email || '-'}</p></div>
+                  <div className="min-w-0"><p className="text-xs text-gray-500 font-semibold">Service</p><p className="text-gray-700 truncate">{row.service_type || '-'}</p></div>
+                  <div className="min-w-0"><p className="text-xs text-gray-500 font-semibold">Address</p><p className="text-gray-700 truncate">{row.address || '-'}</p></div>
                 </div>
 
                 {row.message && (

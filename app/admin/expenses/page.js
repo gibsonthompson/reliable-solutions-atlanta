@@ -346,7 +346,7 @@ export default function ExpensesPage() {
   if (!hasPermission('jobs') && !hasPermission('timesheets')) return <div className="px-4 py-16 text-center"><p className="text-gray-400 font-medium">You don{"'"}t have permission to view expenses</p></div>
 
   const SortHeader = ({ col, children, align = 'left' }) => (
-    <th className={`px-3 py-2.5 font-bold text-gray-400 text-[10px] uppercase tracking-widest cursor-pointer hover:text-gray-700 select-none text-${align}`} onClick={() => toggleSort(col)}>
+    <th className={`px-3 py-2.5 font-bold text-gray-500 text-xs cursor-pointer hover:text-gray-700 select-none text-${align}`} onClick={() => toggleSort(col)}>
       <span className="inline-flex items-center gap-1">
         {children}
         {sortBy === col && <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">{sortDir === 'asc' ? <path d="M14.7 12.7L10 8l-4.7 4.7-1.4-1.4L10 5.2l6.1 6.1z" /> : <path d="M5.3 7.3L10 12l4.7-4.7 1.4 1.4L10 14.8 3.9 8.7z" />}</svg>}
@@ -382,7 +382,7 @@ export default function ExpensesPage() {
               <>
                 <div onClick={() => setPdfMenuOpen(false)} className="fixed inset-0 z-30" />
                 <div className="absolute right-0 top-full mt-1.5 z-40 bg-white rounded-xl shadow-lg border border-gray-100 py-1 w-52 animate-[fadeUp_0.15s_ease-out]">
-                  <p className="px-4 py-1.5 text-[10px] text-gray-400 uppercase tracking-widest font-semibold">Export for</p>
+                  <p className="px-4 py-1.5 text-xs text-gray-500 font-semibold">Export for</p>
                   <button onClick={() => { setPdfMenuOpen(false); exportPDF('month') }} className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors">This Month</button>
                   <button onClick={() => { setPdfMenuOpen(false); exportPDF('quarter') }} className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors">This Quarter</button>
                   <button onClick={() => { setPdfMenuOpen(false); exportPDF('year') }} className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors">This Year</button>
@@ -438,22 +438,22 @@ export default function ExpensesPage() {
           )}
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Category</label><ThemedSelect value={formData.category} onChange={(v) => updateField('category', v)} options={CATEGORIES.map(c => ({ value: c.value, label: c.label }))} /></div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Title *</label><input type="text" value={formData.title} onChange={(e) => updateField('title', e.target.value)} placeholder="e.g. Concrete mix, gas fill-up" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Category</label><ThemedSelect value={formData.category} onChange={(v) => updateField('category', v)} options={CATEGORIES.map(c => ({ value: c.value, label: c.label }))} /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Title *</label><input type="text" value={formData.title} onChange={(e) => updateField('title', e.target.value)} placeholder="e.g. Concrete mix, gas fill-up" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" /></div>
               <div>
-                <label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Amount *{formData.category === 'mileage' && formData.miles ? <span className="text-teal-600 normal-case tracking-normal ml-1">(@ ${MILEAGE_RATE}/mi)</span> : null}</label>
+                <label className="block text-xs text-gray-500 font-semibold mb-1">Amount *{formData.category === 'mileage' && formData.miles ? <span className="text-teal-600 normal-case tracking-normal ml-1">(@ ${MILEAGE_RATE}/mi)</span> : null}</label>
                 <input type="number" step="0.01" value={formData.amount} onChange={(e) => updateField('amount', e.target.value)} placeholder="0.00" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Job</label><ThemedSelect value={formData.job_id} onChange={(v) => updateField('job_id', v)} options={[{ value: '', label: 'No Job (General)' }, ...jobs.map(j => ({ value: j.id, label: j.address }))]} /></div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Crew Member</label><ThemedSelect value={formData.user_id} onChange={(v) => updateField('user_id', v)} placeholder="Select Person" options={users.map(u => ({ value: u.id, label: u.name }))} /></div>
-              <div><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Date</label><input type="date" value={formData.expense_date} onChange={(e) => updateField('expense_date', e.target.value)} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Job</label><ThemedSelect value={formData.job_id} onChange={(v) => updateField('job_id', v)} options={[{ value: '', label: 'No Job (General)' }, ...jobs.map(j => ({ value: j.id, label: j.address }))]} /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Crew Member</label><ThemedSelect value={formData.user_id} onChange={(v) => updateField('user_id', v)} placeholder="Select Person" options={users.map(u => ({ value: u.id, label: u.name }))} /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Date</label><input type="date" value={formData.expense_date} onChange={(e) => updateField('expense_date', e.target.value)} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2"><label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Description</label><input type="text" value={formData.description} onChange={(e) => updateField('description', e.target.value)} placeholder="Optional details" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
+              <div className="sm:col-span-2"><label className="block text-xs text-gray-500 font-semibold mb-1">Description</label><input type="text" value={formData.description} onChange={(e) => updateField('description', e.target.value)} placeholder="Optional details" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
               <div>
-                <label className="block text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-1">Miles {formData.category === 'mileage' ? '*' : <span className="text-gray-300 normal-case tracking-normal">(optional)</span>}</label>
+                <label className="block text-xs text-gray-500 font-semibold mb-1">Miles {formData.category === 'mileage' ? '*' : <span className="text-gray-300 normal-case tracking-normal">(optional)</span>}</label>
                 <input type="number" step="0.1" value={formData.miles} onChange={(e) => updateField('miles', e.target.value)} placeholder="0.0" style={{ fontSize: '16px' }} className={`w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none transition-all ${formData.category === 'mileage' ? 'border-teal-300 bg-teal-50/30 focus:ring-2 focus:ring-teal-200' : 'border-gray-200 focus:ring-2 focus:ring-[#115997]/20'}`} />
               </div>
             </div>
@@ -521,7 +521,7 @@ export default function ExpensesPage() {
             return (
               <div key={cat.value} className="bg-white rounded-xl p-3.5 shadow-sm border border-gray-100">
                 <div className="flex items-center justify-between mb-0.5">
-                  <p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold">{cat.label}</p>
+                  <p className="text-xs text-gray-500 font-semibold">{cat.label}</p>
                   <span className="text-[10px] text-gray-300 font-medium">{catCount}</span>
                 </div>
                 <p className="text-lg font-extrabold text-gray-900 tabular-nums">${catTotal.toFixed(2)}</p>
@@ -549,10 +549,10 @@ export default function ExpensesPage() {
                   <SortHeader col="date">Date</SortHeader>
                   <SortHeader col="title">Title</SortHeader>
                   <SortHeader col="category">Category</SortHeader>
-                  <th className="text-left px-3 py-2.5 font-bold text-gray-400 text-[10px] uppercase tracking-widest">Job</th>
-                  <th className="text-left px-3 py-2.5 font-bold text-gray-400 text-[10px] uppercase tracking-widest">Crew</th>
+                  <th className="text-left px-3 py-2.5 font-bold text-gray-500 text-xs">Job</th>
+                  <th className="text-left px-3 py-2.5 font-bold text-gray-500 text-xs">Crew</th>
                   <SortHeader col="amount" align="right">Amount</SortHeader>
-                  <th className="text-center px-3 py-2.5 font-bold text-gray-400 text-[10px] uppercase tracking-widest">Status</th>
+                  <th className="text-center px-3 py-2.5 font-bold text-gray-500 text-xs">Status</th>
                   <th className="px-3 py-2.5 w-8"></th>
                 </tr>
               </thead>
@@ -575,7 +575,7 @@ export default function ExpensesPage() {
                           </div>
                         </td>
                         <td className="px-3 py-2.5"><span className={`inline-flex px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${getCatStyle(exp.category)}`}>{getCatLabel(exp.category)}</span></td>
-                        <td className="px-3 py-2.5 text-gray-500 max-w-[150px] truncate">{exp.job_address || '—'}</td>
+                        <td className="px-3 py-2.5 text-gray-500 max-w-[150px] truncate">{exp.job_address || <span className="text-gray-300">General</span>}</td>
                         <td className="px-3 py-2.5">
                           <div className="flex items-center gap-1.5">
                             <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm" style={{ backgroundColor: exp.user_color }}>
@@ -590,7 +590,7 @@ export default function ExpensesPage() {
                             <button onClick={(e) => { e.stopPropagation(); handleReimburse(exp) }} className={`text-[10px] font-semibold px-2 py-0.5 rounded-md cursor-pointer transition-colors ${exp.reimbursed_at ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'}`}>
                               {exp.reimbursed_at ? 'Reimbursed' : 'Pending'}
                             </button>
-                          ) : <span className="text-gray-200 text-[10px]">—</span>}
+                          ) : <span className="text-gray-300 text-[11px]">No</span>}
                         </td>
                         <td className="px-3 py-2.5 text-gray-300">
                           <svg className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
@@ -602,16 +602,16 @@ export default function ExpensesPage() {
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                               <div className="lg:col-span-2 space-y-3">
                                 {exp.description && (
-                                  <div><p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-0.5">Description</p><p className="text-sm text-gray-700">{exp.description}</p></div>
+                                  <div><p className="text-xs text-gray-500 font-semibold mb-0.5">Description</p><p className="text-sm text-gray-700">{exp.description}</p></div>
                                 )}
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                                  <div><p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-0.5">Date</p><p className="text-gray-700 font-medium">{new Date(exp.expense_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</p></div>
-                                  {exp.miles && <div><p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-0.5">Miles</p><p className="text-teal-700 font-bold">{parseFloat(exp.miles).toFixed(1)} mi</p></div>}
-                                  <div><p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-0.5">Reimbursable</p><p className="text-gray-700 font-medium">{exp.is_reimbursable ? (exp.reimbursed_at ? 'Paid back' : 'Pending') : 'No'}</p></div>
-                                  <div><p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-0.5">Logged</p><p className="text-gray-700 font-medium">{exp.created_at ? new Date(exp.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}</p></div>
+                                  <div><p className="text-xs text-gray-500 font-semibold mb-0.5">Date</p><p className="text-gray-700 font-medium">{new Date(exp.expense_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</p></div>
+                                  {exp.miles && <div><p className="text-xs text-gray-500 font-semibold mb-0.5">Miles</p><p className="text-teal-700 font-bold">{parseFloat(exp.miles).toFixed(1)} mi</p></div>}
+                                  <div><p className="text-xs text-gray-500 font-semibold mb-0.5">Reimbursable</p><p className="text-gray-700 font-medium">{exp.is_reimbursable ? (exp.reimbursed_at ? 'Paid back' : 'Pending') : 'No'}</p></div>
+                                  <div><p className="text-xs text-gray-500 font-semibold mb-0.5">Logged</p><p className="text-gray-700 font-medium">{exp.created_at ? new Date(exp.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'None'}</p></div>
                                 </div>
                                 {exp.job_address && (
-                                  <div><p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-0.5">Job</p><p className="text-sm text-gray-700">{exp.job_address}{exp.job_client ? ` · ${exp.job_client}` : ''}</p></div>
+                                  <div><p className="text-xs text-gray-500 font-semibold mb-0.5">Job</p><p className="text-sm text-gray-700">{exp.job_address}{exp.job_client ? ` · ${exp.job_client}` : ''}</p></div>
                                 )}
                               </div>
                               <div className="space-y-3">
@@ -640,7 +640,7 @@ export default function ExpensesPage() {
               </tbody>
               <tfoot>
                 <tr className="bg-gray-50/80 border-t-2 border-gray-200 font-bold text-xs">
-                  <td className="px-3 py-2.5 text-gray-500" colSpan={5}>TOTAL ({expenses.length} expenses{totalMiles > 0 ? `, ${totalMiles.toFixed(1)} mi` : ''})</td>
+                  <td className="px-3 py-2.5 text-gray-500" colSpan={5}>Total ({expenses.length} expenses{totalMiles > 0 ? `, ${totalMiles.toFixed(1)} mi` : ''})</td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-gray-900">${totalAmount.toFixed(2)}</td>
                   <td colSpan={2}></td>
                 </tr>
@@ -694,7 +694,7 @@ export default function ExpensesPage() {
                   {isExpanded && (
                     <div className="px-4 pb-4 space-y-3">
                       {exp.description && (
-                        <div><p className="text-[10px] text-gray-400 uppercase tracking-widest font-semibold mb-0.5">Description</p><p className="text-sm text-gray-700">{exp.description}</p></div>
+                        <div><p className="text-xs text-gray-500 font-semibold mb-0.5">Description</p><p className="text-sm text-gray-700">{exp.description}</p></div>
                       )}
                       {exp.receipt_url && (
                         <a href={exp.receipt_url} target="_blank" rel="noopener noreferrer" className="block bg-white rounded-lg border border-gray-200 overflow-hidden">
@@ -717,7 +717,7 @@ export default function ExpensesPage() {
             })}
             <div className="px-4 py-3 bg-gray-50/80 border-t-2 border-gray-200">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-gray-500">TOTAL ({expenses.length}{totalMiles > 0 ? `, ${totalMiles.toFixed(1)} mi` : ''})</span>
+                <span className="font-bold text-gray-500">Total ({expenses.length}{totalMiles > 0 ? `, ${totalMiles.toFixed(1)} mi` : ''})</span>
                 <span className="font-extrabold text-gray-900 tabular-nums">${totalAmount.toFixed(2)}</span>
               </div>
             </div>
