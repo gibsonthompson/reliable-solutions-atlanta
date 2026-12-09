@@ -53,12 +53,14 @@ export async function PUT(request) {
     if (!canMessage(auth)) return NextResponse.json({ error: 'Not allowed' }, { status: 403 })
 
     const { review_link, message_template } = await request.json()
-    const link = (review_link || '').trim()
     const template = (message_template || '').trim()
+    // The review link is the link typed into the message, or the one sent
+    // alongside it for messages that still use the {link} placeholder.
+    const inMessage = (template.match(/https?:\/\/[^\s]+/i) || [])[0] || ''
+    const link = (inMessage || review_link || '').trim()
 
-    if (!/^https:\/\/\S+$/i.test(link)) return NextResponse.json({ error: 'Review link must be a full https:// link' }, { status: 400 })
     if (!template) return NextResponse.json({ error: 'Message is required' }, { status: 400 })
-    if (!/\{link\}/i.test(template)) return NextResponse.json({ error: 'Message needs {link} so the review link is included' }, { status: 400 })
+    if (!/^https?:\/\/\S+$/i.test(link)) return NextResponse.json({ error: 'Paste your Google review link into the message' }, { status: 400 })
 
     const { data, error } = await supabase
       .from('rsa_review_settings')

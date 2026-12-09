@@ -78,8 +78,11 @@ export default function ReviewsPage() {
       setContacts(d.contacts || [])
       setRequests(d.requests || [])
       if (!savedTemplate) {
+        // The message box shows exactly what gets sent, so an older saved
+        // {link} placeholder is shown as the real link.
+        const shown = String(d.settings.message_template || '').replace(/\{link\}/gi, d.settings.review_link || '')
         setSavedLink(d.settings.review_link); setLink(d.settings.review_link)
-        setSavedTemplate(d.settings.message_template); setTemplate(d.settings.message_template)
+        setSavedTemplate(shown); setTemplate(shown)
       }
     } catch (e) { setLoadError(e.message || 'Network error') }
     finally { setLoading(false) }
@@ -133,11 +136,14 @@ export default function ReviewsPage() {
   const selectedRows = rows.filter(r => selected.has(r.id))
   const selectedAlreadyAsked = selectedRows.filter(r => r.reviewStatus === 'sent').length
 
-  const templateDirty = link !== savedLink || template !== savedTemplate
-  const templateValid = /\{link\}/i.test(template) && /^https:\/\/\S+$/i.test(link.trim())
+  // The review link is whatever link is in the message (pasted or inserted).
+  const messageLink = (template.match(/https?:\/\/[^\s]+/i) || [])[0] || ''
+  const effectiveLink = messageLink || (/\{link\}/i.test(template) ? link.trim() : '')
+  const templateDirty = template !== savedTemplate
+  const templateValid = !!effectiveLink && template.trim().length > 0
 
   const previewName = selectedRows[0]?.name || visible[0]?.name || 'Sarah Johnson'
-  const preview = personalizeMessage(template, { name: previewName, link: link.trim() })
+  const preview = personalizeMessage(template, { name: previewName, link: effectiveLink })
   const segments = smsSegments(preview)
 
   const toggle = (id) => setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
@@ -157,11 +163,11 @@ export default function ReviewsPage() {
   const saveSettings = async () => {
     setSaving(true); setSettingsMsg('')
     try {
-      const r = await fetch('/api/admin/reviews', { method: 'PUT', headers, body: JSON.stringify({ review_link: link.trim(), message_template: template }) })
+      const r = await fetch('/api/admin/reviews', { method: 'PUT', headers, body: JSON.stringify({ review_link: effectiveLink, message_template: template }) })
       const d = await r.json()
       if (!r.ok) { setSettingsMsg(d.error || 'Save failed'); return false }
       setSavedLink(d.settings.review_link); setLink(d.settings.review_link)
-      setSavedTemplate(d.settings.message_template); setTemplate(d.settings.message_template)
+      setSavedTemplate(template)
       setSettingsMsg('Saved')
       setTimeout(() => setSettingsMsg(''), 2500)
       return true
@@ -172,7 +178,7 @@ export default function ReviewsPage() {
   const postBatch = async (ids, allowResend) => {
     const r = await fetch('/api/admin/reviews/send', {
       method: 'POST', headers,
-      body: JSON.stringify({ prospect_ids: ids, message_template: template, review_link: link.trim(), allow_resend: !!allowResend }),
+      body: JSON.stringify({ prospect_ids: ids, message_template: template, review_link: effectiveLink, allow_resend: !!allowResend }),
     })
     const d = await r.json().catch(() => ({}))
     if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`)
@@ -304,24 +310,25 @@ export default function ReviewsPage() {
           </div>
           <div className="p-4 sm:p-5 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-500 mb-1.5">Google Review Link</label>
-              <div className="flex gap-2">
-                <input type="url" value={link} onChange={(e) => setLink(e.target.value)} style={{ fontSize: '16px' }} className="flex-1 min-w-0 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none" />
-                <a href={link.trim()} target="_blank" rel="noopener noreferrer" className="px-3 py-2 text-xs font-semibold text-[#115997] bg-[#115997]/[0.06] rounded-lg hover:bg-[#115997]/[0.1] flex items-center flex-shrink-0">Test Link</a>
-              </div>
-              <p className="text-[11px] text-gray-400 mt-1">Opens the write-a-review box on the Reliable Solutions Atlanta Google listing</p>
-            </div>
-
-            <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-semibold text-gray-500">Message</label>
                 <div className="flex gap-1.5">
                   <button onClick={() => insertToken('{first_name}')} className="px-2 py-1 text-[11px] font-semibold rounded-md bg-purple-50 text-purple-700 hover:bg-purple-100">+ First Name</button>
-                  <button onClick={() => insertToken('{link}')} className="px-2 py-1 text-[11px] font-semibold rounded-md bg-sky-50 text-sky-700 hover:bg-sky-100">+ Review Link</button>
+                  {!messageLink && <button onClick={() => insertToken((template && !/\s$/.test(template) ? ' ' : '') + (link || savedLink))} className="px-2 py-1 text-[11px] font-semibold rounded-md bg-sky-50 text-sky-700 hover:bg-sky-100">+ Review Link</button>}
                 </div>
               </div>
               <textarea ref={textareaRef} value={template} onChange={(e) => setTemplate(e.target.value)} rows={5} style={{ fontSize: '16px' }} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none resize-none" />
-              {!/\{link\}/i.test(template) && <p className="text-[11px] text-red-600 mt-1">Add the review link to the message</p>}
+              {effectiveLink ? (
+                <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-green-50 px-2.5 py-1.5">
+                  <p className="text-[11px] font-semibold text-green-700 min-w-0 truncate">Review link included</p>
+                  <a href={effectiveLink} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-green-700 underline flex-shrink-0">Test Link</a>
+                </div>
+              ) : (
+                <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-amber-50 px-2.5 py-1.5">
+                  <p className="text-[11px] font-semibold text-amber-800">Paste your Google review link into the message</p>
+                  {(link || savedLink) && <button onClick={() => insertToken((template && !/\s$/.test(template) ? ' ' : '') + (link || savedLink))} className="text-[11px] font-semibold text-amber-800 underline flex-shrink-0">Add It For Me</button>}
+                </div>
+              )}
             </div>
 
             <div>
@@ -433,7 +440,7 @@ export default function ReviewsPage() {
             </div>
             <div className="p-5 space-y-3">
               <p className="text-xs font-semibold text-gray-500">Example for {firstNameFrom(selectedRows[0]?.name) || 'a contact'}</p>
-              <div className="bg-[#F5F6F8] rounded-2xl rounded-bl-md p-3 text-sm text-gray-800 whitespace-pre-wrap break-words">{personalizeMessage(template, { name: selectedRows[0]?.name, link: link.trim() })}</div>
+              <div className="bg-[#F5F6F8] rounded-2xl rounded-bl-md p-3 text-sm text-gray-800 whitespace-pre-wrap break-words">{personalizeMessage(template, { name: selectedRows[0]?.name, link: effectiveLink })}</div>
               {selectedAlreadyAsked > 0 && <p className="text-xs text-amber-700 bg-amber-50 rounded-lg p-2.5">{selectedAlreadyAsked} of these already got a review text and will be skipped. Use Resend on their row to text them again.</p>}
               {templateDirty && <p className="text-xs text-gray-500">Your message changes will be saved first.</p>}
             </div>

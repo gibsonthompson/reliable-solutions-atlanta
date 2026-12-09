@@ -55,9 +55,11 @@ export async function POST(request) {
     if (prospect_ids.length > MAX_PER_REQUEST) return NextResponse.json({ error: `Send at most ${MAX_PER_REQUEST} per request` }, { status: 400 })
 
     const template = (message_template || '').trim()
-    const link = (review_link || '').trim()
-    if (!template || !/\{link\}/i.test(template)) return NextResponse.json({ error: 'Message needs {link} so the review link is included' }, { status: 400 })
-    if (!/^https:\/\/\S+$/i.test(link)) return NextResponse.json({ error: 'Review link must be a full https:// link' }, { status: 400 })
+    const inMessage = (template.match(/https?:\/\/[^\s]+/i) || [])[0] || ''
+    const link = (inMessage || review_link || '').trim()
+    if (!template) return NextResponse.json({ error: 'Message is required' }, { status: 400 })
+    if (!inMessage && !/\{link\}/i.test(template)) return NextResponse.json({ error: 'Paste your Google review link into the message' }, { status: 400 })
+    if (!/^https?:\/\/\S+$/i.test(link)) return NextResponse.json({ error: 'Paste your Google review link into the message' }, { status: 400 })
 
     const { data: prospects, error: pErr } = await supabase
       .from('rsa_prospects')
