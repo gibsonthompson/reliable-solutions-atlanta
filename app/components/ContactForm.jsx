@@ -49,6 +49,7 @@ export default function ContactForm() {
   }
 
   const started = useRef(false)
+  const openedAt = useRef(Date.now()) // spam check: bots send the form instantly
   const onFormFocus = () => {
     if (started.current) return
     started.current = true
@@ -66,7 +67,7 @@ export default function ContactForm() {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, company: honeypot, attribution: { ...getAttribution(), form: 'Contact Page Form' } }),
+        body: JSON.stringify({ ...formData, company: honeypot, attribution: { ...getAttribution(), form: 'Contact Page Form' }, elapsed_ms: Date.now() - openedAt.current }),
       })
 
       if (!response.ok) throw new Error('Failed to submit')

@@ -9,6 +9,7 @@ const PROSPECT_FIELDS = [
   { key: 'phone', label: 'Phone', required: false },
   { key: 'brokerage', label: 'Company', required: false },
   { key: 'area', label: 'Service / Area', required: false },
+  { key: 'address', label: 'Address', required: false },
   { key: 'notes', label: 'Notes', required: false },
 ]
 
@@ -79,10 +80,14 @@ const AUTO_MAP = {
   'broker': 'brokerage',
   'broker name': 'brokerage',
   'area': 'area',
-  'address': 'area',
-  'street address': 'area',
-  'property address': 'area',
-  'job address': 'area',
+  'address': 'address',
+  'street address': 'address',
+  'street': 'address',
+  'property address': 'address',
+  'job address': 'address',
+  'home address': 'address',
+  'mailing address': 'address',
+  'service address': 'address',
   'market': 'area',
   'city': 'area',
   'location': 'area',
@@ -171,7 +176,8 @@ function fuzzyMatch(header) {
   if (lower.includes('service')) return 'area'
   if (lower.includes('email')) return 'email'
   if (lower.includes('phone') || lower.includes('mobile') || lower.includes('cell')) return 'phone'
-  if (lower.includes('area') || lower.includes('market') || lower.includes('city') || lower.includes('region') || lower.includes('address')) return 'area'
+  if (lower.includes('address') || lower.includes('street')) return 'address'
+  if (lower.includes('area') || lower.includes('market') || lower.includes('city') || lower.includes('region')) return 'area'
   if (lower.includes('campaign') || lower.includes('ad_name') || lower.includes('ad name')) return 'notes'
   return null
 }
@@ -630,6 +636,7 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete, i
                         {preview.phone && <span>{preview.phone}</span>}
                         {preview.brokerage && <span>{preview.brokerage}</span>}
                         {preview.area && <span>{preview.area}</span>}
+                        {preview.address && <span>{preview.address}</span>}
                       </div>
                     </div>
                   )

@@ -21,7 +21,7 @@ export default function ProspectsPage() {
   const [search, setSearch] = useState('')
   const [showImport, setShowImport] = useState(false)
   const [showAddForm, setShowAddForm] = useState(false)
-  const [newProspect, setNewProspect] = useState({ name: '', email: '', phone: '', brokerage: '', area: '' })
+  const [newProspect, setNewProspect] = useState({ name: '', email: '', phone: '', brokerage: '', area: '', address: '' })
   const [adding, setAdding] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
   const [customerOnly, setCustomerOnly] = useState(false)
@@ -63,7 +63,8 @@ export default function ProspectsPage() {
             <input type="email" placeholder="Email" value={newProspect.email} onChange={(e) => setNewProspect(p => ({ ...p, email: e.target.value }))} style={{ fontSize: '16px' }} className="px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" />
             <input type="tel" placeholder="Phone" value={newProspect.phone} onChange={(e) => setNewProspect(p => ({ ...p, phone: e.target.value }))} style={{ fontSize: '16px' }} className="px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" />
             <input type="text" placeholder="Company" value={newProspect.brokerage} onChange={(e) => setNewProspect(p => ({ ...p, brokerage: e.target.value }))} style={{ fontSize: '16px' }} className="px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" />
-            <input type="text" placeholder="Area / Market" value={newProspect.area} onChange={(e) => setNewProspect(p => ({ ...p, area: e.target.value }))} style={{ fontSize: '16px' }} className="px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" />
+            <input type="text" placeholder="Service" value={newProspect.area} onChange={(e) => setNewProspect(p => ({ ...p, area: e.target.value }))} style={{ fontSize: '16px' }} className="px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" />
+            <input type="text" placeholder="Address" autoComplete="street-address" value={newProspect.address} onChange={(e) => setNewProspect(p => ({ ...p, address: e.target.value }))} style={{ fontSize: '16px' }} className="px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" />
           </div>
           <div className="flex items-center gap-2 mt-4"><button type="button" onClick={() => setShowAddForm(false)} className="px-4 py-2.5 text-sm font-semibold text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">Cancel</button><button type="submit" disabled={adding || !newProspect.name.trim()} className="px-4 py-2.5 text-sm font-semibold text-white bg-[#115997] rounded-xl disabled:opacity-40 shadow-sm shadow-[#115997]/20 transition-all">{adding ? 'Adding...' : 'Add Contact'}</button></div>
         </form>
@@ -101,12 +102,12 @@ export default function ProspectsPage() {
           <>
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-gray-50/80"><tr><th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Name</th><th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Company</th><th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Contact</th><th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Status</th><th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Outreach</th><th className="px-6 py-3"></th></tr></thead>
+                <thead className="bg-gray-50/80"><tr><th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Name</th><th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Address</th><th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Contact</th><th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Status</th><th className="px-6 py-3 text-left text-xs font-bold text-gray-500">Outreach</th><th className="px-6 py-3"></th></tr></thead>
                 <tbody className="divide-y divide-gray-50">
                   {filtered.map((p) => (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors group">
-                      <td className="px-6 py-4"><div className="flex items-center gap-1.5 flex-wrap"><p className="font-semibold text-gray-900">{p.name}</p>{p.is_customer && <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700">Past Customer</span>}</div>{p.area && <p className="text-xs text-gray-400">{p.area}</p>}</td>
-                      <td className="px-6 py-4 text-sm text-gray-500">{p.brokerage || <span className="text-gray-300">None</span>}</td>
+                      <td className="px-6 py-4"><div className="flex items-center gap-1.5 flex-wrap"><p className="font-semibold text-gray-900">{p.name}</p>{p.is_customer && <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700">Past Customer</span>}</div>{(p.brokerage || p.area) && <p className="text-xs text-gray-400">{[p.brokerage, p.area].filter(Boolean).join(' · ')}</p>}</td>
+                      <td className="px-6 py-4 text-sm text-gray-600 max-w-[260px]">{p.address || <span className="text-gray-300">No address</span>}</td>
                       <td className="px-6 py-4">{p.email && <p className="text-sm text-gray-400">{p.email}</p>}{p.phone && <p className="text-sm text-gray-400">{formatPhone(p.phone)}</p>}</td>
                       <td className="px-6 py-4"><span className={'inline-flex px-2.5 py-1 rounded-md text-[10px] font-semibold ' + getStatusBadge(p.status)}>{getStatusLabel(p.status)}</span></td>
                       <td className="px-6 py-4 text-sm text-gray-400 tabular-nums">{p.outreach_count || 0} sent</td>
@@ -119,8 +120,9 @@ export default function ProspectsPage() {
             <div className="md:hidden divide-y divide-gray-50">
               {filtered.map((p) => (
                 <Link key={p.id} href={'/admin/prospects/' + p.id} className="block p-4 active:bg-gray-50 transition-colors">
-                  <div className="flex items-start justify-between mb-1.5"><div className="min-w-0 flex-1"><p className="font-semibold text-gray-900 truncate">{p.name}</p>{p.is_customer && <span className="inline-flex mt-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700">Past Customer</span>}<p className="text-sm text-gray-400">{p.brokerage || 'No company'}</p></div><div className="flex flex-col items-end ml-3"><span className={'inline-flex px-2 py-0.5 rounded-md text-[9px] font-semibold ' + getStatusBadge(p.status)}>{getStatusLabel(p.status)}</span><p className="text-[10px] text-gray-300 mt-1">{timeAgo(p.created_at)}</p></div></div>
-                  {p.area && <p className="text-xs text-gray-300 mt-1">{p.area}</p>}
+                  <div className="flex items-start justify-between mb-1.5"><div className="min-w-0 flex-1"><p className="font-semibold text-gray-900 truncate">{p.name}</p>{p.is_customer && <span className="inline-flex mt-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700">Past Customer</span>}{p.brokerage && <p className="text-sm text-gray-400">{p.brokerage}</p>}</div><div className="flex flex-col items-end ml-3"><span className={'inline-flex px-2 py-0.5 rounded-md text-[9px] font-semibold ' + getStatusBadge(p.status)}>{getStatusLabel(p.status)}</span><p className="text-[10px] text-gray-300 mt-1">{timeAgo(p.created_at)}</p></div></div>
+                  {p.address && <p className="text-xs text-gray-500 mt-1">{p.address}</p>}
+                  {p.area && <p className="text-xs text-gray-400 mt-0.5">{p.area}</p>}
                   {p.phone && <p className="text-xs text-gray-300 mt-0.5">{formatPhone(p.phone)}</p>}
                 </Link>
               ))}

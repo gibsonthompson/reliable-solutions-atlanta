@@ -14,6 +14,8 @@ function reasonLabel(reason) {
   if (reason === 'gibberish_name') return 'Gibberish Name'
   if (reason === 'dotted_email' || reason === 'fragmented_email') return 'Fake-Looking Email'
   if (reason.startsWith('pitch_score_')) return 'Sales Pitch'
+  if (reason === 'ai_solicitation') return 'Sales Pitch (AI Check)'
+  if (reason === 'too_fast') return 'Bot (Sent Too Fast)'
   if (reason.startsWith('blocked_term') || reason.startsWith('spam_keyword') || reason === 'contains_link') return 'Old Filter'
   return reason
 }

@@ -36,6 +36,7 @@ const selectBtnCls = 'px-4 py-3 border border-gray-200 rounded-lg bg-white text-
 export default function HomeQuoteForm({ services, compact = false, defaultService = '', note = '', submitLabel, onSubmitted, trackLabel, trackMode, trackSource }) {
   const formLabel = trackLabel || (compact ? 'Pop-up Form' : 'Home Page Form')
   const started = useRef(false)
+  const openedAt = useRef(Date.now()) // spam check: bots send the form instantly
   const onFormFocus = () => {
     if (started.current) return
     started.current = true
@@ -93,7 +94,7 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, message: note || undefined, company: honeypot, attribution: { ...getAttribution(), form: formLabel, ...(trackSource ? { opened_by: trackSource } : {}) } }),
+        body: JSON.stringify({ ...formData, message: note || undefined, company: honeypot, attribution: { ...getAttribution(), form: formLabel, ...(trackSource ? { opened_by: trackSource } : {}) }, elapsed_ms: Date.now() - openedAt.current }),
       })
 
       if (!response.ok) throw new Error('Failed to submit')

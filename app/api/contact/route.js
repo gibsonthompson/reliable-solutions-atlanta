@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { STAGE_KEYS } from '../../../lib/pipeline'
-import { analyzeSubmission } from '../../../lib/spamFilter'
+import { analyzeSubmission, aiSolicitationCheck } from '../../../lib/spamFilter'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -62,13 +62,29 @@ async function createAutoJob(contactRow) {
 export async function POST(request) {
   try {
     const body = await request.json()
-    const { name, email, phone, service_type, message, source, address, referral_source, initial_status, company, attribution } = body
+    const { name, email, phone, service_type, message, source, address, referral_source, initial_status, company, attribution, elapsed_ms } = body
     if (!name || !phone || !service_type) return NextResponse.json({ error: 'Missing required fields (name, phone, service type)' }, { status: 400 })
 
     const isManualEntry = source === 'calendar' || source === 'manual' || source === 'admin'
     if (!isManualEntry) {
       if (!email) return NextResponse.json({ error: 'Missing email' }, { status: 400 })
-      const verdict = analyzeSubmission({ name, email, phone, address, message, service_type, referral_source, company })
+      let verdict = analyzeSubmission({ name, email, phone, address, message, service_type, referral_source, company })
+
+      // Bots fill and send the form in about a second. People cannot.
+      // (Only checked when the form reports it, so older cached pages still work.)
+      if (!verdict.blocked && typeof elapsed_ms === 'number' && elapsed_ms >= 0 && elapsed_ms < 1500) {
+        verdict = { blocked: true, reason: 'too_fast', score: 99, matches: [`sent ${Math.round(elapsed_ms)}ms after the form opened`] }
+      }
+
+      // Anything the visitor typed gets a second look from AI, which catches sales
+      // pitches worded in ways the keyword rules have not seen yet.
+      if (!verdict.blocked && message) {
+        const ai = await aiSolicitationCheck({ name, email, service_type, address, message, ruleScore: verdict.score, ruleMatches: verdict.matches })
+        if (ai && ai.type === 'solicitation' && ai.confidence >= 0.75) {
+          verdict = { blocked: true, reason: 'ai_solicitation', score: Math.round(ai.confidence * 100), matches: [...verdict.matches, `AI: ${ai.why}`] }
+        }
+      }
+
       if (verdict.blocked) {
         console.log(`[SPAM BLOCKED] reason=${verdict.reason} matches=${verdict.matches.join('|')} name="${name}" email="${email}" address="${address || ''}"`)
         // Keep a copy so a real person caught by mistake can be moved back to Requests
@@ -134,6 +150,7 @@ export async function POST(request) {
           status: 'new',
           notes: service_type + (address ? ' - ' + address : '') + (message ? ' - ' + message : ''),
           area: service_type,
+          address: address || null,
         }
         const { error: prospectError } = await supabase.from('rsa_prospects').insert([prospectData])
         if (prospectError) console.error('Auto-create contact error:', prospectError.message)

@@ -25,7 +25,7 @@ export async function GET(request) {
     }
 
     if (search) {
-      query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%,brokerage.ilike.%${search}%,area.ilike.%${search}%`)
+      query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%,brokerage.ilike.%${search}%,area.ilike.%${search}%,address.ilike.%${search}%`)
     }
 
     const { data, error } = await query
@@ -58,7 +58,7 @@ export async function POST(request) {
     }
 
     // Single create
-    const { name, email, phone, brokerage, area, source, notes } = body
+    const { name, email, phone, brokerage, area, address, source, notes } = body
 
     if (!name) {
       return NextResponse.json({ error: 'Name is required' }, { status: 400 })
@@ -66,7 +66,7 @@ export async function POST(request) {
 
     const { data, error } = await supabase
       .from('rsa_prospects')
-      .insert([{ name, email, phone, brokerage, area, source: source || 'manual', notes }])
+      .insert([{ name, email, phone, brokerage, area, address: address || null, source: source || 'manual', notes }])
       .select()
       .single()
 
@@ -139,7 +139,7 @@ export async function DELETE(request) {
 }
 
 // Valid database columns for rsa_prospects
-const VALID_COLUMNS = ['name', 'email', 'phone', 'brokerage', 'area', 'notes']
+const VALID_COLUMNS = ['name', 'email', 'phone', 'brokerage', 'area', 'address', 'notes']
 
 // Bulk CSV import handler
 // Bulk import with duplicate merging.
@@ -156,8 +156,8 @@ const VALID_COLUMNS = ['name', 'email', 'phone', 'brokerage', 'area', 'notes']
 // Rows that repeat inside the sheet itself are combined first.
 // duplicateMode 'skip' keeps the old behavior (leave existing contacts alone).
 // dryRun: true returns exactly what would happen, without writing anything.
-const MERGE_FIELDS = ['name', 'email', 'phone', 'brokerage', 'area']
-const FIELD_LABEL = { name: 'Name', email: 'Email', phone: 'Phone', brokerage: 'Company', area: 'Address / Area', notes: 'Notes' }
+const MERGE_FIELDS = ['name', 'email', 'phone', 'brokerage', 'area', 'address']
+const FIELD_LABEL = { name: 'Name', email: 'Email', phone: 'Phone', brokerage: 'Company', area: 'Service', address: 'Address', notes: 'Notes' }
 
 function sameValue(field, a, b) {
   if (field === 'phone') return phoneKey(a) && phoneKey(a) === phoneKey(b)
@@ -211,7 +211,7 @@ async function handleBulkImport({ leads, columnMapping, defaultSource, duplicate
   // 3. Match against existing contacts.
   const { data: existing, error: exErr } = await supabase
     .from('rsa_prospects')
-    .select('id, name, email, phone, brokerage, area, notes, source, is_customer, created_at')
+    .select('id, name, email, phone, brokerage, area, address, notes, source, is_customer, created_at')
   if (exErr) return NextResponse.json({ error: exErr.message }, { status: 500 })
 
   const byPhone = new Map()

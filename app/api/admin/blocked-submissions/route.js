@@ -113,6 +113,7 @@ export async function POST(request) {
           status: 'new',
           notes: (blocked.service_type || 'Other') + (blocked.address ? ' - ' + blocked.address : '') + (blocked.message ? ' - ' + blocked.message : ''),
           area: blocked.service_type || 'Other',
+          address: blocked.address || null,
         }])
       }
     } catch (e) {
