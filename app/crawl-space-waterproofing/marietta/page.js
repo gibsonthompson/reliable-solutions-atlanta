@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Waterproofing in Marietta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Waterproofing in Marietta, GA | Free Inspection',
   description: 'Crawl space waterproofing in Marietta, GA. Stop hillside water entry in Cobb County crawl spaces. Interior drainage, sump pumps, vapor barriers. Most projects $3,500-$10,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space waterproofing Marietta GA, crawl space water Cobb County, wet crawl space Marietta, crawl space drainage Marietta Georgia',
   openGraph: { title: 'Crawl Space Waterproofing in Marietta, GA | Reliable Solutions Atlanta', description: 'Stop hillside water in your Marietta crawl space. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-waterproofing/marietta', type: 'website' },

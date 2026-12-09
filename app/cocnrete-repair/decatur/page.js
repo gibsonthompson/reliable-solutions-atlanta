@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Concrete Repair in Decatur, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Concrete Repair in Decatur, GA | Free Inspection',
   description: 'Concrete repair in Decatur, GA. Sidewalk leveling, step repair, driveway restoration, and retaining wall work for historic DeKalb County homes. Most projects $1,500-$7,000. Free estimates. 770-895-2039.',
   keywords: 'concrete repair Decatur GA, sidewalk repair Decatur, driveway repair DeKalb County, retaining wall repair Decatur Georgia, concrete steps repair Decatur',
   openGraph: { title: 'Concrete Repair in Decatur, GA | Reliable Solutions Atlanta', description: 'Fix cracked sidewalks and damaged concrete in Decatur. Free estimates. 770-895-2039.', url: 'https://www.waterhelpme.com/cocnrete-repair/decatur', type: 'website' },

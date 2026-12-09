@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Crawl Space Encapsulation in Atlanta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Encapsulation in Atlanta, GA | Free Inspection',
   description: 'Crawl space encapsulation in Metro Atlanta, GA. 20-mil vapor barriers, dehumidifiers, vent sealing, and wall insulation. Most projects $5,000-$12,000. BBB A+ rated. Free inspections. 770-895-2039.',
   keywords: ['crawl space encapsulation Atlanta', 'crawl space sealing Georgia', 'crawl space vapor barrier Atlanta', 'crawl space dehumidifier Atlanta', 'crawl space moisture control Metro Atlanta'],
   openGraph: {

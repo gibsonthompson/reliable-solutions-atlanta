@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Drainage Solutions in Marietta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Drainage Solutions in Marietta, GA | Free Inspection',
   description: 'Drainage solutions in Marietta, GA. Hillside drainage, French drains, retaining wall drainage, and erosion control for Cobb County homes. Most projects $2,500-$10,000. Free inspection. 770-895-2039.',
   keywords: 'drainage Marietta GA, French drain Marietta, hillside drainage Cobb County, yard drainage Marietta Georgia, erosion control Marietta',
   openGraph: { title: 'Drainage Solutions in Marietta, GA | Reliable Solutions Atlanta', description: 'Fix hillside runoff and yard drainage in Marietta. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/marietta', type: 'website' },

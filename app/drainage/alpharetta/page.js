@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Drainage Solutions in Alpharetta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Drainage Solutions in Alpharetta, GA | Free Inspection',
   description: 'Drainage solutions in Alpharetta, GA. French drains, yard grading, downspout routing, and sump pumps for North Fulton subdivisions. Most projects $2,000-$8,000. Free inspection. 770-895-2039.',
   keywords: 'drainage Alpharetta GA, French drain Alpharetta, yard drainage North Fulton, standing water yard Alpharetta Georgia',
   openGraph: { title: 'Drainage Solutions in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Fix yard flooding in your Alpharetta subdivision. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/alpharetta', type: 'website' },

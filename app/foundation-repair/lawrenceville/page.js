@@ -4,7 +4,7 @@ import Footer from '../../components/Footer'
 import Image from 'next/image'
 
 export const metadata = {
-  title: 'Foundation Repair in Lawrenceville, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Foundation Repair in Lawrenceville, GA | Free Inspection',
   description: 'Foundation repair services in Lawrenceville, GA. Helical piers, push piers, and wall stabilization for Gwinnett County homes. Most repairs $2,500-$7,500. Free same-week inspection. Call 770-895-2039.',
   keywords: 'foundation repair Lawrenceville GA, foundation repair Gwinnett County, foundation crack repair Lawrenceville, pier foundation repair Lawrenceville Georgia',
   openGraph: {

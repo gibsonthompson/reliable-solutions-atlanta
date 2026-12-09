@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Drainage Solutions in Atlanta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Drainage Solutions in Atlanta, GA | Free Inspection',
   description: 'Drainage solutions in Metro Atlanta, GA. French drains, sump pumps, yard grading, downspout routing, and retaining wall drainage. Most projects $2,000-$8,000. BBB A+ rated. Free inspections. 770-895-2039.',
   keywords: ['drainage Atlanta', 'French drain Atlanta', 'yard drainage Georgia', 'sump pump Atlanta', 'drainage solutions Metro Atlanta', 'standing water yard Atlanta'],
   openGraph: {

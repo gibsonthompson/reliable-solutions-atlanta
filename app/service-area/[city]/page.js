@@ -394,26 +394,6 @@ export default async function CityPage({ params }) {
         </div>
       </section>
 
-      {/* Back to Service Areas + Contact Info */}
-      <section className="py-8 bg-[#1a1a1a]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            <Link
-              href="/service-area"
-              className="text-gray-400 hover:text-white transition-colors inline-flex items-center gap-2"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-              View All Service Areas
-            </Link>
-            <div className="flex flex-wrap items-center gap-6">
-              <a href="mailto:rsolrepair@gmail.com" className="text-gray-400 hover:text-[#84d2f2] text-sm">rsolrepair@gmail.com</a>
-              <a href="tel:770-895-2039" className="text-gray-400 hover:text-[#84d2f2] text-sm">770-895-2039</a>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <Footer />
     </div>

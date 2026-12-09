@@ -1,7 +1,9 @@
+import Header from '../../components/Header'
+import Footer from '../../components/Footer'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Basement Waterproofing in Marietta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Basement Waterproofing in Marietta, GA | Free Inspection',
   description: 'Basement waterproofing in Marietta, GA. Walk-out basement specialists for Cobb County hillside homes. Interior drainage, exterior membrane, sump pumps. Free inspection. 770-895-2039.',
   keywords: 'basement waterproofing Marietta GA, basement waterproofing Cobb County, wet basement Marietta, walk-out basement waterproofing Marietta Georgia',
   openGraph: { title: 'Basement Waterproofing in Marietta, GA | Reliable Solutions Atlanta', description: 'Stop water in your Marietta basement. Walk-out basement specialists. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/marietta', type: 'website' },
@@ -22,6 +24,7 @@ export default function BasementWaterproofingMarietta() {
 
   return (
     <>
+      <Header activePage="basement-waterproofing" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
@@ -163,6 +166,7 @@ export default function BasementWaterproofingMarietta() {
           <p className="text-white/50 text-sm mt-6">BBB A+ Accredited \u00b7 IICRC Certified \u00b7 20+ Years Experience \u00b7 Financing Available</p>
         </div>
       </section>
+      <Footer />
     </>
   )
 }

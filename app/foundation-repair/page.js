@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Foundation Repair in Atlanta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Foundation Repair in Atlanta, GA | Free Inspection',
   description: 'Foundation repair in Metro Atlanta, GA. Push piers, crack sealing, wall stabilization, and slab leveling. Most projects $2,500-$15,000. BBB A+ rated, 20+ years experience. Free inspections. 770-895-2039.',
   keywords: ['foundation repair Atlanta', 'foundation repair Georgia', 'foundation crack repair Atlanta', 'push piers Atlanta', 'foundation settling Atlanta', 'foundation inspection Atlanta'],
   openGraph: {

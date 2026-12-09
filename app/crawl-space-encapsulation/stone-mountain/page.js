@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Encapsulation in Stone Mountain, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Encapsulation in Stone Mountain, GA | Free Inspection',
   description: 'Crawl space encapsulation in Stone Mountain, GA. Vapor barriers, drainage, and dehumidifiers for homes on granite substrata. Most projects $3,500-$10,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space encapsulation Stone Mountain GA, crawl space vapor barrier DeKalb County, crawl space moisture Stone Mountain, crawl space sealing Stone Mountain Georgia',
   openGraph: { title: 'Crawl Space Encapsulation in Stone Mountain, GA | Reliable Solutions Atlanta', description: 'Seal your Stone Mountain crawl space against granite-driven moisture. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-encapsulation/stone-mountain', type: 'website' },

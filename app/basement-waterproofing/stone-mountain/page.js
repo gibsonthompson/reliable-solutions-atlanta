@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Basement Waterproofing in Stone Mountain, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Basement Waterproofing in Stone Mountain, GA | Free Inspection',
   description: 'Basement waterproofing in Stone Mountain, GA. Interior drainage, sump pumps, and block wall sealing for homes on granite substrata. Most projects $2,500-$7,000. Free inspection. 770-895-2039.',
   keywords: 'basement waterproofing Stone Mountain GA, basement waterproofing DeKalb County, wet basement Stone Mountain, basement leak repair Stone Mountain Georgia',
   openGraph: { title: 'Basement Waterproofing in Stone Mountain, GA | Reliable Solutions Atlanta', description: 'Stop water in your Stone Mountain basement. Granite substrata specialists. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/stone-mountain', type: 'website' },

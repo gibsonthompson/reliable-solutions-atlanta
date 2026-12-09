@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Basement Waterproofing in Decatur, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Basement Waterproofing in Decatur, GA | Free Inspection',
   description: 'Basement waterproofing in Decatur, GA. Specialists in historic home basements and crawl space conversions. Interior drainage, exterior membrane, moisture control. Free inspection. 770-895-2039.',
   keywords: 'basement waterproofing Decatur GA, basement waterproofing DeKalb County, wet basement Decatur, basement leak repair Decatur Georgia, historic home waterproofing',
   openGraph: { title: 'Basement Waterproofing in Decatur, GA | Reliable Solutions Atlanta', description: 'Stop water in your Decatur basement. Historic home specialists. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/decatur', type: 'website' },

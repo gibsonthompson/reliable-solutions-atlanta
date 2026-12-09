@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Repair in Stone Mountain, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Repair in Stone Mountain, GA | Free Inspection',
   description: 'Crawl space repair in Stone Mountain, GA. Pier replacement, joist sistering, and floor leveling for DeKalb County homes on granite substrata. Most projects $2,000-$7,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space repair Stone Mountain GA, floor joist repair Stone Mountain, sagging floor repair DeKalb County, pier replacement Stone Mountain Georgia',
   openGraph: { title: 'Crawl Space Repair in Stone Mountain, GA | Reliable Solutions Atlanta', description: 'Fix sagging floors and crawl space damage in Stone Mountain. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-repair/stone-mountain', type: 'website' },

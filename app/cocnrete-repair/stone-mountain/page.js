@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Concrete Repair in Stone Mountain, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Concrete Repair in Stone Mountain, GA | Free Inspection',
   description: 'Concrete repair in Stone Mountain, GA. Driveway leveling, step repair, sidewalk restoration, and retaining wall work for DeKalb County homes on granite substrata. Most projects $1,000-$5,000. Free estimates. 770-895-2039.',
   keywords: 'concrete repair Stone Mountain GA, driveway repair Stone Mountain, concrete leveling DeKalb County, sidewalk repair Stone Mountain Georgia, step repair Stone Mountain',
   openGraph: { title: 'Concrete Repair in Stone Mountain, GA | Reliable Solutions Atlanta', description: 'Fix cracked driveways and damaged concrete in Stone Mountain. Free estimates. 770-895-2039.', url: 'https://www.waterhelpme.com/cocnrete-repair/stone-mountain', type: 'website' },

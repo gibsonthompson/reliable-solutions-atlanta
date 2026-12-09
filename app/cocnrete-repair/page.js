@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Concrete Repair in Atlanta, GA | Free Estimates | Reliable Solutions Atlanta',
+  title: 'Concrete Repair in Atlanta, GA | Free Estimates',
   description: 'Concrete repair in Metro Atlanta, GA. Driveway leveling, crack repair, sidewalk restoration, retaining wall repair, and slab replacement. Most projects $1,500-$7,000. BBB A+ rated. Free estimates. 770-895-2039.',
   keywords: ['concrete repair Atlanta', 'driveway repair Atlanta', 'concrete leveling Georgia', 'retaining wall repair Atlanta', 'sidewalk repair Metro Atlanta', 'concrete crack repair Atlanta'],
   openGraph: {

@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Waterproofing in Sandy Springs, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Waterproofing in Sandy Springs, GA | Free Inspection',
   description: 'Crawl space waterproofing in Sandy Springs, GA. Interior drainage and vapor barriers for 1960s-1980s ranches and split-levels on hilly terrain. Most projects $3,000-$9,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space waterproofing Sandy Springs GA, crawl space water Sandy Springs, wet crawl space Sandy Springs Georgia, crawl space drainage Sandy Springs',
   openGraph: { title: 'Crawl Space Waterproofing in Sandy Springs, GA | Reliable Solutions Atlanta', description: 'Stop water in your Sandy Springs crawl space. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-waterproofing/sandy-springs', type: 'website' },

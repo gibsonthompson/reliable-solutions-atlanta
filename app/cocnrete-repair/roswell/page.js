@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Concrete Repair in Roswell, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Concrete Repair in Roswell, GA | Free Inspection',
   description: 'Concrete repair in Roswell, GA. Driveway leveling, patio restoration, sidewalk repair, and retaining wall work for North Fulton homes. Most projects $2,000-$8,000. Free estimates. 770-895-2039.',
   keywords: 'concrete repair Roswell GA, driveway repair North Fulton, concrete leveling Roswell, retaining wall repair Roswell Georgia, patio repair Roswell',
   openGraph: { title: 'Concrete Repair in Roswell, GA | Reliable Solutions Atlanta', description: 'Fix cracked driveways and damaged concrete in Roswell. Free estimates. 770-895-2039.', url: 'https://www.waterhelpme.com/cocnrete-repair/roswell', type: 'website' },

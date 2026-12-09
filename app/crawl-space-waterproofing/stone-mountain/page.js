@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Waterproofing in Stone Mountain, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Waterproofing in Stone Mountain, GA | Free Inspection',
   description: 'Crawl space waterproofing in Stone Mountain, GA. Stop granite-channeled water from flooding your crawl space. Interior drainage, sump pumps, vapor barriers. Most projects $2,500-$7,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space waterproofing Stone Mountain GA, crawl space water DeKalb County, wet crawl space Stone Mountain, crawl space drainage Stone Mountain Georgia',
   openGraph: { title: 'Crawl Space Waterproofing in Stone Mountain, GA | Reliable Solutions Atlanta', description: 'Stop granite-driven water in your Stone Mountain crawl space. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-waterproofing/stone-mountain', type: 'website' },

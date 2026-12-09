@@ -1,7 +1,9 @@
 // app/privacy-policy/page.js
+import Header from '../components/Header'
+import Footer from '../components/Footer'
 
 export const metadata = {
-  title: 'Privacy Policy | Reliable Solutions Atlanta',
+  title: 'Privacy Policy',
   description: 'Privacy Policy for Reliable Solutions Atlanta. Learn how we collect, use, and protect your personal information.',
   alternates: {
     canonical: 'https://www.waterhelpme.com/privacy-policy',
@@ -11,6 +13,7 @@ export const metadata = {
 export default function PrivacyPolicy() {
   return (
     <>
+      <Header activePage="privacy-policy" />
       {/* Page Hero */}
       <section className="relative bg-gradient-to-br from-[#0c1e3a] via-[#273373] to-[#115997] py-16 text-center">
         <h1 className="font-display text-white text-3xl md:text-4xl lg:text-5xl font-black mb-3">
@@ -276,6 +279,7 @@ export default function PrivacyPolicy() {
           </p>
         </div>
       </main>
+      <Footer />
     </>
   );
 }

@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Waterproofing in Lawrenceville, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Waterproofing in Lawrenceville, GA | Free Inspection',
   description: 'Crawl space waterproofing in Lawrenceville, GA. Interior drainage, sump pumps, and vapor barriers for Gwinnett County homes. Most projects $3,000-$9,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space waterproofing Lawrenceville GA, crawl space water Gwinnett County, wet crawl space Lawrenceville, crawl space drainage Lawrenceville Georgia',
   openGraph: { title: 'Crawl Space Waterproofing in Lawrenceville, GA | Reliable Solutions Atlanta', description: 'Stop water in your Lawrenceville crawl space. Interior drainage, sump pumps, vapor barriers. Free inspection. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-waterproofing/lawrenceville', type: 'website' },

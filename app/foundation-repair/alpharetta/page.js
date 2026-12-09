@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Foundation Repair in Alpharetta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Foundation Repair in Alpharetta, GA | Free Inspection',
   description: 'Foundation repair in Alpharetta, GA. Slab repair, pier installation, and crack repair for newer North Fulton homes. Most repairs $2,500-$8,000. Free inspection. 770-895-2039.',
   keywords: 'foundation repair Alpharetta GA, foundation repair North Fulton County, slab foundation repair Alpharetta, foundation settling Alpharetta Georgia',
   openGraph: { title: 'Foundation Repair in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Foundation repair for Alpharetta homes. Even newer homes settle on Georgia clay. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/foundation-repair/alpharetta', type: 'website' },

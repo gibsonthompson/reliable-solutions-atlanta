@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Waterproofing in Alpharetta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Waterproofing in Alpharetta, GA | Free Inspection',
   description: 'Crawl space waterproofing in Alpharetta, GA. Interior drainage, sump pumps, and vapor barriers for North Fulton homes with failing builder-grade protection. Most projects $2,500-$8,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space waterproofing Alpharetta GA, crawl space water North Fulton, wet crawl space Alpharetta, crawl space drainage Alpharetta Georgia',
   openGraph: { title: 'Crawl Space Waterproofing in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Stop water in your Alpharetta crawl space. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-waterproofing/alpharetta', type: 'website' },

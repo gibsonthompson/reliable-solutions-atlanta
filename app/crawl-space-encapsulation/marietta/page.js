@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Encapsulation in Marietta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Encapsulation in Marietta, GA | Free Inspection',
   description: 'Crawl space encapsulation in Marietta, GA. Vapor barriers, dehumidifiers, and moisture control for Cobb County homes on hilly terrain. Most projects $5,000-$14,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space encapsulation Marietta GA, crawl space vapor barrier Cobb County, crawl space moisture Marietta, crawl space sealing Marietta Georgia',
   openGraph: { title: 'Crawl Space Encapsulation in Marietta, GA | Reliable Solutions Atlanta', description: 'Seal your Marietta crawl space from hillside moisture. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-encapsulation/marietta', type: 'website' },

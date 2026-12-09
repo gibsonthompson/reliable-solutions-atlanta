@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Concrete Repair in Marietta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Concrete Repair in Marietta, GA | Free Inspection',
   description: 'Concrete repair in Marietta, GA. Driveway leveling, retaining wall repair, sidewalk restoration, and patio repair for Cobb County homes on hilly terrain. Most projects $1,500-$7,000. Free estimates. 770-895-2039.',
   keywords: 'concrete repair Marietta GA, driveway repair Cobb County, retaining wall repair Marietta, concrete leveling Marietta Georgia, sidewalk repair Marietta',
   openGraph: { title: 'Concrete Repair in Marietta, GA | Reliable Solutions Atlanta', description: 'Fix cracked driveways and failing retaining walls in Marietta. Free estimates. 770-895-2039.', url: 'https://www.waterhelpme.com/cocnrete-repair/marietta', type: 'website' },

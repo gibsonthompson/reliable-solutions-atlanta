@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Drainage Solutions in Sandy Springs, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Drainage Solutions in Sandy Springs, GA | Free Inspection',
   description: 'Drainage solutions in Sandy Springs, GA. Hillside French drains, split-level drainage, erosion control, and foundation protection for Fulton County homes. Most projects $2,500-$9,000. Free inspection. 770-895-2039.',
   keywords: 'drainage Sandy Springs GA, French drain Sandy Springs, yard drainage Sandy Springs Georgia, hillside drainage Sandy Springs, erosion control Sandy Springs',
   openGraph: { title: 'Drainage Solutions in Sandy Springs, GA | Reliable Solutions Atlanta', description: 'Fix hillside runoff and yard drainage in Sandy Springs. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/sandy-springs', type: 'website' },

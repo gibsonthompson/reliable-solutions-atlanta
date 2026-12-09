@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Encapsulation in Roswell, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Encapsulation in Roswell, GA | Free Inspection',
   description: 'Crawl space encapsulation in Roswell, GA. Heavy-duty vapor barriers, dehumidifiers, and vent sealing for North Fulton homes near the Chattahoochee corridor. Most projects $5,000-$14,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space encapsulation Roswell GA, crawl space vapor barrier North Fulton, crawl space moisture Roswell, crawl space sealing Roswell Georgia',
   openGraph: { title: 'Crawl Space Encapsulation in Roswell, GA | Reliable Solutions Atlanta', description: 'Seal your Roswell crawl space against Chattahoochee corridor moisture. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-encapsulation/roswell', type: 'website' },

@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Concrete Repair in Alpharetta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Concrete Repair in Alpharetta, GA | Free Inspection',
   description: 'Concrete repair in Alpharetta, GA. Driveway leveling, sidewalk repair, patio restoration for North Fulton subdivision homes on settling fill soil. Most projects $1,500-$6,000. Free estimates. 770-895-2039.',
   keywords: 'concrete repair Alpharetta GA, driveway repair North Fulton, concrete leveling Alpharetta, sidewalk repair Alpharetta Georgia',
   openGraph: { title: 'Concrete Repair in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Fix settling driveways and cracked concrete in Alpharetta subdivisions. Free estimates. 770-895-2039.', url: 'https://www.waterhelpme.com/cocnrete-repair/alpharetta', type: 'website' },

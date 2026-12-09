@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Foundation Repair in Decatur, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Foundation Repair in Decatur, GA | Free Inspection',
   description: 'Foundation repair in Decatur, GA. Specializing in historic home foundations, pier-and-beam restoration, and structural repair for DeKalb County homes. Free inspection. 770-895-2039.',
   keywords: 'foundation repair Decatur GA, foundation repair DeKalb County, historic home foundation repair Decatur, pier and beam repair Decatur Georgia',
   openGraph: { title: 'Foundation Repair in Decatur, GA | Reliable Solutions Atlanta', description: 'Foundation repair for Decatur historic homes and modern builds. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/foundation-repair/decatur', type: 'website' },

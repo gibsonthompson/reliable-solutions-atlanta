@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Drainage Solutions in Decatur, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Drainage Solutions in Decatur, GA | Free Inspection',
   description: 'Drainage solutions in Decatur, GA. French drains, grading, downspout routing, and moisture management for historic DeKalb County homes. Most projects $2,500-$8,000. Free inspection. 770-895-2039.',
   keywords: 'drainage Decatur GA, French drain Decatur, yard drainage DeKalb County, standing water Decatur Georgia, historic home drainage',
   openGraph: { title: 'Drainage Solutions in Decatur, GA | Reliable Solutions Atlanta', description: 'Fix yard drainage and protect your Decatur home. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/decatur', type: 'website' },

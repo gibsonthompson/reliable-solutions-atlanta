@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Repair in Marietta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Repair in Marietta, GA | Free Inspection',
   description: 'Crawl space repair in Marietta, GA. Pier-and-beam restoration, joist repair, and floor leveling for Cobb County homes on hilly terrain. Most projects $3,000-$10,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space repair Marietta GA, pier and beam repair Cobb County, floor joist repair Marietta, sagging floor repair Marietta Georgia',
   openGraph: { title: 'Crawl Space Repair in Marietta, GA | Reliable Solutions Atlanta', description: 'Fix structural crawl space damage in your Marietta home. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-repair/marietta', type: 'website' },

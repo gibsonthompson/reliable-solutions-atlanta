@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Foundation Repair in Sandy Springs, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Foundation Repair in Sandy Springs, GA | Free Inspection',
   description: 'Foundation repair in Sandy Springs, GA. Expert service for 1960s-1980s ranches and split-levels. Pier installation, wall repair, crack injection. Free inspection. 770-895-2039.',
   keywords: 'foundation repair Sandy Springs GA, foundation repair Sandy Springs Georgia, foundation crack repair Sandy Springs, foundation settling Sandy Springs',
   openGraph: { title: 'Foundation Repair in Sandy Springs, GA | Reliable Solutions Atlanta', description: 'Foundation repair for Sandy Springs homes. Free inspections, permanent solutions. 770-895-2039.', url: 'https://www.waterhelpme.com/foundation-repair/sandy-springs', type: 'website' },

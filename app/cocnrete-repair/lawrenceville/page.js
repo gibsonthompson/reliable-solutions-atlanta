@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Concrete Repair in Lawrenceville, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Concrete Repair in Lawrenceville, GA | Free Inspection',
   description: 'Concrete repair in Lawrenceville, GA. Driveway repair, sidewalk leveling, patio restoration, and retaining wall repair for Gwinnett County homes. Most projects $1,500-$6,000. Free estimates. 770-895-2039.',
   keywords: 'concrete repair Lawrenceville GA, driveway repair Gwinnett County, concrete leveling Lawrenceville, retaining wall repair Lawrenceville Georgia, sidewalk repair Lawrenceville',
   openGraph: { title: 'Concrete Repair in Lawrenceville, GA | Reliable Solutions Atlanta', description: 'Fix cracked driveways, sinking sidewalks, and damaged patios in Lawrenceville. Free estimates. 770-895-2039.', url: 'https://www.waterhelpme.com/cocnrete-repair/lawrenceville', type: 'website' },

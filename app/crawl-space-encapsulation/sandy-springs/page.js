@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Encapsulation in Sandy Springs, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Encapsulation in Sandy Springs, GA | Free Inspection',
   description: 'Crawl space encapsulation in Sandy Springs, GA. Vapor barriers, dehumidifiers, and vent sealing for 1960s-1980s ranches and split-levels. Most projects $4,500-$12,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space encapsulation Sandy Springs GA, crawl space vapor barrier Sandy Springs, crawl space moisture Sandy Springs Georgia, crawl space sealing Sandy Springs',
   openGraph: { title: 'Crawl Space Encapsulation in Sandy Springs, GA | Reliable Solutions Atlanta', description: 'Seal your Sandy Springs crawl space. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-encapsulation/sandy-springs', type: 'website' },

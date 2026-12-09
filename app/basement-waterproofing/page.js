@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Basement Waterproofing in Atlanta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Basement Waterproofing in Atlanta, GA | Free Inspection',
   description: 'Basement waterproofing in Metro Atlanta, GA. Interior French drains, sump pumps, exterior membranes, crack injection, and wall stabilization. Most projects $3,000-$12,000. BBB A+ rated. Free inspections. 770-895-2039.',
   keywords: ['basement waterproofing Atlanta', 'wet basement Atlanta', 'basement French drain Georgia', 'basement sump pump Atlanta', 'interior waterproofing Metro Atlanta', 'exterior waterproofing Atlanta'],
   openGraph: {

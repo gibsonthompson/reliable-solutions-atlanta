@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Encapsulation in Lawrenceville, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Encapsulation in Lawrenceville, GA | Free Inspection',
   description: 'Crawl space encapsulation in Lawrenceville, GA. Vapor barriers, dehumidifiers, and vent sealing for Gwinnett County homes. Most projects $5,000-$12,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space encapsulation Lawrenceville GA, crawl space vapor barrier Gwinnett County, crawl space moisture Lawrenceville, crawl space sealing Lawrenceville Georgia',
   openGraph: { title: 'Crawl Space Encapsulation in Lawrenceville, GA | Reliable Solutions Atlanta', description: 'Seal your Lawrenceville crawl space. Vapor barriers, dehumidifiers, vent sealing. Free inspection. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-encapsulation/lawrenceville', type: 'website' },

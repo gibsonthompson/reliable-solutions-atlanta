@@ -8,6 +8,36 @@ import { usePathname } from 'next/navigation'
 const AuthContext = createContext({ isAuthenticated: false, user: null, hasPermission: () => false })
 export const useAdminAuth = () => useContext(AuthContext)
 
+// Browser tab titles for the admin: "<Page> | RSA Admin". The admin pages are
+// client components (no metadata export), so the title is set here from the
+// path. Most specific path first.
+const ADMIN_TITLES = [
+  ['/admin/contacts/blocked', 'Blocked Requests'],
+  ['/admin/contacts/', 'Request'],
+  ['/admin/contacts', 'Requests'],
+  ['/admin/prospects/', 'Contact'],
+  ['/admin/prospects', 'Contacts'],
+  ['/admin/pipeline', 'Pipeline'],
+  ['/admin/calendar', 'Calendar'],
+  ['/admin/messaging', 'Messaging'],
+  ['/admin/reviews', 'Reviews'],
+  ['/admin/outreach', 'Outreach'],
+  ['/admin/schedule', 'Schedule'],
+  ['/admin/jobs/', 'Job'],
+  ['/admin/jobs', 'Jobs'],
+  ['/admin/timesheets', 'Timesheets'],
+  ['/admin/expenses', 'Expenses'],
+  ['/admin/templates', 'Templates'],
+  ['/admin/photos', 'Photos'],
+  ['/admin/users', 'Users'],
+  ['/admin/settings', 'Settings'],
+]
+function adminTitle(pathname, signedIn) {
+  if (!signedIn) return 'Sign In | RSA Admin'
+  const hit = ADMIN_TITLES.find(([prefix]) => pathname.startsWith(prefix))
+  return `${hit ? hit[1] : 'Dashboard'} | RSA Admin`
+}
+
 export default function AdminLayout({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [user, setUser] = useState(null)
@@ -19,6 +49,20 @@ export default function AdminLayout({ children }) {
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [loggingIn, setLoggingIn] = useState(false)
+
+  // Tab title. Next.js can re-apply the site's default title after a page
+  // change, so the admin title is re-asserted whenever the <title> changes.
+  useEffect(() => {
+    const want = adminTitle(pathname || '/admin', isAuthenticated)
+    const apply = () => { if (document.title !== want) document.title = want }
+    apply()
+    const t1 = setTimeout(apply, 50)
+    const t2 = setTimeout(apply, 400)
+    const titleEl = document.querySelector('head > title')
+    const obs = titleEl ? new MutationObserver(apply) : null
+    if (obs) obs.observe(titleEl, { childList: true, characterData: true, subtree: true })
+    return () => { clearTimeout(t1); clearTimeout(t2); if (obs) obs.disconnect() }
+  }, [pathname, isAuthenticated])
 
   useEffect(() => {
     // Viewport - prevents pinch zoom in installed PWA mode (iOS respects this in standalone only)

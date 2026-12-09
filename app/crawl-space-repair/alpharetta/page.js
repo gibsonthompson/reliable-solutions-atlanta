@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Repair in Alpharetta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Repair in Alpharetta, GA | Free Inspection',
   description: 'Crawl space repair in Alpharetta, GA. Pier replacement, joist sistering, and floor leveling for North Fulton subdivision homes on settling fill. Most projects $2,500-$8,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space repair Alpharetta GA, floor joist repair Alpharetta, sagging floor repair North Fulton, pier replacement Alpharetta Georgia',
   openGraph: { title: 'Crawl Space Repair in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Fix sagging floors in your Alpharetta home. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-repair/alpharetta', type: 'website' },

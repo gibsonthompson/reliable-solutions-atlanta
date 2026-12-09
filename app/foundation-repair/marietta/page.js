@@ -4,7 +4,7 @@ import Footer from '../../components/Footer'
 import Image from 'next/image'
 
 export const metadata = {
-  title: 'Foundation Repair in Marietta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Foundation Repair in Marietta, GA | Free Inspection',
   description: 'Foundation repair services in Marietta, GA. Pier installation, wall stabilization, and crack repair for Cobb County homes. Historic and modern homes. Free inspection. Call 770-895-2039.',
   keywords: 'foundation repair Marietta GA, foundation repair Cobb County, foundation crack repair Marietta, pier and beam repair Marietta Georgia',
   openGraph: {

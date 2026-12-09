@@ -101,7 +101,7 @@ export default function SiteConversion() {
       }
       if (onContactPage) return
       if (!/^\/contact\/?(\?.*)?$/.test(href)) return
-      if (a.closest('header, footer, nav, [data-no-estimate-modal]')) return
+      if (a.closest('header, footer, nav, [data-no-estimate-modal]') && !a.hasAttribute('data-open-estimate')) return
       // Runs in the capture phase so it beats Next.js Link navigation.
       e.preventDefault()
       e.stopPropagation()
@@ -178,7 +178,7 @@ export default function SiteConversion() {
   return (
     <>
       {/* Room at the bottom of every page so the sticky bar never covers the footer */}
-      <div className="h-[76px] md:hidden bg-[#111]" aria-hidden="true" />
+      <div className="h-[76px] md:hidden bg-[#0f1638]" aria-hidden="true" />
 
       {/* Mobile: sticky call + estimate bar, in the thumb zone */}
       <div

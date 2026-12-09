@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Crawl Space Waterproofing in Atlanta, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Crawl Space Waterproofing in Atlanta, GA | Free Inspection',
   description: 'Crawl space waterproofing in Metro Atlanta, GA. Interior drainage, sump pumps, vapor barriers, and wall membrane systems. Most projects $3,000-$10,000. BBB A+ rated. Free inspections. 770-895-2039.',
   keywords: ['crawl space waterproofing Atlanta', 'crawl space water Atlanta', 'wet crawl space Georgia', 'crawl space drainage Atlanta', 'crawl space sump pump Atlanta'],
   openGraph: {

@@ -1,7 +1,9 @@
+import Header from '../../components/Header'
+import Footer from '../../components/Footer'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Basement Waterproofing in Roswell, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Basement Waterproofing in Roswell, GA | Free Inspection',
   description: 'Basement waterproofing in Roswell, GA. Protect your North Fulton home from water damage near the Chattahoochee corridor. Interior drainage, exterior membrane, sump pumps. Free inspection. 770-895-2039.',
   keywords: 'basement waterproofing Roswell GA, basement waterproofing North Fulton, wet basement Roswell, basement leak repair Roswell Georgia',
   openGraph: { title: 'Basement Waterproofing in Roswell, GA | Reliable Solutions Atlanta', description: 'Protect your Roswell home value with professional basement waterproofing. Free inspection. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/roswell', type: 'website' },
@@ -22,6 +24,7 @@ export default function BasementWaterproofingRoswell() {
 
   return (
     <>
+      <Header activePage="basement-waterproofing" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
@@ -162,6 +165,7 @@ export default function BasementWaterproofingRoswell() {
           <p className="text-white/50 text-sm mt-6">BBB A+ Accredited \u00b7 IICRC Certified \u00b7 20+ Years Experience \u00b7 Financing Available</p>
         </div>
       </section>
+      <Footer />
     </>
   )
 }

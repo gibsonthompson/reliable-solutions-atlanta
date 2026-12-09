@@ -3,7 +3,7 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Basement Waterproofing in Sandy Springs, GA | Free Inspection | Reliable Solutions Atlanta',
+  title: 'Basement Waterproofing in Sandy Springs, GA | Free Inspection',
   description: 'Basement waterproofing in Sandy Springs, GA. Interior drainage, wall repair, and sump pumps for 1960s-1980s ranches and split-levels. Most projects $3,000-$10,000. Free inspection. 770-895-2039.',
   keywords: 'basement waterproofing Sandy Springs GA, basement waterproofing Sandy Springs Georgia, wet basement Sandy Springs, basement leak repair Sandy Springs',
   openGraph: { title: 'Basement Waterproofing in Sandy Springs, GA | Reliable Solutions Atlanta', description: 'Stop water in your Sandy Springs basement. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/sandy-springs', type: 'website' },
