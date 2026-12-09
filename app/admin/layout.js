@@ -20,7 +20,7 @@ const ADMIN_TITLES = [
   ['/admin/analytics', 'Site Analytics'],
   ['/admin/pipeline', 'Pipeline'],
   ['/admin/calendar', 'Calendar'],
-  ['/admin/messaging', 'Messaging'],
+  ['/admin/messaging', 'Inbox'],
   ['/admin/reviews', 'Reviews'],
   ['/admin/outreach', 'Outreach'],
   ['/admin/schedule', 'Schedule'],
@@ -150,7 +150,7 @@ export default function AdminLayout({ children }) {
       { href: '/admin/contacts', label: 'Requests', perm: 'contacts', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg> },
       { href: '/admin/prospects', label: 'Contacts', perm: 'prospects', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg> },
       { href: '/admin/calendar', label: 'Calendar', perm: 'calendar', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg> },
-      { href: '/admin/messaging', label: 'Messaging', perm: 'messaging', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2h-5l-4 4v-4H5a2 2 0 01-2-2V5z" /></svg> },
+      { href: '/admin/messaging', label: 'Inbox', perm: 'messaging', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2h-5l-4 4v-4H5a2 2 0 01-2-2V5z" /></svg> },
       { href: '/admin/reviews', label: 'Reviews', perm: 'messaging', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11.48 3.5a.56.56 0 011.04 0l2.12 5.11a.56.56 0 00.48.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 00-.18.56l1.28 5.38a.56.56 0 01-.84.61l-4.72-2.88a.56.56 0 00-.59 0l-4.72 2.88a.56.56 0 01-.84-.61l1.28-5.38a.56.56 0 00-.18-.56l-4.2-3.6a.56.56 0 01.32-.99l5.52-.44a.56.56 0 00.48-.35l2.12-5.11z" /></svg> },
     ]},
     { label: 'Operations', items: [
@@ -218,28 +218,28 @@ export default function AdminLayout({ children }) {
   const SidebarContent = ({ mobile = false }) => (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className="flex items-center px-5 py-5 flex-shrink-0">
-        <Image src="/images/logo.png" alt="Reliable Solutions Atlanta" width={160} height={50} className="h-8 w-auto" />
+      <div className="flex items-center px-5 pt-5 pb-4 flex-shrink-0">
+        <Image src="/images/logo.png" alt="Reliable Solutions Atlanta" width={200} height={62} className="h-12 w-auto" />
       </div>
 
       {/* Nav Groups */}
       <nav className="flex-1 overflow-y-auto px-3 py-1">
         {filteredGroups.map((group, gi) => (
-          <div key={gi} className={gi > 0 ? 'mt-4' : ''}>
+          <div key={gi} className={gi > 0 ? 'mt-3' : ''}>
             {group.label && (
-              <p className="px-3 mb-1.5 text-[11px] tracking-[0.15em] font-bold text-gray-400">{group.label}</p>
+              <p className="px-3 mb-1 text-[10px] font-bold text-gray-400">{group.label}</p>
             )}
-            <div className="space-y-0.5">
+            <div className="space-y-px">
               {group.items.map((item) => {
                 const active = isActive(item.href)
                 return (
                   <Link key={item.href} href={item.href}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-150 group relative ${
+                    className={`flex items-center gap-2.5 px-3 py-[7px] rounded-lg text-[12.5px] font-medium transition-all duration-150 group relative [&_svg]:w-4 [&_svg]:h-4 ${
                       active
                         ? 'bg-[#115997]/[0.07] text-[#115997]'
                         : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50/80'
                     }`}>
-                    {active && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-[#115997] rounded-r-full" />}
+                    {active && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 bg-[#115997] rounded-r-full" />}
                     <span className={`flex-shrink-0 transition-colors ${active ? 'text-[#115997]' : 'text-gray-400 group-hover:text-gray-500'}`}>
                       {item.icon}
                     </span>
@@ -253,9 +253,9 @@ export default function AdminLayout({ children }) {
       </nav>
 
       {/* Footer */}
-      <div className="flex-shrink-0 border-t border-gray-100 px-3 py-3 space-y-0.5"
+      <div className="flex-shrink-0 border-t border-gray-100 px-3 py-2 space-y-0.5"
         style={{ paddingBottom: mobile ? 'max(0.75rem, env(safe-area-inset-bottom))' : undefined }}>
-        <div className="flex items-center gap-3 px-3 py-2.5">
+        <div className="flex items-center gap-2.5 px-3 py-1.5">
           <div className="w-8 h-8 rounded-lg bg-[#115997] flex items-center justify-center flex-shrink-0 shadow-sm shadow-[#115997]/20">
             <span className="text-white font-bold text-xs">{user?.name?.charAt(0)?.toUpperCase()}</span>
           </div>
@@ -265,7 +265,7 @@ export default function AdminLayout({ children }) {
           </div>
         </div>
         <button onClick={handleLogout}
-          className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] text-gray-400 hover:text-red-500 hover:bg-red-50/80 transition-all w-full">
+          className="flex items-center gap-2.5 px-3 py-[7px] rounded-lg text-[12.5px] text-gray-400 hover:text-red-500 [&_svg]:w-4 [&_svg]:h-4 hover:bg-red-50/80 transition-all w-full">
           <svg className="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
           <span>Sign Out</span>
         </button>
@@ -331,6 +331,7 @@ export default function AdminLayout({ children }) {
           .admin-main { margin-top: 0; }
           .desktop-zoom { zoom: 0.9; }
         }
+        html:has(.admin-root), html:has(.admin-root) body { background: #F5F6F8; }
         .admin-root {
           -webkit-tap-highlight-color: transparent;
           -webkit-text-size-adjust: 100%;

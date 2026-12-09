@@ -123,28 +123,13 @@ export default function DashboardPage() {
       .sort((a, b) => (a.scheduled_date + (a.scheduled_time || '')).localeCompare(b.scheduled_date + (b.scheduled_time || '')))
       .slice(0, 6)
 
-    // Things that need someone to act
+    // Headline counts
     const newReqs = contacts.filter(c => c.status === 'new')
-    const waiting = newReqs.filter(c => (Date.now() - new Date(c.created_at)) / 36e5 > 2)
     const followUps = contacts.filter(c => c.next_follow_up && c.next_follow_up <= today && !['complete', 'lost'].includes(c.status))
-    const estimateSent = contacts.filter(c => c.status === 'estimate_sent')
-    const awaitingPay = contacts.filter(c => c.status === 'awaiting_payment')
     const unread = (inbox?.conversations || []).filter(c => (c.unread_count || 0) > 0)
-    const pendingTimesheets = entries.filter(e => e.status === 'pending' && e.clock_out)
-    const jobsNoCrew = allJobs.filter(j => (j.status === 'active' || !j.status) && j.date_start && j.date_start >= today && !(byJob[j.id] || []).length)
-
-    const actions = []
-    if (waiting.length) actions.push({ key: 'waiting', tone: 'red', icon: I.bell, count: waiting.length, label: `${waiting.length === 1 ? 'Lead' : 'Leads'} waiting over 2 hours, call now`, href: '/admin/contacts' })
-    else if (newReqs.length) actions.push({ key: 'new', tone: 'blue', icon: I.inbox, count: newReqs.length, label: `New ${newReqs.length === 1 ? 'request' : 'requests'} to call`, href: '/admin/contacts' })
-    if (unread.length) actions.push({ key: 'unread', tone: 'violet', icon: I.chat, count: unread.length, label: `${unread.length === 1 ? 'Customer text' : 'Customer texts'} waiting for a reply`, href: '/admin/messaging' })
-    if (followUps.length) actions.push({ key: 'follow', tone: 'violet', icon: I.followup, count: followUps.length, label: `Follow-up ${followUps.length === 1 ? 'call' : 'calls'} due`, href: '/admin/contacts' })
-    if (estimateSent.length) actions.push({ key: 'est', tone: 'indigo', icon: I.doc, count: estimateSent.length, label: `${estimateSent.length === 1 ? 'Estimate' : 'Estimates'} waiting on the customer`, href: '/admin/contacts' })
-    if (awaitingPay.length) actions.push({ key: 'pay', tone: 'amber', icon: I.money, count: awaitingPay.length, label: `${awaitingPay.length === 1 ? 'Invoice' : 'Invoices'} waiting on payment`, href: '/admin/contacts' })
-    if (pendingTimesheets.length) actions.push({ key: 'ts', tone: 'emerald', icon: I.clock, count: pendingTimesheets.length, label: `${pendingTimesheets.length === 1 ? 'Timesheet' : 'Timesheets'} to approve`, href: '/admin/timesheets' })
-    if (jobsNoCrew.length) actions.push({ key: 'crew', tone: 'amber', icon: I.users, count: jobsNoCrew.length, label: `Upcoming ${jobsNoCrew.length === 1 ? 'job needs' : 'jobs need'} crew assigned`, href: '/admin/schedule' })
 
     setD({
-      contacts, newReqs, waiting, followUps, unread, activeCrew, todayJobs, upcoming, actions,
+      contacts, newReqs, followUps, unread, activeCrew, todayJobs, upcoming,
       crewTotal: activeUsers.filter(u => u.role === 'member').length,
       site: site && site.totals ? site : null,
     })
@@ -166,18 +151,9 @@ export default function DashboardPage() {
   const p = d.site?.previous || {}
   const callChange = changePct(t.call_clicks || 0, p.call_clicks || 0)
 
-  const tones = {
-    red: 'bg-red-50 text-red-600 ring-red-100',
-    blue: 'bg-blue-50 text-blue-600 ring-blue-100',
-    violet: 'bg-violet-50 text-violet-600 ring-violet-100',
-    indigo: 'bg-indigo-50 text-indigo-600 ring-indigo-100',
-    amber: 'bg-amber-50 text-amber-600 ring-amber-100',
-    emerald: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
-  }
-
   // Four headline tiles, each one opens the place you act on it.
   const tiles = [
-    { label: 'New Requests', value: d.newReqs.length, sub: d.waiting.length ? `${d.waiting.length} waiting over 2h` : 'All caught up', subTone: d.waiting.length ? 'text-red-600' : 'text-gray-400', href: '/admin/contacts', icon: I.inbox, tint: 'from-blue-500 to-[#115997]' },
+    { label: 'New Requests', value: d.newReqs.length, sub: d.newReqs.length ? 'Waiting to be called' : 'All caught up', subTone: 'text-gray-400', href: '/admin/contacts', icon: I.inbox, tint: 'from-blue-500 to-[#115997]' },
     can.messaging
       ? { label: 'Unread Texts', value: d.unread.length, sub: d.unread.length ? 'Customers waiting on you' : 'Inbox is clear', subTone: d.unread.length ? 'text-violet-600' : 'text-gray-400', href: '/admin/messaging', icon: I.chat, tint: 'from-violet-500 to-violet-700' }
       : { label: 'Follow-Ups Due', value: d.followUps.length, sub: 'Calls to make today', subTone: 'text-gray-400', href: '/admin/contacts', icon: I.followup, tint: 'from-violet-500 to-violet-700' },
@@ -187,7 +163,7 @@ export default function DashboardPage() {
 
   const shortcuts = [
     { href: '/admin/contacts', label: 'Requests', icon: I.inbox, tone: 'bg-blue-50 text-blue-600' },
-    { href: '/admin/messaging', label: 'Messages', icon: I.chat, tone: 'bg-violet-50 text-violet-600' },
+    { href: '/admin/messaging', label: 'Inbox', icon: I.chat, tone: 'bg-violet-50 text-violet-600' },
     { href: '/admin/calendar', label: 'Calendar', icon: I.calendar, tone: 'bg-cyan-50 text-cyan-600' },
     { href: '/admin/schedule', label: 'Schedule', icon: I.schedule, tone: 'bg-indigo-50 text-indigo-600' },
     { href: '/admin/expenses', label: 'Receipts', icon: I.camera, tone: 'bg-emerald-50 text-emerald-600' },
@@ -237,31 +213,6 @@ export default function DashboardPage() {
           </Link>
         ))}
       </div>
-
-      {/* Needs attention */}
-      {d.actions.length > 0 && (
-        <div className="mb-5 animate-[fadeUp_0.4s_ease-out]">
-          <p className="text-xs font-bold text-gray-500 mb-2 px-1">Needs Attention</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2.5">
-            {d.actions.map((a, i) => {
-              // Keep every row full: 2 across on tablets, 3 across on wide screens, leftovers stretch.
-              const n = d.actions.length
-              const lastOdd = n % 2 === 1 && i === n - 1
-              const r3 = n % 3
-              const xl = r3 === 1 && i === n - 1 ? ' xl:col-span-6' : r3 === 2 && i >= n - 2 ? ' xl:col-span-3' : ' xl:col-span-2'
-              const span = (lastOdd ? ' sm:col-span-2' : '') + xl
-              return (
-                <Link key={a.key} href={a.href} className={'group flex items-center gap-3 bg-white rounded-2xl px-4 py-3 border border-gray-100 shadow-sm hover:shadow-md transition-all active:scale-[0.99]' + span}>
-                  <span className={'w-10 h-10 rounded-xl ring-1 flex items-center justify-center flex-shrink-0 ' + tones[a.tone]}><Icon d={a.icon} /></span>
-                  <span className={'text-xl font-bold tabular-nums ' + tones[a.tone].split(' ')[1]}>{a.count}</span>
-                  <span className="flex-1 min-w-0 text-sm font-semibold text-gray-800 [text-wrap:pretty]">{a.label}</span>
-                  <Icon d={I.arrow} className="w-4 h-4 text-gray-300 group-hover:text-gray-500 group-hover:translate-x-0.5 transition-all flex-shrink-0" sw={2} />
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-      )}
 
       {/* Requests + website */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 mb-4 sm:mb-5 animate-[fadeUp_0.45s_ease-out]">

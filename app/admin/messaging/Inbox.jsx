@@ -90,7 +90,11 @@ export default function Inbox({ user }) {
     const compute = () => {
       const el = rootRef.current
       if (!el) return
-      const h = window.innerHeight - el.getBoundingClientRect().top - 16
+      // Stretch to 16px above the bottom of the screen. The admin is zoomed on computers,
+      // so measure how screen pixels map to page pixels instead of assuming 1 to 1.
+      const rect = el.getBoundingClientRect()
+      const scale = el.offsetHeight ? rect.height / el.offsetHeight : 1
+      const h = el.offsetHeight + (window.innerHeight - 16 - rect.bottom) / (scale || 1)
       if (h > 320) setHeight(`${Math.round(h)}px`)
     }
     compute()
@@ -254,20 +258,16 @@ export default function Inbox({ user }) {
     <div ref={rootRef} className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden flex" style={{ height }}>
       {/* Conversation list */}
       <div className={(active ? 'hidden lg:flex' : 'flex') + ' flex-col w-full lg:w-[360px] lg:border-r border-gray-100 min-h-0'}>
-        <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="text-lg font-bold text-gray-900 leading-tight">Customer Texts</h3>
-            <p className="text-[11px] text-gray-400">From the AI receptionist number</p>
-          </div>
-          <button onClick={() => { setComposeSearch(''); setComposePhone(''); setShowCompose(true) }} className="flex items-center gap-1.5 h-9 px-3 rounded-full text-white text-sm font-semibold flex-shrink-0" style={{ backgroundColor: BRAND }}>
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
-            New Text
-          </button>
-        </div>
-        <div className="px-4 pb-2 space-y-2">
-          <div className="relative">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, number, text..." style={{ fontSize: '16px' }} className="w-full pl-9 pr-3 py-2 bg-[#F5F6F8] border border-gray-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997]" />
+        <div className="px-3 pt-3 pb-2 space-y-2 border-b border-gray-100">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, number, text..." style={{ fontSize: '16px' }} className="w-full pl-9 pr-3 h-10 bg-[#F5F6F8] border border-gray-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] transition-all" />
+            </div>
+            <button onClick={() => { setComposeSearch(''); setComposePhone(''); setShowCompose(true) }} className="flex items-center gap-1.5 h-10 px-3.5 rounded-xl text-white text-sm font-semibold flex-shrink-0 shadow-sm hover:opacity-90 transition-opacity" style={{ backgroundColor: BRAND }}>
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
+              New
+            </button>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             {[['all', 'All', conversations.length], ['unread', 'Unread', conversations.filter(c => c.unread_count > 0).length]].map(([k, label, n]) => (

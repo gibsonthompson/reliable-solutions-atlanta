@@ -35,15 +35,19 @@ export default function MessagingPage() {
 
   return (
     <div>
-      <div className="px-4 pt-5 sm:pt-8">
-        <div className="grid grid-cols-2 gap-1.5 p-1 bg-white border border-gray-100 rounded-xl shadow-sm max-w-md">
+      <div className="px-4 pt-5 sm:pt-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">Inbox</h2>
+          <p className="text-gray-400 text-sm mt-0.5">{tab === 'inbox' ? 'Customer texts on the AI receptionist number' : 'Send one text to your crew or a contact list'}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-xl sm:w-[300px] flex-shrink-0">
           {[['inbox', 'Customer Texts'], ['broadcast', 'Team Broadcast']].map(([k, label]) => (
-            <button key={k} onClick={() => pick(k)} className={'py-2 rounded-lg text-sm font-semibold transition-all ' + (tab === k ? 'bg-[#115997] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50')}>{label}</button>
+            <button key={k} onClick={() => pick(k)} className={'py-2 rounded-lg text-[13px] font-semibold transition-all ' + (tab === k ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>{label}</button>
           ))}
         </div>
       </div>
       {tab === 'inbox' ? (
-        <div className="px-4 py-4">
+        <div className="px-4 pt-4 pb-4">
           <Inbox user={user} />
         </div>
       ) : (
@@ -208,12 +212,12 @@ function TeamBroadcast() {
   if (loading) return <div className="flex items-center justify-center min-h-[50vh]"><div className="flex flex-col items-center gap-3"><div className="w-10 h-10 border-4 border-[#115997] border-t-transparent rounded-full animate-spin" /><p className="text-sm text-gray-400 animate-pulse">Loading...</p></div></div>
 
   return (
-    <div className="px-4 py-4 sm:py-5">
+    <div className="px-4 py-4">
       {/* Header */}
-      <div className="flex items-center justify-between mb-5 animate-[fadeUp_0.3s_ease-out]">
+      <div className="flex items-center justify-between mb-4 animate-[fadeUp_0.3s_ease-out]">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">Team Broadcast</h2>
-          <p className="text-gray-400 text-sm mt-0.5">{broadcasts.length} broadcast{broadcasts.length === 1 ? '' : 's'} sent</p>
+          <h3 className="text-base font-bold text-gray-900">Team Broadcast</h3>
+          <p className="text-gray-400 text-xs mt-0.5">{broadcasts.length} broadcast{broadcasts.length === 1 ? '' : 's'} sent</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => setShowHelp(true)} className="px-2.5 py-2 text-gray-400 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:text-gray-600 transition-all"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.065 2.05-1.37 2.772-1.153.508.153.942.535 1.025 1.059.108.685-.378 1.232-.816 1.627-.39.354-.816.659-.816 1.267V13m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></button>
