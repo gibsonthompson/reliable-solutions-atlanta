@@ -17,7 +17,19 @@ const SERVICE_BY_PATH = [
   ['/foundation-repair', 'Foundation Repair'],
 ]
 
+// Current offer. Set enabled to false when the promo ends and every spot
+// (exit pop-up, phone banner, desktop card) falls back to the plain free estimate.
+const PROMO = {
+  enabled: true,
+  amount: '$500 Off',
+  title: 'Waterproofing & Basement Leak Repair',
+  pitch: 'Recent storms have basements across Metro Atlanta leaking. Book a free estimate now and lock in $500 off your waterproofing job.',
+  fine: 'Valid on waterproofing jobs booked from a free estimate. Mention this offer when we call. Limited time, one per home.',
+  leadNote: 'Claimed the $500 Off Waterproofing offer',
+}
+
 const EXIT_KEY = 'rsa_exit_popup_seen'
+const PROMO_BAR_KEY = 'rsa_promo_bar_closed'
 const LEAD_KEY = 'rsa_lead_submitted'
 const EXIT_COOLDOWN = 7 * 24 * 60 * 60 * 1000
 const LEAD_QUIET = 30 * 24 * 60 * 60 * 1000
@@ -49,10 +61,12 @@ export default function SiteConversion() {
   const [scrolled, setScrolled] = useState(false)
   const [typing, setTyping] = useState(false)
   const [leadSent, setLeadSent] = useState(false)
+  const [promoBar, setPromoBar] = useState(false)
 
   const pageService = (SERVICE_BY_PATH.find(([p]) => pathname.startsWith(p)) || [])[1] || ''
 
   const open = useCallback((detail = {}) => setModal({ mode: detail.mode || 'estimate', financing: !!detail.financing }), [])
+  const openPromo = useCallback(() => setModal({ mode: PROMO.enabled ? 'promo' : 'estimate', financing: false }), [])
 
   useEffect(() => {
     if (hidden) return
@@ -117,11 +131,32 @@ export default function SiteConversion() {
       if (Date.now() - readStore(EXIT_KEY) < EXIT_COOLDOWN) return
       if (Date.now() - readStore(LEAD_KEY) < LEAD_QUIET) return
       writeStore(EXIT_KEY)
-      setModal(m => m || { mode: 'exit', financing: false })
+      setModal(m => m || { mode: PROMO.enabled ? 'promo' : 'exit', financing: false })
     }
     document.addEventListener('mouseout', onLeave)
     return () => document.removeEventListener('mouseout', onLeave)
   }, [hidden, onContactPage, pathname])
+
+  // Phones have no "about to leave" signal, and Google penalizes full-screen pop-ups
+  // there, so phones get a slim offer banner above the sticky bar instead, once the
+  // visitor has read a good part of the page (or spent 25 seconds on it).
+  useEffect(() => {
+    if (hidden || onContactPage || !PROMO.enabled) return
+    if (window.matchMedia('(min-width: 768px)').matches) return
+    if (Date.now() - readStore(PROMO_BAR_KEY) < EXIT_COOLDOWN) return
+    if (Date.now() - readStore(LEAD_KEY) < LEAD_QUIET) return
+    let shown = false
+    const show = () => { if (!shown) { shown = true; setPromoBar(true) } }
+    const timer = setTimeout(show, 25000)
+    const onScroll = () => {
+      const depth = (window.scrollY + window.innerHeight) / document.documentElement.scrollHeight
+      if (depth > 0.45) show()
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { clearTimeout(timer); window.removeEventListener('scroll', onScroll) }
+  }, [hidden, onContactPage, pathname])
+
+  const closePromoBar = () => { writeStore(PROMO_BAR_KEY); setPromoBar(false) }
 
   // Lock page scroll behind the window, close on Escape.
   useEffect(() => {
@@ -136,6 +171,9 @@ export default function SiteConversion() {
   if (hidden) return null
 
   const isExit = modal?.mode === 'exit'
+  const isPromo = modal?.mode === 'promo'
+  // The offer is for waterproofing, so preselect a waterproofing service unless the page is already one.
+  const promoService = /Waterproofing/.test(pageService) ? pageService : 'Basement Waterproofing'
 
   return (
     <>
@@ -147,6 +185,18 @@ export default function SiteConversion() {
         className={'md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-6px_20px_rgba(0,0,0,0.08)] px-3 pt-2.5 transition-transform duration-300 ' + ((scrolled || onContactPage) && !typing && !modal ? 'translate-y-0' : 'translate-y-full')}
         style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
       >
+        {promoBar && !leadSent && (
+          <div className="mb-2.5 flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 pl-3 pr-1.5 py-1.5 shadow-sm">
+            <button onClick={() => { setPromoBar(false); writeStore(PROMO_BAR_KEY); openPromo() }} className="flex-1 min-w-0 text-left">
+              <p className="text-[13px] font-extrabold text-[#273373] leading-tight">{PROMO.amount} Waterproofing</p>
+              <p className="text-[11px] font-semibold text-[#273373]/80 leading-tight">Tap to claim with a free estimate</p>
+            </button>
+            <button onClick={() => { setPromoBar(false); writeStore(PROMO_BAR_KEY); openPromo() }} className="px-3 py-2 rounded-lg bg-[#273373] text-white text-xs font-bold flex-shrink-0">Claim</button>
+            <button onClick={closePromoBar} className="w-8 h-8 flex items-center justify-center text-[#273373]/60 flex-shrink-0" aria-label="Close offer">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-2.5">
           <a href={'tel:' + PHONE} className="flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-[#115997] bg-[#84d2f2]/30 border border-[#84d2f2] active:scale-[0.98] transition-transform">
             <PhoneIcon /> Call Now
@@ -168,11 +218,13 @@ export default function SiteConversion() {
         <div className={'hidden md:block fixed right-5 bottom-5 z-40 transition-all duration-300 ' + (scrolled && !modal ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none')}>
           <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 p-3 flex items-center gap-3">
             <div className="pl-1 pr-1">
-              <p className="text-sm font-bold text-[#273373] leading-tight">Free Estimate</p>
+              {PROMO.enabled
+                ? <p className="text-sm font-extrabold text-[#273373] leading-tight"><span className="bg-amber-300 rounded px-1 mr-1">{PROMO.amount}</span>Waterproofing</p>
+                : <p className="text-sm font-bold text-[#273373] leading-tight">Free Estimate</p>}
               <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5"><Stars /> 5.0 on Google</p>
             </div>
             <a href={'tel:' + PHONE} className="w-11 h-11 rounded-xl flex items-center justify-center text-[#115997] bg-[#84d2f2]/30 hover:bg-[#84d2f2]/50 transition-colors" aria-label={'Call ' + PHONE}><PhoneIcon /></a>
-            <button onClick={() => open()} className="px-4 h-11 rounded-xl font-bold text-white bg-[#115997] hover:bg-[#273373] transition-colors">Get Started</button>
+            <button onClick={() => (PROMO.enabled ? openPromo() : open())} className="px-4 h-11 rounded-xl font-bold text-white bg-[#115997] hover:bg-[#273373] transition-colors">{PROMO.enabled ? 'Claim Offer' : 'Get Started'}</button>
           </div>
         </div>
       )}
@@ -186,35 +238,64 @@ export default function SiteConversion() {
             role="dialog"
             aria-modal="true"
           >
-            <div className="bg-gradient-to-br from-[#273373] to-[#115997] text-white px-5 sm:px-7 pt-6 pb-5 sm:rounded-t-2xl rounded-t-3xl">
-              <button onClick={() => setModal(null)} className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center" aria-label="Close">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
-              <h2 className="text-2xl sm:text-[26px] font-bold font-display leading-tight pr-10 [text-wrap:balance]">
-                {isExit ? 'Before You Go, Get A Free Estimate' : modal.financing ? 'Free Estimate With Financing Options' : 'Get Your Free Estimate'}
-              </h2>
-              <p className="text-white/80 text-sm mt-1.5 [text-wrap:pretty]">
-                {isExit
-                  ? 'Water problems only get more expensive. Find out exactly what you need and what it costs, with no pressure.'
-                  : modal.financing
-                    ? 'We will go over GreenSky® plans at your estimate, including No Interest If Paid In Full options.'
-                    : 'Tell us what is going on and we will set up a free inspection at your home.'}
-              </p>
-              <div className="grid grid-cols-3 gap-2 mt-4">
-                <span className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2 py-1.5 text-[11px] font-semibold"><Stars /> 5.0</span>
-                <span className="flex items-center justify-center rounded-lg bg-white/10 px-2 py-1.5 text-[11px] font-semibold">BBB A+ Rated</span>
-                <span className="flex items-center justify-center rounded-lg bg-white/10 px-2 py-1.5 text-[11px] font-semibold">Financing</span>
+            {isPromo ? (
+              <div className="bg-gradient-to-br from-[#273373] to-[#115997] text-white px-5 sm:px-7 pt-6 pb-5 sm:rounded-t-2xl rounded-t-3xl">
+                <button onClick={() => setModal(null)} className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center" aria-label="Close">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+                <p className="text-[11px] font-bold tracking-wide text-amber-300 pr-10">Limited Time Offer</p>
+                <div className="mt-2 rounded-2xl border-2 border-dashed border-amber-300/80 bg-white/[0.06] px-4 py-4 text-center">
+                  <p className="text-5xl sm:text-6xl font-extrabold leading-none text-amber-300 font-display">{PROMO.amount}</p>
+                  <p className="text-base sm:text-lg font-bold mt-2 [text-wrap:balance]">{PROMO.title}</p>
+                </div>
+                <p className="text-white/85 text-sm mt-3 [text-wrap:pretty]">{PROMO.pitch}</p>
+                <div className="grid grid-cols-3 gap-2 mt-4">
+                  <span className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2 py-1.5 text-[11px] font-semibold"><Stars /> 5.0</span>
+                  <span className="flex items-center justify-center rounded-lg bg-white/10 px-2 py-1.5 text-[11px] font-semibold">BBB A+ Rated</span>
+                  <span className="flex items-center justify-center rounded-lg bg-white/10 px-2 py-1.5 text-[11px] font-semibold">Financing</span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="bg-gradient-to-br from-[#273373] to-[#115997] text-white px-5 sm:px-7 pt-6 pb-5 sm:rounded-t-2xl rounded-t-3xl">
+                <button onClick={() => setModal(null)} className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center" aria-label="Close">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+                <h2 className="text-2xl sm:text-[26px] font-bold font-display leading-tight pr-10 [text-wrap:balance]">
+                  {isExit ? 'Before You Go, Get A Free Estimate' : modal.financing ? 'Free Estimate With Financing Options' : 'Get Your Free Estimate'}
+                </h2>
+                <p className="text-white/80 text-sm mt-1.5 [text-wrap:pretty]">
+                  {isExit
+                    ? 'Water problems only get more expensive. Find out exactly what you need and what it costs, with no pressure.'
+                    : modal.financing
+                      ? 'We will go over GreenSky® plans at your estimate, including No Interest If Paid In Full options.'
+                      : 'Tell us what is going on and we will set up a free inspection at your home.'}
+                </p>
+                <div className="grid grid-cols-3 gap-2 mt-4">
+                  <span className="flex items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2 py-1.5 text-[11px] font-semibold"><Stars /> 5.0</span>
+                  <span className="flex items-center justify-center rounded-lg bg-white/10 px-2 py-1.5 text-[11px] font-semibold">BBB A+ Rated</span>
+                  <span className="flex items-center justify-center rounded-lg bg-white/10 px-2 py-1.5 text-[11px] font-semibold">Financing</span>
+                </div>
+              </div>
+            )}
             <div className="px-5 sm:px-7 py-5">
               <HomeQuoteForm
                 compact
-                defaultService={pageService}
-                note={modal.financing ? 'Asked about GreenSky financing' : isExit ? 'From the exit pop-up' : ''}
+                defaultService={isPromo ? promoService : pageService}
+                note={isPromo ? PROMO.leadNote : modal.financing ? 'Asked about GreenSky financing' : isExit ? 'From the exit pop-up' : ''}
+                submitLabel={isPromo ? 'Claim My $500 Off' : undefined}
               />
-              <a href={'tel:' + PHONE} className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-[#115997] hover:underline">
-                <PhoneIcon className="w-4 h-4" /> Rather talk? Call {PHONE}, open 24/7
-              </a>
+              {isPromo ? (
+                <>
+                  <a href={'tel:' + PHONE} className="mt-3 flex items-center justify-center gap-2 w-full py-3.5 rounded-lg font-bold text-[#115997] bg-[#84d2f2]/30 border border-[#84d2f2] hover:bg-[#84d2f2]/50 transition-colors">
+                    <PhoneIcon /> Or Call {PHONE} To Claim
+                  </a>
+                  <p className="text-[11px] text-gray-400 text-center mt-3 [text-wrap:pretty]">{PROMO.fine}</p>
+                </>
+              ) : (
+                <a href={'tel:' + PHONE} className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-[#115997] hover:underline">
+                  <PhoneIcon className="w-4 h-4" /> Rather talk? Call {PHONE}, open 24/7
+                </a>
+              )}
             </div>
           </div>
         </div>

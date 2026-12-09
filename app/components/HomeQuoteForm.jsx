@@ -31,7 +31,7 @@ const selectBtnCls = 'px-4 py-3 border border-gray-200 rounded-lg bg-white text-
 // compact: the short version used in the pop-up (no address or referral question).
 // defaultService: preselects the service (e.g. the service page the visitor is on).
 // note: extra context saved with the lead (e.g. "Asked about GreenSky financing").
-export default function HomeQuoteForm({ services, compact = false, defaultService = '', note = '', onSubmitted }) {
+export default function HomeQuoteForm({ services, compact = false, defaultService = '', note = '', submitLabel, onSubmitted }) {
   const serviceNames = (services && services.length ? services.map(s => s.name || s) : DEFAULT_SERVICES)
   const [formData, setFormData] = useState({
     name: '',
@@ -194,7 +194,7 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
         </>
       )}
       <button type="submit" disabled={status === 'submitting'} className="w-full py-4 rounded-lg font-bold text-lg text-white bg-[#115997] hover:bg-[#273373] shadow-lg shadow-[#115997]/25 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.99]">
-        {status === 'submitting' ? 'Sending...' : 'Get My Free Estimate'}
+        {status === 'submitting' ? 'Sending...' : (submitLabel || 'Get My Free Estimate')}
         {status !== 'submitting' && (
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
