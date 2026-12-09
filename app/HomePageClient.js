@@ -65,7 +65,7 @@ export default function HomePageClient() {
               5.0 Rated On Google
             </a>
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4 md:mb-6 leading-tight font-display [text-wrap:balance]">Atlanta&apos;s Trusted Waterproofing &amp; Foundation Experts</h1>
-            <p className="text-base sm:text-lg md:text-xl text-white/90 mb-6 md:mb-8 leading-relaxed [text-wrap:pretty]">Family owned with over 20 years of experience. Free same-week inspections, permanent fixes, and financing available.</p>
+            <p className="text-base sm:text-lg md:text-xl text-white/90 mb-6 md:mb-8 leading-relaxed [text-wrap:pretty]">Family owned with over 20 years of experience. We protect your home from water damage with permanent solutions, free same-week inspections, and financing.</p>
             <div className="grid grid-cols-1 sm:flex sm:flex-row gap-3 sm:gap-4">
               <button onClick={() => openEstimate()} className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-4 text-base sm:text-lg font-bold rounded-lg bg-[#2692cc] text-white hover:bg-[#84d2f2] hover:text-[#273373] shadow-lg shadow-black/20 transition-all duration-200 w-full sm:w-auto">
                 Get My Free Estimate
