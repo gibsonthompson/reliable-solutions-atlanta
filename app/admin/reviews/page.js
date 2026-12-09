@@ -100,6 +100,10 @@ export default function ReviewsPage() {
       if (!prev || (req.status === 'sent' && prev.status !== 'sent')) latestByPhone.set(key, req)
     }
 
+    // A person counts as a past customer if any of their records says so
+    // (a website lead who later showed up on the customer list).
+    const customerKeys = new Set(contacts.filter(c => c.is_customer).map(c => phoneKey(c.phone)).filter(Boolean))
+
     const seen = new Set()
     const out = []
     for (const c of contacts) {
@@ -110,27 +114,34 @@ export default function ReviewsPage() {
       }
       const req = key ? latestByPhone.get(key) : null
       const reviewStatus = !key ? 'no_phone' : req ? req.status : 'not_asked'
-      out.push({ ...c, key, reviewStatus, lastRequest: req || null })
+      out.push({ ...c, key, reviewStatus, lastRequest: req || null, isCustomer: !!c.is_customer || (key && customerKeys.has(key)) })
     }
     return out
   }, [contacts, requests])
 
   const duplicatesHidden = useMemo(() => contacts.filter(c => phoneKey(c.phone)).length - rows.filter(r => r.key).length, [contacts, rows])
 
+  // Review requests are for people who actually had work done, so once any
+  // past customers exist the list starts on them. One tap shows everyone.
+  const customerCount = useMemo(() => rows.filter(r => r.isCustomer).length, [rows])
+  const [customersOnlyPick, setCustomersOnly] = useState(null)
+  const customersOnly = customersOnlyPick === null ? customerCount > 0 : customersOnlyPick
+  const scoped = useMemo(() => (customersOnly ? rows.filter(r => r.isCustomer) : rows), [rows, customersOnly])
+
   const counts = useMemo(() => ({
-    all: rows.length,
-    not_asked: rows.filter(r => r.reviewStatus === 'not_asked').length,
-    sent: rows.filter(r => r.reviewStatus === 'sent').length,
-    failed: rows.filter(r => r.reviewStatus === 'failed').length,
-  }), [rows])
+    all: scoped.length,
+    not_asked: scoped.filter(r => r.reviewStatus === 'not_asked').length,
+    sent: scoped.filter(r => r.reviewStatus === 'sent').length,
+    failed: scoped.filter(r => r.reviewStatus === 'failed').length,
+  }), [scoped])
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     const qDigits = q.replace(/\D/g, '')
-    return rows
+    return scoped
       .filter(r => filter === 'all' || r.reviewStatus === filter)
       .filter(r => !q || r.name?.toLowerCase().includes(q) || r.email?.toLowerCase().includes(q) || (qDigits && r.key.includes(qDigits)))
-  }, [rows, filter, search])
+  }, [scoped, filter, search])
 
   const sendableVisible = visible.filter(r => r.key)
   const selectedRows = rows.filter(r => selected.has(r.id))
@@ -245,7 +256,7 @@ export default function ReviewsPage() {
   if (loading) return <div className="flex items-center justify-center min-h-[50vh]"><div className="flex flex-col items-center gap-3"><div className="w-10 h-10 border-4 border-[#115997] border-t-transparent rounded-full animate-spin" /><p className="text-sm text-gray-400 animate-pulse">Loading...</p></div></div>
 
   const stats = [
-    { label: 'Contacts', value: counts.all, cls: 'text-gray-900', tint: 'bg-white' },
+    { label: customersOnly ? 'Past Customers' : 'Contacts', value: counts.all, cls: 'text-gray-900', tint: 'bg-white' },
     { label: 'Not Asked Yet', value: counts.not_asked, cls: 'text-[#115997]', tint: 'bg-[#115997]/[0.04]' },
     { label: 'Review Texts Sent', value: counts.sent, cls: 'text-green-700', tint: 'bg-green-50/60' },
     { label: 'Failed', value: counts.failed, cls: 'text-red-600', tint: 'bg-red-50/50' },
@@ -357,6 +368,9 @@ export default function ReviewsPage() {
                 <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, phone, email..." style={{ fontSize: '16px' }} className="w-full pl-9 pr-3 py-2 bg-[#F5F6F8] border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none" />
               </div>
+              <button onClick={() => { setCustomersOnly(!customersOnly); setSelected(new Set()) }} className={'px-3 py-2 text-xs font-semibold rounded-lg border flex-shrink-0 transition-colors ' + (customersOnly ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50')}>
+                {customersOnly ? `Past Customers (${customerCount})` : 'Everyone'}
+              </button>
               <button onClick={selected.size ? clearSelection : selectAllVisible} disabled={!selected.size && sendableVisible.length === 0} className="px-3 py-2 text-xs font-semibold rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40 flex-shrink-0">
                 {selected.size ? `Clear (${selected.size})` : `Select All ${sendableVisible.length}`}
               </button>
@@ -385,6 +399,7 @@ export default function ReviewsPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <Link href={'/admin/prospects/' + r.id} onClick={(e) => e.stopPropagation()} className="font-semibold text-sm text-gray-900 hover:text-[#115997]">{r.name || 'No Name'}</Link>
                         <span className={'px-1.5 py-0.5 rounded text-[10px] font-semibold ' + src.cls}>{src.label}</span>
+                        {r.isCustomer && r.source !== 'customer_list' && <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700">Past Customer</span>}
                         <span className={'px-1.5 py-0.5 rounded text-[10px] font-semibold ' + STATUS_STYLE[r.reviewStatus]}>{statusLabel}</span>
                       </div>
                       <p className="text-xs text-gray-400 mt-0.5">{r.key ? formatPhoneDisplay(r.phone) : (r.phone || 'No phone number')}{r.email ? ' · ' + r.email : ''}</p>

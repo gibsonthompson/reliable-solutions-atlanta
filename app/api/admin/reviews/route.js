@@ -25,7 +25,7 @@ export async function GET(request) {
 
     const [settingsRes, prospectsRes, requestsRes] = await Promise.all([
       supabase.from('rsa_review_settings').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('rsa_prospects').select('id, name, phone, email, source, created_at').order('created_at', { ascending: false }),
+      supabase.from('rsa_prospects').select('id, name, phone, email, source, is_customer, created_at').order('created_at', { ascending: false }),
       supabase.from('rsa_review_requests').select('id, prospect_id, name_snapshot, phone_snapshot, body, status, error_message, created_at').order('created_at', { ascending: false }).limit(5000),
     ])
 

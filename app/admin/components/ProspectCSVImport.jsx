@@ -258,11 +258,17 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete, i
   const [firstNameCol, setFirstNameCol] = useState(null)
   const [lastNameCol, setLastNameCol] = useState(null)
   const [isMeta, setIsMeta] = useState(false)
+  // Duplicate handling: 'update' fills in and updates existing contacts with
+  // the sheet's info, 'skip' leaves them alone. preview is the server's dry run.
+  const [duplicateMode, setDuplicateMode] = useState('update')
+  const [preview, setPreview] = useState(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
 
   const reset = () => {
     setStep('upload'); setFileName(''); setCsvHeaders([]); setCsvRows([])
     setColumnMapping({}); setDefaultSource(initialSource); setImporting(false)
     setResult(null); setError(''); setFirstNameCol(null); setLastNameCol(null); setIsMeta(false)
+    setDuplicateMode('update'); setPreview(null); setPreviewLoading(false)
   }
 
   const handleClose = () => { reset(); onClose() }
@@ -400,6 +406,43 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete, i
     setStep('map')
   }
 
+  const adminHeaders = () => {
+    let id = ''
+    try { id = JSON.parse(localStorage.getItem('rsa_admin_user') || '{}').id || '' } catch {}
+    return { 'Content-Type': 'application/json', 'x-admin-user-id': id }
+  }
+
+  const buildRows = () => csvRows.map(row => {
+    const processed = { ...row }
+    if (firstNameCol && lastNameCol && columnMapping['name'] === firstNameCol) {
+      processed[firstNameCol] = `${row[firstNameCol] || ''} ${row[lastNameCol] || ''}`.trim()
+    }
+    if (columnMapping['phone'] && processed[columnMapping['phone']]) {
+      processed[columnMapping['phone']] = cleanPhone(processed[columnMapping['phone']])
+    }
+    return processed
+  })
+
+  // Ask the server exactly what the import would do (nothing is saved).
+  const runPreview = async () => {
+    setPreviewLoading(true); setError(''); setPreview(null)
+    try {
+      const response = await fetch('/api/admin/prospects', {
+        method: 'POST', headers: adminHeaders(),
+        body: JSON.stringify({ leads: buildRows(), columnMapping, defaultSource, duplicateMode: 'update', dryRun: true }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Could not check the sheet')
+      setPreview(data)
+    } catch (err) {
+      setError(err.message || 'Could not check the sheet')
+    } finally {
+      setPreviewLoading(false)
+    }
+  }
+
+  const goToReview = () => { setStep('review'); runPreview() }
+
   const handleImport = async () => {
     setImporting(true)
     setError('')
@@ -419,11 +462,12 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete, i
 
       const response = await fetch('/api/admin/prospects', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminHeaders(),
         body: JSON.stringify({
           leads: processedRows,
           columnMapping,
           defaultSource,
+          duplicateMode,
         }),
       })
 
@@ -508,7 +552,7 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete, i
                 <p className="text-xs text-gray-500">- Meta / Facebook Ads lead exports (auto-detected)</p>
                 <p className="text-xs text-gray-500">- LinkedIn, Apollo, or any CRM export</p>
                 <p className="text-xs text-gray-500">- Include at minimum: Name and Email or Phone</p>
-                <p className="text-xs text-gray-500">- Duplicate emails and phone numbers are skipped automatically</p>
+                <p className="text-xs text-gray-500">- People already in Contacts (same phone or email) are matched, and you choose whether the sheet updates them</p>
               </div>
             </div>
           )}
@@ -592,17 +636,86 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete, i
                 })}
               </div>
               {csvRows.length > 5 && <p className="text-xs text-center text-gray-400">...and {csvRows.length - 5} more rows</p>}
-              <div className="rounded-xl p-4 bg-[#115997]/10 border border-[#115997]/20">
-                <p className="text-sm font-medium text-[#115997]">Ready to import {csvRows.length} contacts</p>
-                <p className="text-xs text-gray-500 mt-1">Source: {SOURCE_OPTIONS.find(s => s.value === defaultSource)?.label} · Duplicate emails and phones will be skipped</p>
-              </div>
+
+              {previewLoading && (
+                <div className="rounded-xl p-4 bg-gray-50 border border-gray-200 flex items-center gap-3">
+                  <div className="w-5 h-5 border-[3px] border-[#115997] border-t-transparent rounded-full animate-spin" />
+                  <p className="text-sm text-gray-600">Checking the sheet against your contacts...</p>
+                </div>
+              )}
+
+              {preview && (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-xl p-3 bg-green-50 border border-green-100">
+                      <p className="text-xl font-bold text-green-700">{preview.new_count}</p>
+                      <p className="text-[11px] font-semibold text-green-700/80">New Contacts</p>
+                    </div>
+                    <div className="rounded-xl p-3 bg-amber-50 border border-amber-100">
+                      <p className="text-xl font-bold text-amber-700">{preview.update_count}</p>
+                      <p className="text-[11px] font-semibold text-amber-700/80">Already In Contacts, Sheet Has More</p>
+                    </div>
+                    <div className="rounded-xl p-3 bg-gray-50 border border-gray-200">
+                      <p className="text-xl font-bold text-gray-700">{preview.unchanged}</p>
+                      <p className="text-[11px] font-semibold text-gray-500">Already In Contacts, Nothing New</p>
+                    </div>
+                    <div className="rounded-xl p-3 bg-sky-50 border border-sky-100">
+                      <p className="text-xl font-bold text-sky-700">{preview.sheet_repeats}</p>
+                      <p className="text-[11px] font-semibold text-sky-700/80">Repeats In The Sheet, Combined</p>
+                    </div>
+                  </div>
+
+                  {preview.update_count > 0 && (
+                    <div className="rounded-xl border border-gray-200 p-3 space-y-3">
+                      <p className="text-sm font-semibold text-gray-800">For contacts already in your list:</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button onClick={() => setDuplicateMode('update')} className={'text-left rounded-xl border-2 p-3 transition-all ' + (duplicateMode === 'update' ? 'border-[#115997] bg-[#115997]/[0.04]' : 'border-gray-200 hover:border-gray-300')}>
+                          <p className="text-sm font-bold text-gray-900">Update Them With The Sheet&apos;s Info</p>
+                          <p className="text-[11px] text-gray-500 mt-0.5">Filled cells win, blank cells never erase anything, and replaced values are kept in their notes.</p>
+                        </button>
+                        <button onClick={() => setDuplicateMode('skip')} className={'text-left rounded-xl border-2 p-3 transition-all ' + (duplicateMode === 'skip' ? 'border-[#115997] bg-[#115997]/[0.04]' : 'border-gray-200 hover:border-gray-300')}>
+                          <p className="text-sm font-bold text-gray-900">Leave Them As They Are</p>
+                          <p className="text-[11px] text-gray-500 mt-0.5">Only new people are added. Existing contacts are not touched.</p>
+                        </button>
+                      </div>
+                      {duplicateMode === 'update' && (
+                        <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                          {preview.updates.map((u, i) => (
+                            <div key={i} className="rounded-lg bg-gray-50 border border-gray-100 p-2.5">
+                              <p className="text-sm font-semibold text-gray-800">{u.name}{u.records > 1 && <span className="ml-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-700">{u.records} records</span>}</p>
+                              <div className="mt-1.5 space-y-1">
+                                {u.changes.map((c, j) => (
+                                  <div key={j} className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                    <span className="font-semibold px-1.5 py-0.5 rounded bg-white border border-gray-200 text-gray-600">{c.field}</span>
+                                    {c.from && <span className="text-gray-400 line-through break-all">{c.from}</span>}
+                                    <span className="text-gray-800 font-medium break-all">{c.from ? 'now ' : 'adds '}{c.to}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                          {preview.update_count > preview.updates.length && <p className="text-[11px] text-gray-400 text-center">...and {preview.update_count - preview.updates.length} more</p>}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {preview.errors && preview.errors.length > 0 && (
+                    <div className="rounded-xl p-3 bg-red-50 border border-red-100">
+                      <p className="text-xs font-semibold text-red-700">{preview.errors.length} row{preview.errors.length === 1 ? '' : 's'} will be skipped</p>
+                      <p className="text-[11px] text-red-600 mt-0.5">{preview.errors.slice(0, 8).map(e => `Row ${e.row}: ${e.error}`).join(', ')}{preview.errors.length > 8 ? ', ...' : ''}</p>
+                    </div>
+                  )}
+                  <p className="text-xs text-gray-500">Source for new contacts: {SOURCE_OPTIONS.find(s => s.value === defaultSource)?.label}{defaultSource === 'customer_list' ? '. Everyone on this sheet is marked as a past customer.' : ''}</p>
+                </>
+              )}
             </div>
           )}
 
           {step === 'importing' && (
             <div className="py-12 text-center">
               <div className="w-10 h-10 border-4 border-[#115997] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-              <p className="font-medium text-gray-800">Importing {csvRows.length} contacts...</p>
+                <p className="font-medium text-gray-800">Saving contacts...</p>
               <p className="text-sm text-gray-500 mt-1">This may take a moment</p>
             </div>
           )}
@@ -612,8 +725,11 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete, i
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
               </div>
-              <p className="text-lg font-semibold text-gray-800 mb-1">{result.imported} contact{result.imported !== 1 ? 's' : ''} imported</p>
-              {result.duplicates > 0 && <p className="text-sm text-amber-600">{result.duplicates} duplicate{result.duplicates !== 1 ? 's' : ''} skipped (same email or phone)</p>}
+              <p className="text-lg font-semibold text-gray-800 mb-1">{result.imported} new contact{result.imported !== 1 ? 's' : ''} added</p>
+              {result.updated > 0 && <p className="text-sm text-amber-700">{result.updated} existing contact{result.updated !== 1 ? 's' : ''} updated with the sheet&apos;s info</p>}
+              {result.unchanged > 0 && <p className="text-sm text-gray-500">{result.unchanged} already up to date</p>}
+              {result.skipped > 0 && <p className="text-sm text-gray-500">{result.skipped} already in contacts, left as they were</p>}
+              {result.errors && result.errors.length > 0 && <p className="text-sm text-red-600 mt-1">{result.errors.length} row{result.errors.length !== 1 ? 's' : ''} could not be saved</p>}
             </div>
           )}
         </div>
@@ -623,15 +739,15 @@ export default function ProspectCSVImport({ isOpen, onClose, onImportComplete, i
           {step === 'map' && (
             <>
               <button onClick={() => { setStep('upload'); reset() }} className="flex-1 px-4 py-3 sm:py-2.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-xl">Back</button>
-              <button onClick={() => setStep('review')} disabled={!hasRequired} className="flex-[1.3] px-4 py-3 sm:py-2.5 text-sm font-medium text-white bg-[#115997] rounded-xl disabled:opacity-40 flex items-center justify-center gap-2">Review <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
+              <button onClick={goToReview} disabled={!hasRequired} className="flex-[1.3] px-4 py-3 sm:py-2.5 text-sm font-medium text-white bg-[#115997] rounded-xl disabled:opacity-40 flex items-center justify-center gap-2">Review <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></button>
             </>
           )}
           {step === 'review' && (
             <>
               <button onClick={() => setStep('map')} className="flex-1 px-4 py-3 sm:py-2.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-xl">Back</button>
-              <button onClick={() => { setStep('importing'); handleImport() }} disabled={importing} className="flex-[1.3] px-4 py-3 sm:py-2.5 text-sm font-medium text-white bg-[#115997] rounded-xl disabled:opacity-50 flex items-center justify-center gap-2">
+              <button onClick={() => { setStep('importing'); handleImport() }} disabled={importing || previewLoading || !preview} className="flex-[1.3] px-4 py-3 sm:py-2.5 text-sm font-medium text-white bg-[#115997] rounded-xl disabled:opacity-50 flex items-center justify-center gap-2">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
-                Import {csvRows.length} Contacts
+                {!preview ? 'Import' : duplicateMode === 'update' && preview.update_count > 0 ? `Add ${preview.new_count}, Update ${preview.update_count}` : `Add ${preview.new_count} Contact${preview.new_count === 1 ? '' : 's'}`}
               </button>
             </>
           )}
