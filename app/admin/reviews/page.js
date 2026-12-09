@@ -6,7 +6,7 @@ import { useAdminAuth } from '../layout'
 import ProspectCSVImport from '../components/ProspectCSVImport'
 import { phoneKey, formatPhoneDisplay, personalizeMessage, smsSegments, firstNameFrom } from '../../../lib/reviews'
 
-const BATCH_SIZE = 20
+const BATCH_SIZE = 10
 
 const FILTERS = [
   { key: 'not_asked', label: 'Not Asked' },
@@ -203,6 +203,7 @@ export default function ReviewsPage() {
         const d = await postBatch(chunk, false)
         sent += d.summary.sent; failed += d.summary.failed; skipped += d.summary.skipped
         for (const res of d.results) if (res.status !== 'sent') failList.push(res)
+        if (d.stopped) { stopRef.current = true; done += chunk.length; setProgress({ done, total, sent, failed, skipped, running: true }); break }
       } catch (e) {
         failed += chunk.length
         for (const id of chunk) failList.push({ prospect_id: id, name: rows.find(r => r.id === id)?.name, status: 'failed', reason: e.message })

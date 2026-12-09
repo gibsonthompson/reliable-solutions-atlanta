@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { verifyAdmin } from '../../../../../lib/admin-auth'
-import { formatPhoneForSms, personalizeMessage } from '../../../../../lib/reviews'
+import { formatPhoneForSms, personalizeMessage, phoneKey } from '../../../../../lib/reviews'
+import { sendFromReceptionist, voiceAiTextingReady, STOP_BATCH_TYPES } from '../../../../../lib/voiceai-sms'
 
 export const maxDuration = 60
 
@@ -10,30 +11,11 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 )
 
-// Same messaging profile as the notify and broadcast routes.
-const TELNYX_MSG_PROFILE = '40019bc3-6345-42ca-84bd-a9a2ed3bd66f'
-
-// The page sends contacts in small batches so each request stays well under the time limit.
-const MAX_PER_REQUEST = 25
-
-async function sendSms(to, text) {
-  if (!process.env.TELNYX_API_KEY) return { success: false, error: 'Texting is not set up (no Telnyx key)' }
-  try {
-    const res = await fetch('https://api.telnyx.com/v2/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${process.env.TELNYX_API_KEY}` },
-      body: JSON.stringify({ from: process.env.RSA_TELNYX_FROM, to, text, messaging_profile_id: TELNYX_MSG_PROFILE }),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (res.ok) return { success: true, message_id: data?.data?.id || null }
-    const err = data?.errors?.[0]?.detail || data?.errors?.[0]?.title || `HTTP ${res.status}`
-    console.error('[REVIEW SMS]', to, err)
-    return { success: false, error: err }
-  } catch (e) {
-    console.error('[REVIEW SMS] threw:', e)
-    return { success: false, error: e.message || 'Network error' }
-  }
-}
+// Texts go out FROM RSA's AI receptionist number through VoiceAI Connect
+// (lib/voiceai-sms.js), so replies land in the receptionist's Messages inbox.
+// That API spaces sends out (about 1.5s apart), so batches stay small to finish
+// well inside the time limit.
+const MAX_PER_REQUEST = 10
 
 function canMessage(auth) {
   if (!auth?.user) return false
@@ -50,6 +32,10 @@ export async function POST(request) {
     if (!canMessage(auth)) return NextResponse.json({ error: 'Not allowed' }, { status: 403 })
 
     const { prospect_ids, message_template, review_link, allow_resend } = await request.json()
+
+    if (!voiceAiTextingReady()) {
+      return NextResponse.json({ error: 'Texting is not connected yet. Add VOICEAI_API_KEY and VOICEAI_RSA_CLIENT_ID in Vercel, then redeploy.' }, { status: 503 })
+    }
 
     if (!Array.isArray(prospect_ids) || prospect_ids.length === 0) return NextResponse.json({ error: 'No contacts selected' }, { status: 400 })
     if (prospect_ids.length > MAX_PER_REQUEST) return NextResponse.json({ error: `Send at most ${MAX_PER_REQUEST} per request` }, { status: 400 })
@@ -73,14 +59,18 @@ export async function POST(request) {
     // phone, so checking by phone keeps a person from getting the link twice.
     const phones = (prospects || []).map(p => formatPhoneForSms(p.phone)).filter(Boolean)
     const alreadySent = new Set()
-    if (!allow_resend && phones.length) {
+    const attemptsByPhone = new Map() // earlier tries per phone, for a fresh idempotency key on a retry
+    if (phones.length) {
       const { data: prior } = await supabase
         .from('rsa_review_requests')
-        .select('phone_snapshot')
-        .eq('status', 'sent')
+        .select('phone_snapshot, status')
         .in('phone_snapshot', phones)
-      for (const r of prior || []) alreadySent.add(r.phone_snapshot)
+      for (const r of prior || []) {
+        attemptsByPhone.set(r.phone_snapshot, (attemptsByPhone.get(r.phone_snapshot) || 0) + 1)
+        if (r.status === 'sent' && !allow_resend) alreadySent.add(r.phone_snapshot)
+      }
     }
+    let stopReason = null
 
     const results = []
     const sentThisBatch = new Set()
@@ -88,13 +78,27 @@ export async function POST(request) {
     for (const id of prospect_ids) {
       const p = byId.get(id)
       if (!p) { results.push({ prospect_id: id, status: 'skipped', reason: 'Contact not found' }); continue }
+      if (stopReason) { results.push({ prospect_id: id, name: p.name, status: 'skipped', reason: stopReason }); continue }
 
       const to = formatPhoneForSms(p.phone)
       if (!to) { results.push({ prospect_id: id, name: p.name, status: 'skipped', reason: 'No valid phone number' }); continue }
       if (alreadySent.has(to) || sentThisBatch.has(to)) { results.push({ prospect_id: id, name: p.name, status: 'skipped', reason: 'Already sent a review text' }); continue }
 
       const body = personalizeMessage(template, { name: p.name, link })
-      const sms = await sendSms(to, body)
+      // Same key on a network retry (no double text); a new key for a real resend.
+      const idempotencyKey = `rsa-review-${phoneKey(to)}-${attemptsByPhone.get(to) || 0}`
+      const r = await sendFromReceptionist({ to, body, label: 'Reviews', idempotencyKey })
+
+      // Problems that hit everyone the same way stop the batch. Nothing was
+      // sent to this contact, so nothing is recorded for them.
+      if (!r.ok && STOP_BATCH_TYPES.has(r.type)) {
+        stopReason = r.type === 'outside_sending_hours'
+          ? `Texts only go out 8am to 9pm${r.nextAllowedAt ? `, next ${new Date(r.nextAllowedAt).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}`
+          : r.error
+        results.push({ prospect_id: id, name: p.name, status: 'skipped', reason: stopReason })
+        continue
+      }
+      const sms = r.ok ? { success: true, message_id: r.id } : { success: false, error: r.error }
       const now = new Date().toISOString()
 
       await supabase.from('rsa_review_requests').insert([{
@@ -125,7 +129,7 @@ export async function POST(request) {
       failed: results.filter(r => r.status === 'failed').length,
       skipped: results.filter(r => r.status === 'skipped').length,
     }
-    return NextResponse.json({ success: true, summary, results })
+    return NextResponse.json({ success: true, summary, results, stopped: stopReason })
   } catch (e) {
     console.error('Review send error:', e)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
