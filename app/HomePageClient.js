@@ -68,11 +68,11 @@ export default function HomePageClient() {
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4 md:mb-6 leading-tight font-display [text-wrap:balance]">Atlanta&apos;s Trusted Waterproofing &amp; Foundation Experts</h1>
             <p className="text-base sm:text-lg md:text-xl text-white/90 mb-6 md:mb-8 leading-relaxed [text-wrap:pretty]">Family owned with over 20 years of experience. We protect your home from water damage with permanent solutions, free same-week inspections, and financing.</p>
             <div className="grid grid-cols-1 sm:flex sm:flex-row gap-3 sm:gap-4">
-              <button onClick={() => openEstimate()} className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-4 text-base sm:text-lg font-bold rounded-lg bg-[#2692cc] text-white hover:bg-[#84d2f2] hover:text-[#273373] shadow-lg shadow-black/20 transition-all duration-200 w-full sm:w-auto">
+              <button data-track="Home Hero - Free Estimate" onClick={() => openEstimate()} className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-4 text-base sm:text-lg font-bold rounded-lg bg-[#2692cc] text-white hover:bg-[#84d2f2] hover:text-[#273373] shadow-lg shadow-black/20 transition-all duration-200 w-full sm:w-auto">
                 Get My Free Estimate
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
               </button>
-              <a href="tel:770-895-2039" className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-4 text-base sm:text-lg font-bold rounded-lg bg-white/10 text-white border-2 border-white/40 hover:bg-white hover:text-[#273373] transition-all duration-200 w-full sm:w-auto">
+              <a href="tel:770-895-2039" data-track="Home Hero - Call" className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-4 text-base sm:text-lg font-bold rounded-lg bg-white/10 text-white border-2 border-white/40 hover:bg-white hover:text-[#273373] transition-all duration-200 w-full sm:w-auto">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
                 Call 770-895-2039
               </a>
@@ -168,8 +168,8 @@ export default function HomePageClient() {
               <p className="text-white/70 text-sm mt-1">Free inspection, written estimate, no pressure.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full md:w-auto flex-shrink-0">
-              <button onClick={() => openEstimate()} className="px-6 py-3.5 rounded-lg font-bold text-white bg-[#2692cc] hover:bg-[#84d2f2] hover:text-[#273373] transition-colors whitespace-nowrap">Get My Free Estimate</button>
-              <a href="tel:770-895-2039" className="px-6 py-3.5 rounded-lg font-bold text-white border-2 border-white/30 hover:bg-white hover:text-[#273373] transition-colors whitespace-nowrap">Call 770-895-2039</a>
+              <button data-track="Home Reviews - Free Estimate" onClick={() => openEstimate()} className="px-6 py-3.5 rounded-lg font-bold text-white bg-[#2692cc] hover:bg-[#84d2f2] hover:text-[#273373] transition-colors whitespace-nowrap">Get My Free Estimate</button>
+              <a href="tel:770-895-2039" data-track="Home Reviews - Call" className="px-6 py-3.5 rounded-lg font-bold text-white border-2 border-white/30 hover:bg-white hover:text-[#273373] transition-colors whitespace-nowrap">Call 770-895-2039</a>
             </div>
           </div>
           <div className="text-center mt-6">
@@ -223,8 +223,8 @@ export default function HomePageClient() {
             ))}
           </div>
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto">
-            <button onClick={() => openEstimate({ financing: true })} className="px-6 py-4 rounded-lg font-bold text-[#115997] bg-white hover:bg-[#84d2f2] shadow-lg shadow-black/20 transition-colors">Get Estimate + Financing</button>
-            <a href="tel:770-895-2039" className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-lg font-bold text-white border-2 border-white/40 hover:bg-white hover:text-[#115997] transition-colors">
+            <button data-track="Home Financing - Estimate + Financing" onClick={() => openEstimate({ financing: true })} className="px-6 py-4 rounded-lg font-bold text-[#115997] bg-white hover:bg-[#84d2f2] shadow-lg shadow-black/20 transition-colors">Get Estimate + Financing</button>
+            <a href="tel:770-895-2039" data-track="Home Financing - Call" className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-lg font-bold text-white border-2 border-white/40 hover:bg-white hover:text-[#115997] transition-colors">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
               Ask About Financing
             </a>
@@ -241,11 +241,11 @@ export default function HomePageClient() {
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-4 font-display">Ready to Protect Your Home?</h2>
               <p className="text-white/80 mb-6 leading-relaxed">Whether it&apos;s a wet basement, a crumbling foundation, or a crawl space that needs attention, we&apos;ve seen it all. Tell us what&apos;s going on and we&apos;ll schedule a free inspection at your property. No pressure, no obligation.</p>
               <div className="flex flex-col sm:flex-row gap-3">
-                <Link href="/contact" className="inline-flex items-center justify-center gap-2 px-6 py-4 text-lg font-bold rounded-lg bg-[#2692cc] text-white hover:bg-[#84d2f2] hover:text-[#273373] transition-all duration-200 w-full sm:w-auto">
+                <Link href="/contact" data-track="Home Bottom - Free Estimate" className="inline-flex items-center justify-center gap-2 px-6 py-4 text-lg font-bold rounded-lg bg-[#2692cc] text-white hover:bg-[#84d2f2] hover:text-[#273373] transition-all duration-200 w-full sm:w-auto">
                   Request Free Estimate
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
                 </Link>
-                <a href="tel:770-895-2039" className="inline-flex items-center justify-center gap-2 px-6 py-4 text-lg font-semibold rounded-lg bg-white/10 text-white border-2 border-white/30 hover:bg-white hover:text-[#273373] transition-all duration-200 w-full sm:w-auto">
+                <a href="tel:770-895-2039" data-track="Home Bottom - Call" className="inline-flex items-center justify-center gap-2 px-6 py-4 text-lg font-semibold rounded-lg bg-white/10 text-white border-2 border-white/30 hover:bg-white hover:text-[#273373] transition-all duration-200 w-full sm:w-auto">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
                   770-895-2039
                 </a>

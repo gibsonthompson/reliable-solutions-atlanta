@@ -110,6 +110,7 @@ export default function Header({ activePage }) {
             {/* Phone: one-tap call right in the header */}
             <a
               href="tel:770-895-2039"
+              data-track="Header - Call Now (Phone)"
               className="md:hidden flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#115997] text-white font-bold text-sm active:scale-[0.97] transition-transform"
               aria-label="Call 770-895-2039"
             >
@@ -118,6 +119,7 @@ export default function Header({ activePage }) {
             </a>
             <a
               href="tel:770-895-2039"
+              data-track="Header - Phone Number (Desktop)"
               className="hidden md:flex items-center gap-2 px-4 py-2.5 border-2 border-[#115997] text-[#115997] rounded-lg font-semibold transition-all duration-200 hover:bg-[#115997] hover:text-white"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -128,7 +130,7 @@ export default function Header({ activePage }) {
             {activePage === 'contact' ? (
               <a href="#contact-form" className="hidden md:flex items-center px-4 py-2.5 rounded-lg font-bold text-white bg-[#115997] border-2 border-[#115997] hover:bg-[#273373] hover:border-[#273373] transition-colors">Free Estimate</a>
             ) : (
-              <button onClick={() => openEstimate()} className="hidden md:flex items-center px-4 py-2.5 rounded-lg font-bold text-white bg-[#115997] border-2 border-[#115997] hover:bg-[#273373] hover:border-[#273373] transition-colors">Free Estimate</button>
+              <button data-track="Header - Free Estimate (Desktop)" onClick={() => openEstimate()} className="hidden md:flex items-center px-4 py-2.5 rounded-lg font-bold text-white bg-[#115997] border-2 border-[#115997] hover:bg-[#273373] hover:border-[#273373] transition-colors">Free Estimate</button>
             )}
 
           <button 
@@ -160,10 +162,10 @@ export default function Header({ activePage }) {
             <Link href="/service-area" className={mobileLinkClass('service-area')}>Service Area</Link>
             <Link href="/contact" className={mobileLinkClass('contact')}>Contact</Link>
             <div className="grid grid-cols-2 gap-2.5 mt-4">
-              <a href="tel:770-895-2039" className="text-center py-3 bg-[#84d2f2]/30 border border-[#84d2f2] text-[#115997] rounded-lg font-bold">
+              <a href="tel:770-895-2039" data-track="Phone Menu - Call Now" className="text-center py-3 bg-[#84d2f2]/30 border border-[#84d2f2] text-[#115997] rounded-lg font-bold">
                 Call Now
               </a>
-              <button onClick={() => { setMobileMenuOpen(false); if (activePage === 'contact') { document.getElementById('contact-form')?.scrollIntoView({ behavior: 'smooth' }) } else { openEstimate() } }} className="py-3 bg-[#115997] text-white rounded-lg font-bold">
+              <button onClick={() => { setMobileMenuOpen(false); if (activePage === 'contact') { document.getElementById('contact-form')?.scrollIntoView({ behavior: 'smooth' }) } else { openEstimate() } }} data-track="Phone Menu - Free Estimate" className="py-3 bg-[#115997] text-white rounded-lg font-bold">
                 Free Estimate
               </button>
             </div>

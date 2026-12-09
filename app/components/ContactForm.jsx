@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
+import { track, getAttribution } from '../../lib/track'
 import { notify } from './notify'
 import ThemedSelect from '../admin/components/ThemedSelect'
 
@@ -47,18 +48,25 @@ export default function ContactForm() {
     setFormData(prev => ({ ...prev, [name]: value }))
   }
 
+  const started = useRef(false)
+  const onFormFocus = () => {
+    if (started.current) return
+    started.current = true
+    track('form_start', { label: 'Contact Page Form' })
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     // Honeypot check: bots fill this hidden field, humans never see it
     if (honeypot) return
-    if (!formData.service_type) { setServiceError('Please pick a service.'); return }
+    if (!formData.service_type) { setServiceError('Please pick a service.'); track('form_error', { label: 'Contact Page Form', props: { field: 'service' } }); return }
     setStatus('submitting')
 
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, company: honeypot }),
+        body: JSON.stringify({ ...formData, company: honeypot, attribution: { ...getAttribution(), form: 'Contact Page Form' } }),
       })
 
       if (!response.ok) throw new Error('Failed to submit')
@@ -72,6 +80,7 @@ export default function ContactForm() {
       }
 
       notify(id, 'new_lead')
+      track('lead', { label: 'Contact Page Form', target: formData.service_type, props: { mode: 'contact', service: formData.service_type || '' } })
 
       // Lets the site stop showing estimate prompts to someone who already asked.
       try { localStorage.setItem('rsa_lead_submitted', String(Date.now())) } catch {}
@@ -81,6 +90,7 @@ export default function ContactForm() {
       setStatus('complete')
       setFormData({ name: '', email: '', phone: '', address: '', service_type: '', referral_source: '', message: '' })
     } catch (error) {
+      track('form_error', { label: 'Contact Page Form', props: { field: 'server' } })
       setStatus('error')
     }
   }
@@ -104,7 +114,7 @@ export default function ContactForm() {
   }
 
   return (
-    <form id="contact-form" onSubmit={handleSubmit} className="space-y-4 scroll-mt-28">
+    <form id="contact-form" onSubmit={handleSubmit} onFocus={onFormFocus} className="space-y-4 scroll-mt-28">
       {status === 'error' && (
         <div className="bg-red-500/20 backdrop-blur-sm rounded-lg p-4 text-white">
           <p>Something went wrong. Please try again.</p>

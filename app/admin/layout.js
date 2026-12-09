@@ -17,6 +17,7 @@ const ADMIN_TITLES = [
   ['/admin/contacts', 'Requests'],
   ['/admin/prospects/', 'Contact'],
   ['/admin/prospects', 'Contacts'],
+  ['/admin/analytics', 'Site Analytics'],
   ['/admin/pipeline', 'Pipeline'],
   ['/admin/calendar', 'Calendar'],
   ['/admin/messaging', 'Messaging'],
@@ -143,6 +144,7 @@ export default function AdminLayout({ children }) {
   const navGroups = [
     { label: null, items: [
       { href: '/admin', label: 'Dashboard', perm: 'dashboard', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg> },
+      { href: '/admin/analytics', label: 'Site Analytics', perm: 'dashboard', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 3v18h18M7 15l4-4 3 3 5-6" /></svg> },
     ]},
     { label: 'CRM', items: [
       { href: '/admin/contacts', label: 'Requests', perm: 'contacts', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg> },

@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
+import { track, getAttribution } from '../../lib/track'
 import { notify } from './notify'
 import ThemedSelect from '../admin/components/ThemedSelect'
 
@@ -31,7 +32,15 @@ const selectBtnCls = 'px-4 py-3 border border-gray-200 rounded-lg bg-white text-
 // compact: the short version used in the pop-up (no address or referral question).
 // defaultService: preselects the service (e.g. the service page the visitor is on).
 // note: extra context saved with the lead (e.g. "Asked about GreenSky financing").
-export default function HomeQuoteForm({ services, compact = false, defaultService = '', note = '', submitLabel, onSubmitted }) {
+// trackLabel / trackMode: how this form shows up in Site Analytics.
+export default function HomeQuoteForm({ services, compact = false, defaultService = '', note = '', submitLabel, onSubmitted, trackLabel, trackMode, trackSource }) {
+  const formLabel = trackLabel || (compact ? 'Pop-up Form' : 'Home Page Form')
+  const started = useRef(false)
+  const onFormFocus = () => {
+    if (started.current) return
+    started.current = true
+    track('form_start', { label: formLabel, props: trackMode ? { mode: trackMode } : undefined })
+  }
   const serviceNames = (services && services.length ? services.map(s => s.name || s) : DEFAULT_SERVICES)
   const [formData, setFormData] = useState({
     name: '',
@@ -69,10 +78,12 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
 
     if (!validatePhone(formData.phone)) {
       setPhoneError('Please enter a valid 10-digit phone number.')
+      track('form_error', { label: formLabel, props: { field: 'phone' } })
       return
     }
     if (!formData.service_type) {
       setServiceError('Please pick what you need help with.')
+      track('form_error', { label: formLabel, props: { field: 'service' } })
       return
     }
 
@@ -82,7 +93,7 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, message: note || undefined, company: honeypot }),
+        body: JSON.stringify({ ...formData, message: note || undefined, company: honeypot, attribution: { ...getAttribution(), form: formLabel, ...(trackSource ? { opened_by: trackSource } : {}) } }),
       })
 
       if (!response.ok) throw new Error('Failed to submit')
@@ -99,6 +110,7 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
       }
 
       notify(id, 'new_lead')
+      track('lead', { label: formLabel, target: formData.service_type, props: { mode: trackMode || 'form', service: formData.service_type || '' } })
 
       // Lets the site stop showing estimate prompts to someone who already asked.
       try { localStorage.setItem('rsa_lead_submitted', String(Date.now())) } catch {}
@@ -108,6 +120,7 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
       setFormData({ name: '', email: '', phone: '', address: '', service_type: '', referral_source: '' })
       onSubmitted?.()
     } catch (error) {
+      track('form_error', { label: formLabel, props: { field: 'server' } })
       setStatus('error')
     }
   }
@@ -136,7 +149,7 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
   }
 
   return (
-    <form onSubmit={handleSubmit} className={compact ? 'space-y-3.5' : 'space-y-5'}>
+    <form onSubmit={handleSubmit} onFocus={onFormFocus} className={compact ? 'space-y-3.5' : 'space-y-5'}>
       {status === 'error' && (
         <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
           Something went wrong. Please try again or call 770-895-2039.

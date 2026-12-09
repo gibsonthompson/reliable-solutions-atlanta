@@ -62,7 +62,7 @@ async function createAutoJob(contactRow) {
 export async function POST(request) {
   try {
     const body = await request.json()
-    const { name, email, phone, service_type, message, source, address, referral_source, initial_status, company } = body
+    const { name, email, phone, service_type, message, source, address, referral_source, initial_status, company, attribution } = body
     if (!name || !phone || !service_type) return NextResponse.json({ error: 'Missing required fields (name, phone, service type)' }, { status: 400 })
 
     const isManualEntry = source === 'calendar' || source === 'manual' || source === 'admin'
@@ -101,6 +101,14 @@ export async function POST(request) {
     const insertData = { name, email: email || null, phone, service_type, message: message || null, source: source || 'website', status }
     if (address) insertData.address = address
     if (referral_source) insertData.referral_source = referral_source
+    // Where the website lead came from (traffic source, landing page, device, which form)
+    if (attribution && typeof attribution === 'object' && !Array.isArray(attribution)) {
+      const a = {}
+      for (const [k, v] of Object.entries(attribution).slice(0, 15)) {
+        if (typeof v === 'string') a[k.slice(0, 30)] = v.slice(0, 300)
+      }
+      if (Object.keys(a).length) insertData.attribution = a
+    }
 
     const { data, error } = await supabase.from('contact_submissions').insert([insertData]).select().single()
     if (error) { console.error('Supabase error:', error); return NextResponse.json({ error: 'Failed to submit form' }, { status: 500 }) }

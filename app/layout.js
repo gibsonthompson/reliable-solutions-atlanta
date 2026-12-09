@@ -1,5 +1,6 @@
 import './globals.css'
 import SiteConversion from './components/SiteConversion'
+import SiteTracker from './components/SiteTracker'
 
 export const metadata = {
   metadataBase: new URL('https://www.waterhelpme.com'),
@@ -171,6 +172,7 @@ export default function RootLayout({ children }) {
       <body>
         {children}
         <SiteConversion />
+        <SiteTracker />
       </body>
     </html>
   )

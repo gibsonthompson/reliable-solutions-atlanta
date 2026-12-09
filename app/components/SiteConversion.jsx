@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import HomeQuoteForm from './HomeQuoteForm'
+import { track, recentClickLabel } from '../../lib/track'
 
 const PHONE = '770-895-2039'
 
@@ -65,8 +66,26 @@ export default function SiteConversion() {
 
   const pageService = (SERVICE_BY_PATH.find(([p]) => pathname.startsWith(p)) || [])[1] || ''
 
-  const open = useCallback((detail = {}) => setModal({ mode: detail.mode || 'estimate', financing: !!detail.financing }), [])
+  const open = useCallback((detail = {}) => setModal({ mode: detail.mode || 'estimate', financing: !!detail.financing, source: detail.source }), [])
   const openPromo = useCallback(() => setModal({ mode: PROMO.enabled ? 'promo' : 'estimate', financing: false }), [])
+
+  // Analytics: what opened the estimate window, and whether it was closed without a request.
+  const modalOpenRef = useRef(null)
+  const [openedBy, setOpenedBy] = useState(null)
+  useEffect(() => {
+    if (modal && !modalOpenRef.current) {
+      const label = modal.source || recentClickLabel() || 'Other'
+      modalOpenRef.current = { label, mode: modal.mode }
+      setOpenedBy(label)
+      track('estimate_open', { label, props: { mode: modal.mode, financing: !!modal.financing } })
+      if (modal.source === 'Exit Intent') track('popup_shown', { label: 'Exit Intent', props: { mode: modal.mode } })
+    } else if (!modal && modalOpenRef.current) {
+      const info = modalOpenRef.current
+      modalOpenRef.current = null
+      const sent = Date.now() - readStore(LEAD_KEY) < 10 * 60 * 1000
+      if (!sent) track('estimate_close', { label: info.label, props: { mode: info.mode } })
+    }
+  }, [modal])
 
   useEffect(() => {
     if (hidden) return
@@ -131,7 +150,7 @@ export default function SiteConversion() {
       if (Date.now() - readStore(EXIT_KEY) < EXIT_COOLDOWN) return
       if (Date.now() - readStore(LEAD_KEY) < LEAD_QUIET) return
       writeStore(EXIT_KEY)
-      setModal(m => m || { mode: PROMO.enabled ? 'promo' : 'exit', financing: false })
+      setModal(m => m || { mode: PROMO.enabled ? 'promo' : 'exit', financing: false, source: 'Exit Intent' })
     }
     document.addEventListener('mouseout', onLeave)
     return () => document.removeEventListener('mouseout', onLeave)
@@ -146,7 +165,7 @@ export default function SiteConversion() {
     if (Date.now() - readStore(PROMO_BAR_KEY) < EXIT_COOLDOWN) return
     if (Date.now() - readStore(LEAD_KEY) < LEAD_QUIET) return
     let shown = false
-    const show = () => { if (!shown) { shown = true; setPromoBar(true) } }
+    const show = () => { if (!shown) { shown = true; setPromoBar(true); track('promo_bar_shown', { label: 'Phone Offer Banner' }) } }
     const timer = setTimeout(show, 25000)
     const onScroll = () => {
       const depth = (window.scrollY + window.innerHeight) / document.documentElement.scrollHeight
@@ -156,7 +175,7 @@ export default function SiteConversion() {
     return () => { clearTimeout(timer); window.removeEventListener('scroll', onScroll) }
   }, [hidden, onContactPage, pathname])
 
-  const closePromoBar = () => { writeStore(PROMO_BAR_KEY); setPromoBar(false) }
+  const closePromoBar = () => { writeStore(PROMO_BAR_KEY); setPromoBar(false); track('promo_bar_closed', { label: 'Phone Offer Banner' }) }
 
   // Lock page scroll behind the window, close on Escape.
   useEffect(() => {
@@ -187,26 +206,26 @@ export default function SiteConversion() {
       >
         {promoBar && !leadSent && (
           <div className="mb-2.5 flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 pl-3 pr-1.5 py-1.5 shadow-sm">
-            <button onClick={() => { setPromoBar(false); writeStore(PROMO_BAR_KEY); openPromo() }} className="flex-1 min-w-0 text-left">
+            <button data-track="Offer Banner - Tap" onClick={() => { setPromoBar(false); writeStore(PROMO_BAR_KEY); openPromo() }} className="flex-1 min-w-0 text-left">
               <p className="text-[13px] font-extrabold text-[#273373] leading-tight">{PROMO.amount} Waterproofing</p>
               <p className="text-[11px] font-semibold text-[#273373]/80 leading-tight">Tap to claim with a free estimate</p>
             </button>
-            <button onClick={() => { setPromoBar(false); writeStore(PROMO_BAR_KEY); openPromo() }} className="px-3 py-2 rounded-lg bg-[#273373] text-white text-xs font-bold flex-shrink-0">Claim</button>
+            <button data-track="Offer Banner - Claim" onClick={() => { setPromoBar(false); writeStore(PROMO_BAR_KEY); openPromo() }} className="px-3 py-2 rounded-lg bg-[#273373] text-white text-xs font-bold flex-shrink-0">Claim</button>
             <button onClick={closePromoBar} className="w-8 h-8 flex items-center justify-center text-[#273373]/60 flex-shrink-0" aria-label="Close offer">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           </div>
         )}
         <div className="grid grid-cols-2 gap-2.5">
-          <a href={'tel:' + PHONE} className="flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-[#115997] bg-[#84d2f2]/30 border border-[#84d2f2] active:scale-[0.98] transition-transform">
+          <a href={'tel:' + PHONE} data-track="Sticky Bar - Call Now" className="flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-[#115997] bg-[#84d2f2]/30 border border-[#84d2f2] active:scale-[0.98] transition-transform">
             <PhoneIcon /> Call Now
           </a>
           {onContactPage ? (
-            <a href="#contact-form" className="flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-white bg-[#115997] active:scale-[0.98] transition-transform">
+            <a href="#contact-form" data-track="Sticky Bar - Free Estimate" className="flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-white bg-[#115997] active:scale-[0.98] transition-transform">
               <ClipboardIcon /> Free Estimate
             </a>
           ) : (
-            <button onClick={() => open()} className="flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-white bg-[#115997] active:scale-[0.98] transition-transform">
+            <button data-track="Sticky Bar - Free Estimate" onClick={() => open()} className="flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-white bg-[#115997] active:scale-[0.98] transition-transform">
               <ClipboardIcon /> Free Estimate
             </button>
           )}
@@ -223,8 +242,8 @@ export default function SiteConversion() {
                 : <p className="text-sm font-bold text-[#273373] leading-tight">Free Estimate</p>}
               <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5"><Stars /> 5.0 on Google</p>
             </div>
-            <a href={'tel:' + PHONE} className="w-11 h-11 rounded-xl flex items-center justify-center text-[#115997] bg-[#84d2f2]/30 hover:bg-[#84d2f2]/50 transition-colors" aria-label={'Call ' + PHONE}><PhoneIcon /></a>
-            <button onClick={() => (PROMO.enabled ? openPromo() : open())} className="px-4 h-11 rounded-xl font-bold text-white bg-[#115997] hover:bg-[#273373] transition-colors">{PROMO.enabled ? 'Claim Offer' : 'Get Started'}</button>
+            <a href={'tel:' + PHONE} data-track="Floating Card - Call" className="w-11 h-11 rounded-xl flex items-center justify-center text-[#115997] bg-[#84d2f2]/30 hover:bg-[#84d2f2]/50 transition-colors" aria-label={'Call ' + PHONE}><PhoneIcon /></a>
+            <button data-track={PROMO.enabled ? 'Floating Card - Claim Offer' : 'Floating Card - Get Started'} onClick={() => (PROMO.enabled ? openPromo() : open())} className="px-4 h-11 rounded-xl font-bold text-white bg-[#115997] hover:bg-[#273373] transition-colors">{PROMO.enabled ? 'Claim Offer' : 'Get Started'}</button>
           </div>
         </div>
       )}
@@ -235,6 +254,7 @@ export default function SiteConversion() {
           <div
             className="relative bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[92vh] overflow-y-auto shadow-2xl animate-[estimateUp_0.25s_ease-out]"
             onClick={(e) => e.stopPropagation()}
+            data-track-zone="Pop-up"
             role="dialog"
             aria-modal="true"
           >
@@ -283,16 +303,19 @@ export default function SiteConversion() {
                 defaultService={isPromo ? promoService : pageService}
                 note={isPromo ? PROMO.leadNote : modal.financing ? 'Asked about GreenSky financing' : isExit ? 'From the exit pop-up' : ''}
                 submitLabel={isPromo ? 'Claim My $500 Off' : undefined}
+                trackLabel={isPromo ? 'Pop-up Form - $500 Off' : isExit ? 'Pop-up Form - Exit' : modal.financing ? 'Pop-up Form - Financing' : 'Pop-up Form - Estimate'}
+                trackMode={modal.mode}
+                trackSource={openedBy}
               />
               {isPromo ? (
                 <>
-                  <a href={'tel:' + PHONE} className="mt-3 flex items-center justify-center gap-2 w-full py-3.5 rounded-lg font-bold text-[#115997] bg-[#84d2f2]/30 border border-[#84d2f2] hover:bg-[#84d2f2]/50 transition-colors">
+                  <a href={'tel:' + PHONE} data-track="Pop-up - Call To Claim Offer" className="mt-3 flex items-center justify-center gap-2 w-full py-3.5 rounded-lg font-bold text-[#115997] bg-[#84d2f2]/30 border border-[#84d2f2] hover:bg-[#84d2f2]/50 transition-colors">
                     <PhoneIcon /> Or Call {PHONE} To Claim
                   </a>
                   <p className="text-[11px] text-gray-400 text-center mt-3 [text-wrap:pretty]">{PROMO.fine}</p>
                 </>
               ) : (
-                <a href={'tel:' + PHONE} className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-[#115997] hover:underline">
+                <a href={'tel:' + PHONE} data-track="Pop-up - Rather Talk Call" className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-[#115997] hover:underline">
                   <PhoneIcon className="w-4 h-4" /> Rather talk? Call {PHONE}, open 24/7
                 </a>
               )}
