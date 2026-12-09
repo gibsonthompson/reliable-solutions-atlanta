@@ -3,11 +3,56 @@
 import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { useAdminAuth } from '../layout'
+import Inbox from './Inbox'
 
 const CATEGORY_LABELS = { crew: 'Crew', customer: 'Customer', general: 'General' }
 const CATEGORY_BADGE = { crew: 'bg-blue-100 text-blue-700', customer: 'bg-purple-100 text-purple-700', general: 'bg-gray-100 text-gray-600' }
 
+// Messaging has two jobs: customer texts on the AI receptionist number (an
+// inbox, the default) and broadcasts to the crew or a contact list.
 export default function MessagingPage() {
+  const { user, hasPermission } = useAdminAuth()
+  const [tab, setTab] = useState('inbox')
+
+  useEffect(() => {
+    try {
+      const t = new URLSearchParams(window.location.search).get('tab')
+      if (t === 'broadcast') setTab('broadcast')
+    } catch {}
+  }, [])
+
+  const pick = (t) => {
+    setTab(t)
+    try {
+      const url = new URL(window.location.href)
+      if (t === 'broadcast') url.searchParams.set('tab', 'broadcast'); else url.searchParams.delete('tab')
+      window.history.replaceState(null, '', url.toString())
+    } catch {}
+  }
+
+  if (!hasPermission('messaging')) return <div className="px-4 py-16 text-center"><p className="text-gray-400 font-medium">You don{"'"}t have permission to send messages</p></div>
+
+  return (
+    <div>
+      <div className="px-4 pt-5 sm:pt-8">
+        <div className="grid grid-cols-2 gap-1.5 p-1 bg-white border border-gray-100 rounded-xl shadow-sm max-w-md">
+          {[['inbox', 'Customer Texts'], ['broadcast', 'Team Broadcast']].map(([k, label]) => (
+            <button key={k} onClick={() => pick(k)} className={'py-2 rounded-lg text-sm font-semibold transition-all ' + (tab === k ? 'bg-[#115997] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50')}>{label}</button>
+          ))}
+        </div>
+      </div>
+      {tab === 'inbox' ? (
+        <div className="px-4 py-4">
+          <Inbox user={user} />
+        </div>
+      ) : (
+        <TeamBroadcast />
+      )}
+    </div>
+  )
+}
+
+function TeamBroadcast() {
   const { user, hasPermission } = useAdminAuth()
 
   const [mode, setMode] = useState('users') // 'users' or 'contacts'
@@ -162,11 +207,11 @@ export default function MessagingPage() {
   if (loading) return <div className="flex items-center justify-center min-h-[50vh]"><div className="flex flex-col items-center gap-3"><div className="w-10 h-10 border-4 border-[#115997] border-t-transparent rounded-full animate-spin" /><p className="text-sm text-gray-400 animate-pulse">Loading...</p></div></div>
 
   return (
-    <div className="px-4 py-5 sm:py-8">
+    <div className="px-4 py-4 sm:py-5">
       {/* Header */}
       <div className="flex items-center justify-between mb-5 animate-[fadeUp_0.3s_ease-out]">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">Messaging</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">Team Broadcast</h2>
           <p className="text-gray-400 text-sm mt-0.5">{broadcasts.length} broadcast{broadcasts.length === 1 ? '' : 's'} sent</p>
         </div>
         <div className="flex items-center gap-2">

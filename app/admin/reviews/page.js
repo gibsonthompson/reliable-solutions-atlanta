@@ -390,6 +390,9 @@ export default function ReviewsPage() {
                       <p className="text-xs text-gray-400 mt-0.5">{r.key ? formatPhoneDisplay(r.phone) : (r.phone || 'No phone number')}{r.email ? ' · ' + r.email : ''}</p>
                       {r.reviewStatus === 'failed' && r.lastRequest?.error_message && <p className="text-[11px] text-red-600 mt-1">{r.lastRequest.error_message}</p>}
                     </div>
+                    {r.key && r.reviewStatus !== 'not_asked' && (
+                      <Link href={`/admin/messaging?to=%2B1${r.key}&name=${encodeURIComponent(r.name || '')}`} className="px-3 py-1.5 text-xs font-semibold rounded-lg flex-shrink-0 bg-gray-50 text-gray-600 hover:bg-gray-100">Texts</Link>
+                    )}
                     {r.key && (
                       <button onClick={() => sendOne(r)} disabled={rowSending === r.id || !!progress || !templateValid} className={'px-3 py-1.5 text-xs font-semibold rounded-lg flex-shrink-0 transition-all disabled:opacity-40 ' + (confirming ? 'bg-green-600 text-white' : 'bg-[#115997]/[0.06] text-[#115997] hover:bg-[#115997]/[0.12]')}>
                         {rowSending === r.id ? 'Sending...' : confirming ? 'Tap To Confirm' : r.reviewStatus === 'sent' ? 'Resend' : r.reviewStatus === 'failed' ? 'Retry' : 'Send'}
