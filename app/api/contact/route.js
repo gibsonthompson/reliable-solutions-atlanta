@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
-import { STAGE_KEYS } from '../../../lib/pipeline'
+import { STAGE_KEYS, normalizeStage, todayET } from '../../../lib/pipeline'
 import { analyzeSubmission, aiSolicitationCheck } from '../../../lib/spamFilter'
 
 const supabase = createClient(
@@ -8,9 +8,10 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 )
 
-// Triggers auto-job creation only on in_progress (per Gibson's preference).
-// Idempotent via existingJob duplicate check on address+client.
-const AUTO_JOB_STATUSES = ['in_progress']
+// Jobs are now created by "Convert To Job" (/api/admin/estimates), which links the
+// job to the record. This older automatic path is kept for reference but switched off
+// so a job is never created twice.
+const AUTO_JOB_STATUSES = []
 
 async function createAutoJob(contactRow) {
   try {
@@ -112,9 +113,11 @@ export async function POST(request) {
     }
 
     // Validate initial_status against the pipeline single source of truth. Only admin/manual sources can set this.
-    const status = (isManualEntry && initial_status && STAGE_KEYS.includes(initial_status)) ? initial_status : 'new'
+    // Every website request starts as an Estimate with a follow-up due today.
+    const wanted = initial_status ? normalizeStage(initial_status) : 'estimate'
+    const status = (isManualEntry && STAGE_KEYS.includes(wanted)) ? wanted : 'estimate'
 
-    const insertData = { name, email: email || null, phone, service_type, message: message || null, source: source || 'website', status }
+    const insertData = { name, email: email || null, phone, service_type, message: message || null, source: source || 'website', status, next_follow_up: status === 'estimate' ? todayET() : null }
     if (address) insertData.address = address
     if (referral_source) insertData.referral_source = referral_source
     // Where the website lead came from (traffic source, landing page, device, which form)
@@ -190,7 +193,7 @@ export async function PATCH(request) {
     if (!id) return NextResponse.json({ error: 'Missing submission ID' }, { status: 400 })
 
     const updateData = {}
-    if (status) updateData.status = status
+    if (status) updateData.status = normalizeStage(status)
     if (notes !== undefined) updateData.notes = notes
     if (next_follow_up !== undefined) updateData.next_follow_up = next_follow_up
     if (scheduled_date !== undefined) updateData.scheduled_date = scheduled_date

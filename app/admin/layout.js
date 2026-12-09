@@ -13,8 +13,8 @@ export const useAdminAuth = () => useContext(AuthContext)
 // path. Most specific path first.
 const ADMIN_TITLES = [
   ['/admin/contacts/blocked', 'Blocked Requests'],
-  ['/admin/contacts/', 'Request'],
-  ['/admin/contacts', 'Requests'],
+  ['/admin/contacts/', 'Estimate'],
+  ['/admin/contacts', 'Estimates And Jobs'],
   ['/admin/prospects/', 'Contact'],
   ['/admin/prospects', 'Contacts'],
   ['/admin/analytics', 'Site Analytics'],
@@ -147,7 +147,7 @@ export default function AdminLayout({ children }) {
       { href: '/admin/analytics', label: 'Site Analytics', perm: 'dashboard', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 3v18h18M7 15l4-4 3 3 5-6" /></svg> },
     ]},
     { label: 'CRM', items: [
-      { href: '/admin/contacts', label: 'Requests', perm: 'contacts', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg> },
+      { href: '/admin/contacts', label: 'Estimates & Jobs', perm: 'contacts', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg> },
       { href: '/admin/prospects', label: 'Contacts', perm: 'prospects', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg> },
       { href: '/admin/calendar', label: 'Calendar', perm: 'calendar', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg> },
       { href: '/admin/messaging', label: 'Inbox', perm: 'messaging', icon: <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2h-5l-4 4v-4H5a2 2 0 01-2-2V5z" /></svg> },

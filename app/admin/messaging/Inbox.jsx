@@ -141,7 +141,8 @@ export default function Inbox({ user }) {
   }, [active, fetchList, fetchThread])
 
   const openConversation = async (conv) => {
-    setActive(conv); setMessages([]); setSendError(''); setThreadLoading(true)
+    followUpFor.current = null // switching threads drops a pending estimate follow-up
+    setActive(conv); setMessages([]); setSendError(''); setLoggedNote(''); setThreadLoading(true)
     stickRef.current = true
     await fetchThread(conv, (conv.unread_count || 0) > 0)
     setThreadLoading(false)
@@ -150,6 +151,8 @@ export default function Inbox({ user }) {
 
   // Deep link: /admin/messaging?to=+17705551234&name=Sarah opens (or starts) that thread.
   const deepLinked = useRef(false)
+  const followUpFor = useRef(null)
+  const [loggedNote, setLoggedNote] = useState('')
   useEffect(() => {
     if (deepLinked.current || listLoading) return
     const p = new URLSearchParams(window.location.search)
@@ -157,6 +160,11 @@ export default function Inbox({ user }) {
     if (!to) return
     deepLinked.current = true
     startThread(to, p.get('name') || '')
+    // From an estimate's Text button: the follow-up message is written and waiting,
+    // and sending it logs the follow-up on that estimate.
+    if (p.get('text')) setDraft(p.get('text'))
+    if (p.get('estimate')) followUpFor.current = p.get('estimate')
+    try { window.history.replaceState(null, '', window.location.pathname) } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listLoading])
 
@@ -194,6 +202,14 @@ export default function Inbox({ user }) {
         setDraft(text)
       } else {
         setMessages(prev => prev.map(m => m.id === optimistic.id ? { ...m, id: d.id || m.id, status: 'sent' } : m))
+        if (followUpFor.current) {
+          const estimateId = followUpFor.current
+          followUpFor.current = null
+          fetch('/api/admin/estimates', { method: 'POST', headers, body: JSON.stringify({ action: 'follow_up', id: estimateId, method: 'text', note: text }) })
+            .then(r => r.json()).then(fu => {
+              if (fu?.next_follow_up) setLoggedNote(`Logged as a follow-up. Next one ${new Date(fu.next_follow_up + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}.`)
+            }).catch(() => {})
+        }
         // Refresh the list (a brand new thread gets its conversation id from it)
         // and the thread (delivery status).
         await fetchList()
@@ -374,6 +390,8 @@ export default function Inbox({ user }) {
 
             <div className="px-3 sm:px-4 py-3 border-t border-gray-100 bg-white">
               {sendError && <p className="text-xs text-red-600 mb-2">{sendError}</p>}
+              {followUpFor.current && !loggedNote && <p className="text-xs text-violet-700 bg-violet-50 rounded-lg px-2.5 py-1.5 mb-2">Estimate follow-up: sending this logs it and sets the next follow-up.</p>}
+              {loggedNote && <p className="text-xs text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5 mb-2">{loggedNote}</p>}
               <div className="flex items-end gap-2">
                 <textarea ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} placeholder="Type a text..." rows={1} style={{ fontSize: '16px' }} className="flex-1 px-4 py-2.5 rounded-2xl bg-[#F5F6F8] border border-gray-200 text-sm resize-none outline-none focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] max-h-32" />
                 <button onClick={send} disabled={!draft.trim() || sending} className="h-11 px-4 rounded-xl text-white font-semibold text-sm disabled:opacity-40 flex-shrink-0" style={{ backgroundColor: BRAND }}>

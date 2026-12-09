@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { useAdminAuth } from './layout'
-import { getStage } from '../../lib/pipeline'
+import { normalizeStage, estimateStep, followUpLabel, todayET, daysFromToday, TAGS } from '../../lib/pipeline'
+import EstimateFlow, { NewEstimateSheet } from './components/EstimateFlow'
 
 // Admin home: what needs doing right now, then today's crew and schedule,
 // then how the website is doing this week.
@@ -73,6 +74,8 @@ export default function DashboardPage() {
   const { user, hasPermission } = useAdminAuth()
   const [loading, setLoading] = useState(true)
   const [d, setD] = useState(null)
+  const [showNew, setShowNew] = useState(false)
+  const [toast, setToast] = useState('')
 
   const can = {
     requests: hasPermission('contacts'),
@@ -118,18 +121,26 @@ export default function DashboardPage() {
     // Upcoming estimates and jobs this week
     const weekEnd = new Date(); weekEnd.setDate(weekEnd.getDate() + 7)
     const weekEndStr = weekEnd.toLocaleDateString('en-CA')
-    const upcoming = contacts
-      .filter(c => c.scheduled_date && c.scheduled_date >= today && c.scheduled_date <= weekEndStr)
-      .sort((a, b) => (a.scheduled_date + (a.scheduled_time || '')).localeCompare(b.scheduled_date + (b.scheduled_time || '')))
-      .slice(0, 6)
+    const upcoming = []
+    for (const c of contacts) {
+      const st = normalizeStage(c.status)
+      if (st === 'estimate' && c.scheduled_date && c.scheduled_date >= today && c.scheduled_date <= weekEndStr) upcoming.push({ ...c, ev_kind: 'Inspection', ev_date: c.scheduled_date, ev_time: c.scheduled_time })
+      if (st === 'job' && c.job_date && c.job_date >= today && c.job_date <= weekEndStr) upcoming.push({ ...c, ev_kind: 'Job', ev_date: c.job_date, ev_time: c.job_time })
+    }
+    upcoming.sort((a, b) => (a.ev_date + (a.ev_time || '')).localeCompare(b.ev_date + (b.ev_time || '')))
+    upcoming.splice(6)
 
-    // Headline counts
-    const newReqs = contacts.filter(c => c.status === 'new')
-    const followUps = contacts.filter(c => c.next_follow_up && c.next_follow_up <= today && !['complete', 'lost'].includes(c.status))
+    // Headline counts (estimate follow-ups use Atlanta's date)
+    const etToday = todayET()
+    const estimates = contacts.filter(c => normalizeStage(c.status) === 'estimate')
+    const followUps = estimates
+      .filter(c => !c.next_follow_up || c.next_follow_up <= etToday)
+      .sort((a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0'))
+    const jobs = contacts.filter(c => normalizeStage(c.status) === 'job')
     const unread = (inbox?.conversations || []).filter(c => (c.unread_count || 0) > 0)
 
     setD({
-      contacts, newReqs, followUps, unread, activeCrew, todayJobs, upcoming,
+      contacts, estimates, followUps, jobs, unread, activeCrew, todayJobs, upcoming,
       crewTotal: activeUsers.filter(u => u.role === 'member').length,
       site: site && site.totals ? site : null,
     })
@@ -151,18 +162,32 @@ export default function DashboardPage() {
   const p = d.site?.previous || {}
   const callChange = changePct(t.call_clicks || 0, p.call_clicks || 0)
 
+  const overdue = d.followUps.filter(c => !c.next_follow_up || daysFromToday(c.next_follow_up) < 0).length
+  const quotedTotal = d.estimates.reduce((sum, c) => sum + (Number(c.quoted_amount) || 0), 0)
+  const jobsWeek = d.jobs.filter(c => { const x = daysFromToday(c.job_date); return x !== null && x >= 0 && x <= 7 }).length
+  const onChanged = (updated, msg) => {
+    if (msg) { setToast(msg); setTimeout(() => setToast(''), 3500) }
+    if (!updated) return
+    setD(prev => {
+      const contacts = prev.contacts.some(c => c.id === updated.id) ? prev.contacts.map(c => (c.id === updated.id ? { ...c, ...updated } : c)) : [updated, ...prev.contacts]
+      const etToday = todayET()
+      const estimates = contacts.filter(c => normalizeStage(c.status) === 'estimate')
+      return { ...prev, contacts, estimates, jobs: contacts.filter(c => normalizeStage(c.status) === 'job'), followUps: estimates.filter(c => !c.next_follow_up || c.next_follow_up <= etToday).sort((a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0')) }
+    })
+  }
+
   // Four headline tiles, each one opens the place you act on it.
   const tiles = [
-    { label: 'New Requests', value: d.newReqs.length, sub: d.newReqs.length ? 'Waiting to be called' : 'All caught up', subTone: 'text-gray-400', href: '/admin/contacts', icon: I.inbox, tint: 'from-blue-500 to-[#115997]' },
+    { label: 'Follow-Ups Due', value: d.followUps.length, sub: overdue ? `${overdue} overdue` : 'All on time', subTone: overdue ? 'text-red-600' : 'text-gray-400', href: '/admin/contacts?tab=due', icon: I.bell, tint: 'from-amber-400 to-amber-600' },
+    { label: 'Open Estimates', value: d.estimates.length, sub: quotedTotal ? `$${Math.round(quotedTotal).toLocaleString('en-US')} quoted` : 'Waiting on a price or a yes', subTone: 'text-gray-400', href: '/admin/contacts?tab=estimate', icon: I.doc, tint: 'from-blue-500 to-[#115997]' },
+    { label: 'Jobs Booked', value: d.jobs.length, sub: jobsWeek ? `${jobsWeek} this week` : 'None this week', subTone: 'text-gray-400', href: '/admin/contacts?tab=job', icon: I.schedule, tint: 'from-violet-500 to-violet-700' },
     can.messaging
-      ? { label: 'Unread Texts', value: d.unread.length, sub: d.unread.length ? 'Customers waiting on you' : 'Inbox is clear', subTone: d.unread.length ? 'text-violet-600' : 'text-gray-400', href: '/admin/messaging', icon: I.chat, tint: 'from-violet-500 to-violet-700' }
-      : { label: 'Follow-Ups Due', value: d.followUps.length, sub: 'Calls to make today', subTone: 'text-gray-400', href: '/admin/contacts', icon: I.followup, tint: 'from-violet-500 to-violet-700' },
-    { label: 'Call Clicks This Week', value: t.call_clicks || 0, sub: callChange == null ? 'From the website' : `${callChange > 0 ? '+' : ''}${callChange}% vs last week`, subTone: callChange == null ? 'text-gray-400' : callChange >= 0 ? 'text-green-700' : 'text-red-600', href: '/admin/analytics', icon: I.phone, tint: 'from-emerald-500 to-emerald-700' },
-    { label: 'Crew Clocked In', value: d.activeCrew.length, sub: `of ${d.crewTotal} crew`, subTone: 'text-gray-400', href: '/admin/timesheets', icon: I.clock, tint: 'from-amber-400 to-amber-600' },
+      ? { label: 'Unread Texts', value: d.unread.length, sub: d.unread.length ? 'Customers waiting on you' : 'Inbox is clear', subTone: d.unread.length ? 'text-violet-600' : 'text-gray-400', href: '/admin/messaging', icon: I.chat, tint: 'from-fuchsia-500 to-fuchsia-700' }
+      : { label: 'Call Clicks This Week', value: t.call_clicks || 0, sub: callChange == null ? 'From the website' : `${callChange > 0 ? '+' : ''}${callChange}% vs last week`, subTone: 'text-gray-400', href: '/admin/analytics', icon: I.phone, tint: 'from-emerald-500 to-emerald-700' },
   ]
 
   const shortcuts = [
-    { href: '/admin/contacts', label: 'Requests', icon: I.inbox, tone: 'bg-blue-50 text-blue-600' },
+    { href: '/admin/contacts', label: 'Estimates', icon: I.doc, tone: 'bg-blue-50 text-blue-600' },
     { href: '/admin/messaging', label: 'Inbox', icon: I.chat, tone: 'bg-violet-50 text-violet-600' },
     { href: '/admin/calendar', label: 'Calendar', icon: I.calendar, tone: 'bg-cyan-50 text-cyan-600' },
     { href: '/admin/schedule', label: 'Schedule', icon: I.schedule, tone: 'bg-indigo-50 text-indigo-600' },
@@ -184,13 +209,19 @@ export default function DashboardPage() {
               <Icon d={I.camera} className="w-4 h-4" sw={2} />Upload Receipt
             </Link>
           )}
-          <Link href="/admin/contacts" className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#115997] hover:bg-[#0d4a7a] shadow-sm shadow-[#115997]/20 transition-colors">
-            <Icon d={I.inbox} className="w-4 h-4" sw={2} />Open Requests
-          </Link>
+          <button onClick={() => setShowNew(true)} className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#115997] hover:bg-[#0d4a7a] shadow-sm shadow-[#115997]/20 transition-colors">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>New Estimate
+          </button>
         </div>
       </div>
 
-      {/* Phone shortcuts */}
+      {toast && <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-gray-900 text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-xl animate-[fadeUp_0.2s_ease-out] max-w-[90vw] text-center">{toast}</div>}
+      {showNew && <NewEstimateSheet user={user} onClose={() => setShowNew(false)} onDone={(data, msg) => { setShowNew(false); onChanged(data, msg) }} />}
+
+      {/* Phone: the main action, then shortcuts */}
+      <button onClick={() => setShowNew(true)} className="sm:hidden w-full mb-3 py-3.5 rounded-2xl text-white font-semibold bg-[#115997] shadow-sm shadow-[#115997]/25 flex items-center justify-center gap-2 active:scale-[0.99]">
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>New Estimate
+      </button>
       <div className="grid grid-cols-3 gap-2 mb-5 sm:hidden">
         {shortcuts.map(s => (
           <Link key={s.href} href={s.href} className="bg-white rounded-2xl border border-gray-100 shadow-sm py-3 flex flex-col items-center gap-1.5 active:scale-[0.97] transition-transform">
@@ -216,24 +247,28 @@ export default function DashboardPage() {
 
       {/* Requests + website */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 mb-4 sm:mb-5 animate-[fadeUp_0.45s_ease-out]">
-        <Card title="Recent Requests" dot="bg-blue-500" href="/admin/contacts" linkLabel={`All ${d.contacts.length}`} className="lg:col-span-2">
-          {d.contacts.length === 0 ? <EmptyState icon={I.inbox} text="No requests yet" /> : (
+        <Card title="Follow-Ups Due" dot="bg-amber-500" href="/admin/contacts?tab=due" linkLabel={d.followUps.length > 8 ? `All ${d.followUps.length}` : 'Estimates'} count={d.followUps.length} className="lg:col-span-2">
+          {d.followUps.length === 0 ? <EmptyState icon={I.bell} text="All caught up. No follow-ups due." href="/admin/contacts?tab=estimate" linkLabel="See open estimates" /> : (
             <div className="divide-y divide-gray-50">
-              {d.contacts.slice(0, 7).map(req => {
-                const stage = getStage(req.status)
+              {d.followUps.slice(0, 8).map(c => {
+                const step = estimateStep(c)
+                const f = followUpLabel(c.next_follow_up)
                 return (
-                  <Link key={req.id} href={'/admin/contacts/' + req.id} className="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50/70 transition-colors group">
-                    <span className={'w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-bold ' + stage.badge}>{(req.name || '?').charAt(0).toUpperCase()}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm font-semibold text-gray-900 truncate group-hover:text-[#115997] transition-colors">{req.name}</p>
-                        <span className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + stage.badge}>{stage.short || stage.label}</span>
-                        {req.service_type && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-gray-100 text-gray-600">{req.service_type}</span>}
+                  <div key={c.id} className="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+                    <Link href={'/admin/contacts/' + c.id} className="flex items-center gap-3 min-w-0 flex-1 group">
+                      <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-bold bg-blue-100 text-blue-700">{(c.name || '?').charAt(0).toUpperCase()}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-gray-900 truncate group-hover:text-[#115997] transition-colors">{c.name}</p>
+                        <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                          <span className={'text-[10px] font-bold px-1.5 py-0.5 rounded-md ' + f.tone}>{f.text}</span>
+                          <span className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + step.cls}>{step.label}</span>
+                          {(c.tags || []).map(tg => TAGS[tg] && <span key={tg} className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + TAGS[tg].cls}>{TAGS[tg].label}</span>)}
+                          {c.service_type && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-gray-100 text-gray-600">{c.service_type}</span>}
+                        </div>
                       </div>
-                      {formatPhone(req.phone) && <p className="text-xs text-gray-400 mt-0.5 tabular-nums">{formatPhone(req.phone)}</p>}
-                    </div>
-                    <span className="text-[11px] text-gray-400 flex-shrink-0 tabular-nums">{timeAgo(req.created_at)}</span>
-                  </Link>
+                    </Link>
+                    <EstimateFlow record={c} user={user} canMessage={can.messaging} onChanged={onChanged} compact className="sm:justify-end [&>span>*]:flex-1 sm:[&>span>*]:flex-none" />
+                  </div>
                 )
               })}
             </div>
@@ -288,14 +323,13 @@ export default function DashboardPage() {
       {/* Today */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 animate-[fadeUp_0.5s_ease-out]">
         <Card title="Coming Up This Week" dot="bg-violet-500" href="/admin/calendar" linkLabel="Calendar" count={d.upcoming.length}>
-          {d.upcoming.length === 0 ? <EmptyState icon={I.calendar} text="Nothing scheduled this week" href="/admin/calendar" linkLabel="Open calendar" /> : (
+          {d.upcoming.length === 0 ? <EmptyState icon={I.calendar} text="No inspections or jobs this week" href="/admin/calendar" linkLabel="Open calendar" /> : (
             <div className="divide-y divide-gray-50">
               {d.upcoming.map(ev => {
-                const date = new Date(ev.scheduled_date + 'T00:00:00')
-                const isToday = ev.scheduled_date === todayStr()
-                const stage = getStage(ev.status)
+                const date = new Date(ev.ev_date + 'T00:00:00')
+                const isToday = ev.ev_date === todayStr()
                 return (
-                  <Link key={ev.id} href={'/admin/contacts/' + ev.id} className="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50/70 transition-colors group">
+                  <Link key={ev.id + ev.ev_kind} href={'/admin/contacts/' + ev.id} className="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50/70 transition-colors group">
                     <span className={'w-11 h-11 rounded-xl flex flex-col items-center justify-center flex-shrink-0 ' + (isToday ? 'bg-emerald-50 text-emerald-700' : 'bg-violet-50 text-violet-700')}>
                       <span className="text-[9px] font-bold leading-none">{isToday ? 'Today' : date.toLocaleDateString('en-US', { weekday: 'short' })}</span>
                       <span className="text-base font-extrabold leading-none mt-0.5">{date.getDate()}</span>
@@ -303,8 +337,8 @@ export default function DashboardPage() {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-gray-900 truncate group-hover:text-[#115997]">{ev.name}</p>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        <span className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + stage.badge}>{stage.short || stage.label}</span>
-                        {ev.scheduled_time && <span className="text-[11px] text-gray-500 tabular-nums">{ev.scheduled_time}</span>}
+                        <span className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + (ev.ev_kind === 'Job' ? 'bg-violet-100 text-violet-700' : 'bg-cyan-100 text-cyan-700')}>{ev.ev_kind}</span>
+                        {ev.ev_time && <span className="text-[11px] text-gray-500 tabular-nums">{ev.ev_time}</span>}
                       </div>
                     </div>
                   </Link>

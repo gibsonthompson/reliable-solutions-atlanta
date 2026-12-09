@@ -3,12 +3,26 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useAdminAuth } from '../layout'
-import { PIPELINE_STAGES, STAGE_BY_KEY, SERVICE_OPTIONS } from '../../../lib/pipeline'
+import { SERVICE_OPTIONS } from '../../../lib/pipeline'
 import ThemedSelect from '../components/ThemedSelect'
 
-// Derive color/label maps from the pipeline single source of truth.
-const STATUS_COLORS = Object.fromEntries(PIPELINE_STAGES.map(s => [s.key, { bg: s.bg, text: s.text, dot: s.dot }]))
-const STATUS_LABELS = Object.fromEntries(PIPELINE_STAGES.map(s => [s.key, s.label]))
+// The calendar shows two kinds of visits: estimate inspections and jobs.
+const STATUS_COLORS = {
+  inspection: { bg: 'bg-cyan-50', text: 'text-cyan-700', dot: 'bg-cyan-500' },
+  job: { bg: 'bg-violet-50', text: 'text-violet-700', dot: 'bg-violet-500' },
+  done: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' },
+}
+const STATUS_LABELS = { inspection: 'Inspection', job: 'Job', done: 'Job Done' }
+
+// One calendar entry per visit. A record can have both an inspection and a job date.
+function toEvents(rows) {
+  const out = []
+  for (const s of rows) {
+    if (s.scheduled_date && s.status !== 'lost') out.push({ ...s, key: s.id + '-i', status: 'inspection', cal_date: s.scheduled_date, cal_time: s.scheduled_time })
+    if (s.job_date && (s.status === 'job' || s.status === 'completed')) out.push({ ...s, key: s.id + '-j', status: s.status === 'completed' ? 'done' : 'job', cal_date: s.job_date, cal_time: s.job_time })
+  }
+  return out
+}
 const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const TIME_OPTIONS = ['8:00 AM - 9:00 AM', '9:00 AM - 10:00 AM', '10:00 AM - 11:00 AM', '11:00 AM - 12:00 PM', '12:00 PM - 1:00 PM', '1:00 PM - 2:00 PM', '2:00 PM - 3:00 PM', '3:00 PM - 4:00 PM', '4:00 PM - 5:00 PM']
@@ -26,36 +40,38 @@ export default function CalendarPage() {
   const [saving, setSaving] = useState(false)
   const [successMsg, setSuccessMsg] = useState('')
   const [showHelp, setShowHelp] = useState(false)
-  const [newEvent, setNewEvent] = useState({ name: '', phone: '', service_type: '', custom_service: '', scheduled_date: '', scheduled_time: '', status: 'estimate_scheduled', address: '', notes: '' })
+  const [newEvent, setNewEvent] = useState({ name: '', phone: '', service_type: '', custom_service: '', scheduled_date: '', scheduled_time: '', status: 'inspection', address: '', notes: '' })
 
   useEffect(() => { if (user) fetchSubmissions() }, [user])
 
   const fetchSubmissions = async () => {
     try {
       const params = user.role === 'member' ? `?user_id=${user.id}&user_role=member` : ''
-      const r = await fetch('/api/contact' + params); const res = await r.json(); if (res.data) { setAllSubmissions(res.data); setSubmissions(res.data.filter(s => s.scheduled_date)) }
+      const r = await fetch('/api/contact' + params); const res = await r.json(); if (res.data) { setAllSubmissions(res.data); setSubmissions(toEvents(res.data)) }
     } catch (e) {} finally { setLoading(false) }
   }
 
   const openAddModal = (date) => {
     const dateStr = date ? date.toISOString().split('T')[0] : new Date().toISOString().split('T')[0]
-    setNewEvent({ name: '', phone: '', service_type: '', custom_service: '', scheduled_date: dateStr, scheduled_time: '', status: 'estimate_scheduled', address: '', notes: '' }); setShowAddModal(true)
+    setNewEvent({ name: '', phone: '', service_type: '', custom_service: '', scheduled_date: dateStr, scheduled_time: '', status: 'inspection', address: '', notes: '' }); setShowAddModal(true)
   }
 
   const handleAddEvent = async () => {
     const service = newEvent.service_type === 'Other' ? newEvent.custom_service : newEvent.service_type
     if (!newEvent.name || !service || !newEvent.scheduled_date) return; setSaving(true)
     try {
-      const r = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: newEvent.name, phone: newEvent.phone || '0000000000', email: 'noemail@placeholder.com', service_type: service, message: newEvent.notes || null, source: 'calendar' }) })
+      const headers = { 'Content-Type': 'application/json', 'x-admin-user-id': user.id }
+      const isJob = newEvent.status === 'job'
+      const r = await fetch('/api/admin/estimates', { method: 'POST', headers, body: JSON.stringify({ action: 'create', name: newEvent.name, phone: newEvent.phone, service_type: service, notes: newEvent.notes || null, address: newEvent.address || null, scheduled_date: isJob ? null : newEvent.scheduled_date, scheduled_time: isJob ? null : (newEvent.scheduled_time || null), next_follow_up: isJob ? null : undefined }) })
       const res = await r.json()
-      if (res.data) await fetch('/api/contact', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: res.data.id, status: newEvent.status, scheduled_date: newEvent.scheduled_date, scheduled_time: newEvent.scheduled_time || null, address: newEvent.address || null }) })
+      if (res.data && isJob) await fetch('/api/admin/estimates', { method: 'POST', headers, body: JSON.stringify({ action: 'convert_to_job', id: res.data.id, job_date: newEvent.scheduled_date, job_time: newEvent.scheduled_time || null }) })
       setShowAddModal(false); setSuccessMsg('Event added'); fetchSubmissions(); setTimeout(() => setSuccessMsg(''), 2000)
     } catch (err) {} finally { setSaving(false) }
   }
 
   const getMonthDays = () => { const y = currentDate.getFullYear(), m = currentDate.getMonth(); const f = new Date(y, m, 1), l = new Date(y, m + 1, 0); const days = []; const pl = new Date(y, m, 0).getDate(); for (let i = f.getDay() - 1; i >= 0; i--) days.push({ date: new Date(y, m - 1, pl - i), isCurrentMonth: false }); for (let d = 1; d <= l.getDate(); d++) days.push({ date: new Date(y, m, d), isCurrentMonth: true }); const rem = 42 - days.length; for (let i = 1; i <= rem; i++) days.push({ date: new Date(y, m + 1, i), isCurrentMonth: false }); return days }
   const getWeekDays = () => { const s = new Date(currentDate); s.setDate(s.getDate() - s.getDay()); return Array.from({ length: 7 }, (_, i) => { const d = new Date(s); d.setDate(d.getDate() + i); return { date: d, isCurrentMonth: true } }) }
-  const getEventsForDate = (date) => { const ds = date.toISOString().split('T')[0]; return submissions.filter(s => s.scheduled_date === ds) }
+  const getEventsForDate = (date) => { const ds = date.toISOString().split('T')[0]; return submissions.filter(s => s.cal_date === ds) }
   const isToday = (d) => { const t = new Date(); return d.getDate() === t.getDate() && d.getMonth() === t.getMonth() && d.getFullYear() === t.getFullYear() }
   const isSameDate = (a, b) => a && b && a.getDate() === b.getDate() && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()
   const navigate = (dir) => { const n = new Date(currentDate); if (view === 'month') n.setMonth(n.getMonth() + dir); else n.setDate(n.getDate() + dir * 7); setCurrentDate(n) }
@@ -111,12 +127,12 @@ export default function CalendarPage() {
                   {events.length === 0 ? <div className="px-4 py-3"><p className="text-xs text-gray-300">{isPast ? 'No events' : 'Nothing scheduled'}</p></div> : (
                     <div className="divide-y divide-gray-50">
                       {events.map((event) => { const colors = STATUS_COLORS[event.status] || { bg: 'bg-gray-100', text: 'text-gray-700', dot: 'bg-gray-400' }; return (
-                        <Link key={event.id} href={'/admin/contacts/' + event.id} className="flex items-start gap-3 px-4 py-3 active:bg-gray-50 transition-colors">
+                        <Link key={event.key} href={'/admin/contacts/' + event.id} className="flex items-start gap-3 px-4 py-3 active:bg-gray-50 transition-colors">
                           <div className={'w-1 self-stretch rounded-full flex-shrink-0 ' + colors.dot} />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-0.5"><p className="font-semibold text-gray-900 text-sm truncate">{event.name}</p><span className={'inline-flex px-1.5 py-0.5 rounded-md text-[9px] font-semibold ' + colors.bg + ' ' + colors.text}>{STATUS_LABELS[event.status] || event.status}</span></div>
                             <p className="text-xs text-gray-400">{event.service_type}</p>
-                            <div className="flex items-center gap-3 mt-1 text-xs text-gray-300">{event.scheduled_time && <span>{event.scheduled_time}</span>}{formatPhone(event.phone) && <span>{formatPhone(event.phone)}</span>}</div>
+                            <div className="flex items-center gap-3 mt-1 text-xs text-gray-300">{event.cal_time && <span>{event.cal_time}</span>}{formatPhone(event.phone) && <span>{formatPhone(event.phone)}</span>}</div>
                           </div>
                           <svg className="w-4 h-4 text-gray-200 mt-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                         </Link>
@@ -158,12 +174,12 @@ export default function CalendarPage() {
           {selectedEvents.length === 0 ? <div className="p-8 text-center"><p className="text-xs text-gray-300">Nothing scheduled</p></div> : (
             <div className="divide-y divide-gray-50">
               {selectedEvents.map((event) => { const colors = STATUS_COLORS[event.status] || { bg: 'bg-gray-100', text: 'text-gray-700', dot: 'bg-gray-400' }; return (
-                <Link key={event.id} href={'/admin/contacts/' + event.id} className="flex items-start gap-3 p-4 sm:px-6 hover:bg-gray-50/50 transition-colors">
+                <Link key={event.key} href={'/admin/contacts/' + event.id} className="flex items-start gap-3 p-4 sm:px-6 hover:bg-gray-50/50 transition-colors">
                   <div className={'w-1 self-stretch rounded-full flex-shrink-0 ' + colors.dot} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5"><p className="font-semibold text-gray-900 text-sm truncate">{event.name}</p><span className={'inline-flex px-1.5 py-0.5 rounded-md text-[9px] font-semibold ' + colors.bg + ' ' + colors.text}>{STATUS_LABELS[event.status] || event.status}</span></div>
                     <p className="text-xs text-gray-400">{event.service_type}</p>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-gray-300">{event.scheduled_time && <span>{event.scheduled_time}</span>}{formatPhone(event.phone) && <span>{formatPhone(event.phone)}</span>}</div>
+                    <div className="flex items-center gap-3 mt-1 text-xs text-gray-300">{event.cal_time && <span>{event.cal_time}</span>}{formatPhone(event.phone) && <span>{formatPhone(event.phone)}</span>}</div>
                     {event.address && <p className="text-xs text-gray-300 mt-0.5">{event.address}</p>}
                   </div>
                   <svg className="w-4 h-4 text-gray-300 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
@@ -189,7 +205,7 @@ export default function CalendarPage() {
                 <div><label className="block text-xs text-gray-500 font-semibold mb-1">Date *</label><input type="date" value={newEvent.scheduled_date} onChange={(e) => setNewEvent(p => ({ ...p, scheduled_date: e.target.value }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
                 <div><label className="block text-xs text-gray-500 font-semibold mb-1">Time</label><ThemedSelect value={newEvent.scheduled_time} onChange={(v) => setNewEvent(p => ({ ...p, scheduled_time: v }))} className="w-full" options={[...TIME_OPTIONS.map(t => ({ value: t, label: t }))]} /></div>
               </div>
-              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Type</label><ThemedSelect value={newEvent.status} onChange={(v) => setNewEvent(p => ({ ...p, status: v }))} className="w-full" options={[{ value: 'estimate_scheduled', label: 'Estimate' }, { value: 'job_scheduled', label: 'Scheduled Job' }, { value: 'in_progress', label: 'Active Job' }]} /></div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Type</label><ThemedSelect value={newEvent.status} onChange={(v) => setNewEvent(p => ({ ...p, status: v }))} className="w-full" options={[{ value: 'inspection', label: 'Estimate Inspection' }, { value: 'job', label: 'Job' }]} /></div>
               <div><label className="block text-xs text-gray-500 font-semibold mb-1">Name *</label><input type="text" value={newEvent.name} onChange={(e) => setNewEvent(p => ({ ...p, name: e.target.value }))} placeholder="Customer name" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
               <div><label className="block text-xs text-gray-500 font-semibold mb-1">Phone</label><input type="tel" value={newEvent.phone} onChange={(e) => setNewEvent(p => ({ ...p, phone: e.target.value }))} placeholder="(770) 000-0000" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
               <div>
@@ -211,7 +227,7 @@ export default function CalendarPage() {
           <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 border-b border-gray-100"><div className="w-8 h-1 bg-gray-300 rounded-full mx-auto mb-3 sm:hidden" /><div className="flex items-center justify-between"><h3 className="text-lg font-bold text-gray-900">Calendar Help</h3><button onClick={() => setShowHelp(false)} className="text-gray-400 hover:text-gray-600"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button></div></div>
             <div className="p-5 space-y-5">
-              <div><h4 className="text-sm font-bold text-gray-800 mb-1">What shows up here?</h4><p className="text-sm text-gray-500 leading-relaxed">Any contact with a scheduled date appears on the calendar. This includes estimates, scheduled jobs, and active jobs.</p></div>
+              <div><h4 className="text-sm font-bold text-gray-800 mb-1">What shows up here?</h4><p className="text-sm text-gray-500 leading-relaxed">Estimate inspections (cyan) and jobs (purple) from Estimates And Jobs. Finished jobs show in green. Tap a day to add an inspection or a job.</p></div>
               <div><h4 className="text-sm font-bold text-gray-800 mb-1">Month vs Week view</h4><p className="text-sm text-gray-500 leading-relaxed">Month shows the full month with dots on busy days. Week shows a vertical agenda starting with today.</p></div>
               <div><h4 className="text-sm font-bold text-gray-800 mb-1">Tap an event</h4><p className="text-sm text-gray-500 leading-relaxed">Opens the contact detail page where you can call, text, reschedule, or update status.</p></div>
             </div>
