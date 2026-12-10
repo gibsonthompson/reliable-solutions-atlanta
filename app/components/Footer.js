@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import BRAND_LOGOS from './brandLogos'
 
 const PHONE = '770-895-2039'
 const EMAIL = 'k.lopez@waterhelpme.com'
@@ -37,14 +38,23 @@ const company = [
 // Where RSA is listed. Add the Instagram URL here once it is confirmed; an
 // entry with no url is not shown.
 const profiles = [
-  { name: 'Facebook', url: 'https://www.facebook.com/myreliablesol', dot: '#1877F2' },
-  { name: 'Instagram', url: null, dot: '#E1306C' },
-  { name: 'Yelp', url: 'https://www.yelp.com/biz/reliable-solutions-atlanta-lawrenceville', dot: '#FF1A1A' },
-  { name: 'Nextdoor', url: 'https://nextdoor.com/page/reliable-solutions-atlanta-llc-lawrenceville-ga/', dot: '#8ED500' },
-  { name: 'HomeAdvisor', url: 'https://www.homeadvisor.com/rated.ReliableSolutions.97608217.html', dot: '#F68315' },
-  { name: 'BBB A+', url: 'https://www.bbb.org/us/ga/lawrenceville/profile/basement-waterproofing/reliable-solutions-atlanta-llc-0443-28134092', dot: '#0A5A87' },
-  { name: 'ContractorsRanked', url: 'https://www.contractorsranked.com/contractor/lawrenceville-ga/reliable-solutions-atlanta-llc', dot: '#84d2f2' },
+  { name: 'Facebook', url: 'https://www.facebook.com/myreliablesol', logo: 'facebook' },
+  { name: 'Instagram', url: null, logo: 'instagram' },
+  { name: 'Yelp', url: 'https://www.yelp.com/biz/reliable-solutions-atlanta-lawrenceville', logo: 'yelp' },
+  { name: 'Nextdoor', url: 'https://nextdoor.com/page/reliable-solutions-atlanta-llc-lawrenceville-ga/', logo: 'nextdoor' },
+  { name: 'HomeAdvisor', url: 'https://www.homeadvisor.com/rated.ReliableSolutions.97608217.html', logo: 'homeadvisor' },
+  { name: 'BBB A+', url: 'https://www.bbb.org/us/ga/lawrenceville/profile/basement-waterproofing/reliable-solutions-atlanta-llc-0443-28134092', logo: 'bbb' },
+  { name: 'ContractorsRanked', url: 'https://www.contractorsranked.com/contractor/lawrenceville-ga/reliable-solutions-atlanta-llc', logo: 'contractorsranked' },
 ].filter(p => p.url)
+
+// These brands ship their logo as a full app-style tile, so it fills the box.
+const TILE_LOGOS = new Set(['nextdoor', 'contractorsranked'])
+
+// Balanced rows: 3 across when the count divides by 3, otherwise 2 across
+// with an odd last pill spanning the full row.
+// On large screens the card is half width, so it drops back to 2 across.
+const PROFILE_COLS = profiles.length % 3 === 0 ? 'sm:grid-cols-3 lg:grid-cols-2' : 'sm:grid-cols-2'
+const lastSpans = i => profiles.length % 2 === 1 && i === profiles.length - 1 && profiles.length % 3 !== 0
 
 // ContractorsRanked only publishes a free listing while this badge is on the
 // site, and it adds the "Partnered" points to RSA's score. Keep it linked.
@@ -97,11 +107,15 @@ export default function Footer() {
           </div>
           <div className="rounded-2xl bg-white/[0.06] border border-white/10 p-5">
             <p className="text-sm font-semibold mb-3">Find Us On</p>
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+            <div className={'grid grid-cols-2 gap-2 ' + PROFILE_COLS}>
               {profiles.map((p, i) => (
-                <a key={p.name} href={p.url} target="_blank" rel="noopener noreferrer" className={'inline-flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-full bg-white/[0.08] border border-white/10 hover:bg-white/[0.16] transition-colors text-sm font-medium' + (profiles.length % 2 === 1 && i === profiles.length - 1 ? ' col-span-2' : '')}>
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.dot }} />
-                  {p.name}
+                <a key={p.name} href={p.url} target="_blank" rel="noopener noreferrer" className={'flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-xl bg-white/[0.08] border border-white/10 hover:bg-white/[0.16] transition-colors text-sm font-semibold min-w-0' + (lastSpans(i) ? ' col-span-2' : '')}>
+                  <span className="w-8 h-8 rounded-lg bg-white flex items-center justify-center flex-shrink-0 overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={BRAND_LOGOS[p.logo]} alt="" width="32" height="32" className={TILE_LOGOS.has(p.logo) ? 'w-8 h-8' : 'w-[22px] h-[22px]'} loading="lazy" />
+                  </span>
+                  {/* Long one-word names may break onto a second line on phones instead of being cut off */}
+                  <span className="leading-tight whitespace-normal break-words min-w-0">{p.name === 'ContractorsRanked' ? <>Contractors<wbr />Ranked</> : p.name}</span>
                 </a>
               ))}
             </div>
