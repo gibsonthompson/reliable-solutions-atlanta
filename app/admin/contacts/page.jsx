@@ -54,6 +54,7 @@ function RowPills({ r, queued }) {
       {(r.tags || []).map(t => TAGS[t] && <span key={t} className={'px-2 py-0.5 rounded-md text-[11px] font-semibold ' + TAGS[t].cls}>{TAGS[t].label}</span>)}
       {r.service_type && <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gray-100 text-gray-700">{r.service_type}</span>}
       <span className={'px-2 py-0.5 rounded-md text-[11px] font-semibold ' + src.cls}>{src.label}</span>
+      {r.call_pending_at && <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-50 text-red-700 ring-1 ring-red-100">Call Result Needed</span>}
       {queued && <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 ring-1 ring-sky-100">Text At {queueTime(queued.send_at)}</span>}
       {s !== 'lost' && r.scope_of_work && <p className="w-full text-xs text-indigo-700 font-medium mt-0.5 [text-wrap:pretty]">{r.scope_of_work}</p>}
     </div>
@@ -325,7 +326,7 @@ export default function ContactsPage() {
                       </td>
                       <td className="px-5 py-3.5"><RowPills r={r} queued={queuedBy[r.id]} /></td>
                       <td className="px-5 py-3.5"><WhenCell r={r} /></td>
-                      <td className="px-5 py-3.5"><EstimateFlow record={r} user={user} canMessage={canMessage} onChanged={onChanged} compact className="justify-end" /></td>
+                      <td className="px-5 py-3.5"><EstimateFlow record={r} user={user} canMessage={canMessage} onChanged={onChanged} compact showCall={tab === 'new'} className="justify-end" /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -344,7 +345,7 @@ export default function ContactsPage() {
                       <div className="mt-1.5"><RowPills r={r} queued={queuedBy[r.id]} /></div>
                     </div>
                   </Link>
-                  <EstimateFlow record={r} user={user} canMessage={canMessage} onChanged={onChanged} compact className="mt-3 [&>span>*]:flex-1 [&>span]:flex-1 [&>span]:flex [&_a]:h-10 [&_button]:h-10 [&_a]:w-full [&_button]:w-full" />
+                  <EstimateFlow record={r} user={user} canMessage={canMessage} onChanged={onChanged} compact showCall={tab === 'new'} className="mt-3 [&>span>*]:flex-1 [&>span]:flex-1 [&>span]:flex [&_a]:h-10 [&_button]:h-10 [&_a]:w-full [&_button]:w-full" />
                 </div>
               ))}
             </div>

@@ -22,6 +22,10 @@ import { DEFAULT_REVIEW_LINK, formatPhoneForSms } from '../../../../lib/reviews'
 //   text_sent       a text went out from the Text window (counts as a follow-up when asked)
 //   review_info     what the Review Text window needs: message, link, last one sent
 //   review_sent     note a review text on the history
+//   call_started    Call was tapped: logged, and the call result is now owed
+//   call_logged     Result of a call on a job / completed / lost record
+//   call_cancelled  Tapped Call but did not call after all
+//   find_by_phone   The record for a phone number (Inbox call button)
 //   update_info     name, phone, email, service, address, scope of work, notes, assigned to
 //   resolve_prospect  { prospect_id } -> the record for that person (old Contacts links)
 
@@ -137,6 +141,16 @@ export async function POST(request) {
       return NextResponse.json({ success: true, id: made.id })
     }
 
+    // ---------- The record for a phone number (Inbox call button) ----------
+    if (action === 'find_by_phone') {
+      const want = digits(body.phone)
+      if (want.length !== 10) return NextResponse.json({ success: true, data: null })
+      const { data: subs } = await supabase.from('contact_submissions').select(SELECT).order('created_at', { ascending: false }).limit(5000)
+      const matches = (subs || []).filter(s => digits(s.phone) === want)
+      const best = matches.find(s => !['lost', 'completed'].includes(normalizeStage(s.status))) || matches[0] || null
+      return NextResponse.json({ success: true, data: best })
+    }
+
     if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
     const { data: c, error: getErr } = await supabase.from('contact_submissions').select('*').eq('id', id).single()
     if (getErr || !c) return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -153,7 +167,7 @@ export async function POST(request) {
         if (method === 'talked') tags = withoutTags(tags, ['gone_cold'])
         else if (count >= COLD_AFTER && !tags.includes('gone_cold')) tags = [...tags, 'gone_cold']
         const next = validDate(body.next_follow_up) || (method === 'talked' ? addDaysET(2) : nextFollowUpAfter(count))
-        update = { followup_count: count, last_follow_up_at: new Date().toISOString(), last_contacted_at: new Date().toISOString(), next_follow_up: next, tags }
+        update = { followup_count: count, last_follow_up_at: new Date().toISOString(), last_contacted_at: new Date().toISOString(), next_follow_up: next, tags, call_pending_at: null }
         await log(id, 'follow_up', { new_value: method, note: clean(body.note, 1600) })
         const { data, error } = await supabase.from('contact_submissions').update(update).eq('id', id).select(SELECT).single()
         if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -161,7 +175,33 @@ export async function POST(request) {
       }
     }
 
+    // Any real result clears "call result needed".
+    const CLEARS_CALL = ['text_sent', 'book_inspection', 'quote', 'snooze', 'convert_to_job', 'complete', 'lost', 'reopen', 'call_logged', 'call_cancelled']
+
     switch (action) {
+      // ---------- Calls ----------
+      case 'call_started': {
+        // A dial is not contact yet; the result (talked, no answer...) is what counts.
+        // Until it is logged the record shows "Call Result Needed".
+        update = { call_pending_at: new Date().toISOString() }
+        if (normalizeStage(c.status) === 'estimate' && !c.next_follow_up) update.next_follow_up = todayET()
+        await log(id, 'call_started', { note: `Called by ${auth.user.name || 'team'}` })
+        break
+      }
+
+      case 'call_logged': {
+        const outcome = ['talked', 'call_no_answer', 'voicemail'].includes(body.outcome) ? body.outcome : 'talked'
+        update = { last_contacted_at: new Date().toISOString() }
+        await log(id, 'call', { new_value: outcome, note: clean(body.note, 1600) })
+        break
+      }
+
+      case 'call_cancelled': {
+        update = {}
+        await log(id, 'call_cancelled', { note: 'Tapped Call but did not call' })
+        break
+      }
+
       // ---------- Follow-up logged ----------
       case 'text_sent': {
         const text = clean(body.body, 1600)
@@ -311,6 +351,7 @@ export async function POST(request) {
       default:
         return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
     }
+    if (CLEARS_CALL.includes(action)) update.call_pending_at = null
 
     const { data, error } = await supabase.from('contact_submissions').update(update).eq('id', id).select(SELECT).single()
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })

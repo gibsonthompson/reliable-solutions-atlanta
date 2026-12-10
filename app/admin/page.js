@@ -66,6 +66,7 @@ function ContactRow({ c, fresh }) {
               : <span className={'text-[10px] font-bold px-1.5 py-0.5 rounded-md ' + f.tone}>{f.text}</span>}
             {fresh && src && <span className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + src[1]}>{src[0]}</span>}
             {!fresh && <span className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + step.cls}>{step.label}</span>}
+            {c.call_pending_at && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-red-50 text-red-700">Call Result Needed</span>}
             {(c.tags || []).map(tg => TAGS[tg] && <span key={tg} className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + TAGS[tg].cls}>{TAGS[tg].label}</span>)}
             {c.service_type && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-gray-100 text-gray-600">{c.service_type}</span>}
           </div>

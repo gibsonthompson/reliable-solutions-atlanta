@@ -13,6 +13,7 @@ import {
 // works the same everywhere.
 
 const BRAND = '#115997'
+const sinceShort = (d) => { const m = Math.floor((Date.now() - new Date(d)) / 60000); if (m < 1) return 'just now'; if (m < 60) return m + 'm ago'; if (m < 1440) return Math.floor(m / 60) + 'h ago'; return Math.floor(m / 1440) + 'd ago' }
 const inputCls = 'w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all bg-white'
 const digits = (p) => String(p || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1')
 export const hasRealPhone = (c) => digits(c?.phone).length === 10 && !/^0+$/.test(digits(c?.phone))
@@ -98,7 +99,7 @@ function DateChips({ value, onChange }) {
 }
 
 // ---------------- Log a follow-up ----------------
-function FollowUpSheet({ record, user, onClose, onDone, openConvert }) {
+function FollowUpSheet({ record, user, onClose, onDone, openConvert, fromCall = false, onMissed }) {
   const [method, setMethod] = useState(null)
   const [outcome, setOutcome] = useState(null)
   const [date, setDate] = useState(addDaysET(3))
@@ -112,7 +113,17 @@ function FollowUpSheet({ record, user, onClose, onDone, openConvert }) {
 
   const quick = async (m) => {
     setSaving(true); setErr('')
-    try { const d = await act(user, { action: 'follow_up', id: record.id, method: m, note }); onDone(d.data, `Logged. Next follow-up ${prettyDate(d.next_follow_up)}`) }
+    try {
+      if (m === 'wrong_number') { const d = await act(user, { action: 'lost', id: record.id, reason: 'Wrong number' }); onDone(d.data, 'Marked lost: wrong number'); return }
+      const d = await act(user, { action: 'follow_up', id: record.id, method: m, note })
+      const msg = `Logged. Next follow-up ${prettyDate(d.next_follow_up)}`
+      if (fromCall && onMissed && (m === 'call_no_answer' || m === 'voicemail')) { onMissed(d.data, msg); return }
+      onDone(d.data, msg)
+    } catch (e) { setErr(e.message); setSaving(false) }
+  }
+  const notCalled = async () => {
+    setSaving(true); setErr('')
+    try { const d = await act(user, { action: 'call_cancelled', id: record.id }); onDone(d.data, null) }
     catch (e) { setErr(e.message); setSaving(false) }
   }
 
@@ -121,6 +132,7 @@ function FollowUpSheet({ record, user, onClose, onDone, openConvert }) {
     try {
       if (outcome === 'yes') {
         await act(user, { action: 'follow_up', id: record.id, method: 'talked', note })
+        if (fromCall) { openConvert(); return }
         onClose(); openConvert(); return
       }
       if (outcome === 'no') {
@@ -138,17 +150,26 @@ function FollowUpSheet({ record, user, onClose, onDone, openConvert }) {
   const ready = outcome === 'inspection' ? !!inspDate : outcome === 'quote' ? Number(String(amount).replace(/[^0-9.]/g, '')) > 0 : outcome === 'no' ? !!reason : !!outcome
 
   return (
-    <Sheet title="Log Follow-Up" sub={`${record.name} · try ${(record.followup_count || 0) + 1}`} onClose={onClose}
+    <Sheet title={fromCall ? 'How Did The Call Go?' : 'Log Follow-Up'} sub={`${record.name} · ${fromCall ? 'call' : 'try'} ${(record.followup_count || 0) + 1}`} onClose={onClose}
       footer={method === 'talked' ? <PrimaryBtn onClick={saveTalked} disabled={!ready || saving}>{saving ? 'Saving...' : outcome === 'yes' ? 'Next: Job Details' : 'Save'}</PrimaryBtn> : null}>
       <div>
         <p className="text-xs font-semibold text-gray-500 mb-2">What Happened?</p>
-        <div className="grid grid-cols-2 gap-2">
-          <Choice onClick={() => quick('text')}>Sent A Text</Choice>
-          <Choice onClick={() => quick('call_no_answer')}>Called, No Answer</Choice>
-          <Choice onClick={() => quick('voicemail')}>Left A Voicemail</Choice>
-          <Choice on={method === 'talked'} onClick={() => setMethod('talked')} tone="green">Talked To Them</Choice>
-        </div>
-        {method !== 'talked' && <p className="text-[11px] text-gray-400 mt-2">One tap saves it and sets the next follow-up for you.</p>}
+        {fromCall ? (
+          <div className="grid grid-cols-2 gap-2">
+            <Choice on={method === 'talked'} onClick={() => setMethod('talked')} tone="green">Talked To Them</Choice>
+            <Choice onClick={() => quick('call_no_answer')}>No Answer</Choice>
+            <Choice onClick={() => quick('voicemail')}>Left A Voicemail</Choice>
+            <Choice onClick={() => quick('wrong_number')} tone="red">Wrong Number</Choice>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <Choice onClick={() => quick('text')}>Sent A Text</Choice>
+            <Choice onClick={() => quick('call_no_answer')}>Called, No Answer</Choice>
+            <Choice onClick={() => quick('voicemail')}>Left A Voicemail</Choice>
+            <Choice on={method === 'talked'} onClick={() => setMethod('talked')} tone="green">Talked To Them</Choice>
+          </div>
+        )}
+        {method !== 'talked' && <p className="text-[11px] text-gray-400 mt-2">{fromCall ? 'No answer or voicemail saves it, sets the next follow-up, then offers a quick text.' : 'One tap saves it and sets the next follow-up for you.'}</p>}
       </div>
 
       {method === 'talked' && (
@@ -180,7 +201,96 @@ function FollowUpSheet({ record, user, onClose, onDone, openConvert }) {
 
       <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Note (optional)" style={{ fontSize: '16px' }} className={inputCls + ' resize-none'} />
       {err && <p className="text-sm text-red-600">{err}</p>}
+      {fromCall && <button type="button" onClick={notCalled} disabled={saving} className="w-full text-center text-xs font-semibold text-gray-400 hover:text-gray-600 py-1">I Didn&apos;t Call After All</button>}
     </Sheet>
+  )
+}
+
+// ---------------- After a call ----------------
+// Tapping Call logs the dial and opens this right away, so it is waiting on
+// screen when the call ends. Open estimates get the full follow-up choices
+// (booked, quote, no answer...); jobs and past customers get a short version.
+function CallLogSheet({ record, user, onClose, onDone }) {
+  const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState('')
+  const save = async (outcome) => {
+    setSaving(true); setErr('')
+    try {
+      const d = outcome === 'none'
+        ? await act(user, { action: 'call_cancelled', id: record.id })
+        : await act(user, { action: 'call_logged', id: record.id, outcome, note })
+      onDone(d.data, outcome === 'none' ? null : 'Call logged')
+    } catch (e) { setErr(e.message); setSaving(false) }
+  }
+  return (
+    <Sheet title="How Did The Call Go?" sub={record.name} onClose={onClose}>
+      <div className="grid grid-cols-2 gap-2">
+        <Choice onClick={() => save('talked')} tone="green">Talked To Them</Choice>
+        <Choice onClick={() => save('call_no_answer')}>No Answer</Choice>
+        <Choice onClick={() => save('voicemail')}>Left A Voicemail</Choice>
+        <Choice onClick={() => save('none')}>Didn&apos;t Call</Choice>
+      </div>
+      <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Note (optional, type it before tapping)" style={{ fontSize: '16px' }} className={inputCls + ' resize-none'} disabled={saving} />
+      {err && <p className="text-sm text-red-600">{err}</p>}
+    </Sheet>
+  )
+}
+
+export function CallResultSheet({ record, user, canMessage = true, onClose, onChanged }) {
+  const [step, setStep] = useState('result')
+  const [rec, setRec] = useState(record)
+  const finish = (data, msg) => { onChanged?.(data, msg); onClose() }
+  if (step === 'text') return <TextSheet record={rec} user={user} canMessage={canMessage} startWith="missed_call" countDefault={false} onClose={onClose} onDone={finish} />
+  if (step === 'convert') return <ConvertSheet record={rec} user={user} onClose={onClose} onDone={finish} />
+  if (normalizeStage(record.status) !== 'estimate') return <CallLogSheet record={record} user={user} onClose={onClose} onDone={finish} />
+  return (
+    <FollowUpSheet record={record} user={user} fromCall onClose={onClose} onDone={finish}
+      openConvert={() => setStep('convert')}
+      onMissed={(data, msg) => {
+        onChanged?.(data, msg)
+        if (data) setRec(r => ({ ...r, ...data }))
+        if (canMessage && hasRealPhone(record)) setStep('text'); else onClose()
+      }} />
+  )
+}
+
+// Call button behavior anywhere: log the dial, then the result window waits.
+export function useCall({ record, user, canMessage = true, onChanged }) {
+  const [open, setOpen] = useState(false)
+  const start = () => {
+    if (!record?.id) return
+    act(user, { action: 'call_started', id: record.id }).then(d => onChanged?.(d.data)).catch(() => {})
+    setTimeout(() => setOpen(true), 600)
+  }
+  const sheet = open && record ? <CallResultSheet record={record} user={user} canMessage={canMessage} onClose={() => setOpen(false)} onChanged={onChanged} /> : null
+  return { start, sheet, openResult: () => setOpen(true) }
+}
+
+// A tel: link that does the above. With only a phone (Inbox), it finds the
+// contact first; if there is none it is a plain call.
+export function CallLink({ record, phone, user, canMessage = true, onChanged, className, style, children, ariaLabel }) {
+  const [found, setFound] = useState(null)
+  const target = record || found
+  const call = useCall({ record: target, user, canMessage, onChanged: (d, m) => { if (!record && d) setFound(f => ({ ...f, ...d })); onChanged?.(d, m) } })
+  const number = String((record?.phone) || phone || '').replace(/\D/g, '')
+  const onClick = (e) => {
+    e.stopPropagation()
+    if (record) { call.start(); return }
+    if (!number) return
+    fetch('/api/admin/estimates', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-user-id': user?.id || '' }, body: JSON.stringify({ action: 'find_by_phone', phone: number }) })
+      .then(r => r.json()).then(d => {
+        if (!d?.data) return
+        setFound(d.data)
+        act(user, { action: 'call_started', id: d.data.id }).catch(() => {})
+        setTimeout(() => call.openResult(), 600)
+      }).catch(() => {})
+  }
+  return (
+    <>
+      <a href={'tel:' + number} onClick={onClick} className={className} style={style} aria-label={ariaLabel}>{children}</a>
+      {call.sheet && <span className="contents" onClick={(e) => e.stopPropagation()}>{call.sheet}</span>}
+    </>
   )
 }
 
@@ -190,12 +300,13 @@ function FollowUpSheet({ record, user, onClose, onDone, openConvert }) {
 // Inbox). On an open estimate it also counts as a follow-up try.
 const segments = (t) => { const l = (t || '').length; return l === 0 ? 0 : l <= 160 ? 1 : Math.ceil(l / 153) }
 
-export function TextSheet({ record, user, canMessage = true, onClose, onDone }) {
+export function TextSheet({ record, user, canMessage = true, onClose, onDone, startWith, countDefault }) {
   const situational = textTemplatesFor(record)
+  const first = (startWith && situational.find(t => t.key === startWith)) || situational[0]
   const [saved, setSaved] = useState([])
-  const [pick, setPick] = useState(situational[0]?.key || 'blank')
-  const [body, setBody] = useState(situational[0]?.body || '')
-  const [countFollowUp, setCountFollowUp] = useState(!!situational[0]?.followUp)
+  const [pick, setPick] = useState(first?.key || 'blank')
+  const [body, setBody] = useState(first?.body || '')
+  const [countFollowUp, setCountFollowUp] = useState(countDefault ?? !!first?.followUp)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(null)
   const [err, setErr] = useState('')
@@ -519,8 +630,9 @@ export function NewEstimateSheet({ user, onClose, onDone }) {
 
 // ---------------- The buttons ----------------
 // compact: the row version for lists (fewest buttons that cover the next step).
-export default function EstimateFlow({ record, user, canMessage = true, onChanged, compact = false, contactButtons = true, className = '' }) {
+export default function EstimateFlow({ record, user, canMessage = true, onChanged, compact = false, contactButtons = true, showCall = false, className = '' }) {
   const [sheet, setSheet] = useState(null)
+  const call = useCall({ record, user, canMessage, onChanged })
   const stage = normalizeStage(record.status)
   const done = (data, msg) => { setSheet(null); onChanged?.(data, msg) }
   const phone = hasRealPhone(record)
@@ -529,8 +641,8 @@ export default function EstimateFlow({ record, user, canMessage = true, onChange
   const textBtn = phone && contactButtons
     ? <button key="text" onClick={(e) => { e.stopPropagation(); setSheet('text') }} className={btn + ' bg-violet-50 text-violet-700 hover:bg-violet-100'}><Icon d={I.text} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />Text</button>
     : null
-  const callBtn = phone && !compact && contactButtons
-    ? <a href={'tel:' + String(record.phone).replace(/\D/g, '')} className={btn + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}><Icon d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />Call</a>
+  const callBtn = phone && contactButtons && (!compact || showCall)
+    ? <a href={'tel:' + String(record.phone).replace(/\D/g, '')} onClick={(e) => { e.stopPropagation(); call.start() }} className={btn + (compact ? ' bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm' : ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50')}><Icon d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />Call</a>
     : null
 
   let buttons = []
@@ -540,7 +652,7 @@ export default function EstimateFlow({ record, user, canMessage = true, onChange
       <button key="log" onClick={(e) => { e.stopPropagation(); setSheet('follow') }} className={btn + ' bg-[#115997] text-white hover:bg-[#0d4a7a] shadow-sm shadow-[#115997]/20'}><Icon d={I.check} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />{compact ? 'Log' : 'Log Follow-Up'}</button>,
       <button key="job" onClick={(e) => { e.stopPropagation(); setSheet('convert') }} className={btn + ' bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}><Icon d={I.job} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />{compact ? 'Job' : 'Convert To Job'}</button>,
     ]
-    if (!compact) buttons.unshift(callBtn)
+    if (!compact || showCall) buttons.unshift(callBtn)
   } else if (stage === 'job') {
     buttons = [
       compact ? null : callBtn,
@@ -558,6 +670,10 @@ export default function EstimateFlow({ record, user, canMessage = true, onChange
     buttons = [<button key="re" onClick={(e) => { e.stopPropagation(); setSheet('reopen') }} className={btn + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}><Icon d={I.undo} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />Reopen</button>]
   }
   buttons = buttons.filter(Boolean)
+  // A call with no result logged yet: that comes first in the row.
+  if (compact && record.call_pending_at) {
+    buttons = [<button key="cr" onClick={(e) => { e.stopPropagation(); call.openResult() }} className={btn + ' bg-red-50 text-red-700 hover:bg-red-100'}><Icon d={I.clock} className="w-3.5 h-3.5" />Call Result</button>, ...buttons.filter(b => b !== callBtn)]
+  }
 
   return (
     <>
@@ -576,6 +692,13 @@ export default function EstimateFlow({ record, user, canMessage = true, onChange
         <div className="mt-2"><button onClick={() => setSheet('lost')} className="w-full py-2.5 rounded-xl text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200">Job Cancelled (Mark Lost)</button></div>
       )}
 
+      {!compact && record.call_pending_at && !call.sheet && (
+        <button onClick={call.openResult} className="mt-2 w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-red-50 text-left hover:bg-red-100 transition-colors">
+          <span className="flex items-center gap-2 min-w-0"><span className="w-2 h-2 rounded-full bg-red-500 animate-pulse flex-shrink-0" /><span className="text-sm font-semibold text-red-800 truncate">Called {sinceShort(record.call_pending_at)}. How did it go?</span></span>
+          <span className="text-xs font-bold text-red-700 flex-shrink-0">Log Result</span>
+        </button>
+      )}
+      {call.sheet && <span className="contents" onClick={(e) => e.stopPropagation()}>{call.sheet}</span>}
       {sheet && <span className="contents" onClick={(e) => e.stopPropagation()}>
       {sheet === 'text' && <TextSheet record={record} user={user} canMessage={canMessage} onClose={() => setSheet(null)} onDone={done} />}
       {sheet === 'review' && <ReviewSheet record={record} user={user} onClose={() => setSheet(null)} onDone={done} />}

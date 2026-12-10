@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useAdminAuth } from '../layout'
+import { CallLink } from '../components/EstimateFlow'
 import { PIPELINE_STAGES, STAGE_BY_KEY, CLOSE_REASONS, REVENUE_PROJECTION_STAGES } from '../../../lib/pipeline'
 
 export default function PipelinePage() {
@@ -100,7 +101,7 @@ export default function PipelinePage() {
         <p className="text-[10px] text-gray-400 truncate">{contact.service_type}</p>
         {contact.address && <p className="text-[9px] text-gray-300 truncate mt-0.5">{contact.address}</p>}
         <div className="flex items-center justify-between mt-1.5">
-          <a href={'tel:' + contact.phone} className="text-[9px] text-[#115997] font-medium hover:underline" onClick={(e) => e.stopPropagation()}>{formatPhone(contact.phone)}</a>
+          <CallLink record={contact} user={user} onChanged={(d) => { if (d) setSubmissions(prev => prev.map(s => s.id === d.id ? { ...s, ...d } : s)) }} className="text-[9px] text-[#115997] font-medium hover:underline">{formatPhone(contact.phone)}</CallLink>
           {hasQuote && <span className="text-[9px] font-semibold text-gray-600 tabular-nums">{fmtMoney(contact.quoted_amount)}</span>}
         </div>
       </div>

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import EmailComposer from '../../components/EmailComposer'
 import { useAdminAuth } from '../../layout'
 import ThemedSelect from '../../components/ThemedSelect'
-import EstimateFlow, { TextSheet, ReviewSheet, hasRealPhone } from '../../components/EstimateFlow'
+import EstimateFlow, { TextSheet, ReviewSheet, hasRealPhone, useCall } from '../../components/EstimateFlow'
 import {
   normalizeStage, getStage, estimateStep, getRecommendedAction, followUpLabel, prettyDate, daysFromToday, TAGS, STAGE_BY_KEY, SERVICE_OPTIONS,
 } from '../../../../lib/pipeline'
@@ -38,6 +38,9 @@ function activityLine(e) {
       return { dot: 'bg-blue-400', title: `${STAGE_BY_KEY[normalizeStage(e.old_value)]?.label || e.old_value || 'Start'} to ${STAGE_BY_KEY[normalizeStage(e.new_value)]?.label || e.new_value}`, note: e.note }
     case 'review_request_sent': return { dot: 'bg-amber-400', title: 'Google review text sent', note: e.note }
     case 'sms_sent': return { dot: 'bg-violet-400', title: 'Text sent', note: e.note }
+    case 'call_started': return { dot: 'bg-emerald-400', title: 'Called', note: e.note }
+    case 'call': return { dot: 'bg-emerald-400', title: 'Call: ' + (METHOD_LABEL[e.new_value] || e.new_value), note: e.note }
+    case 'call_cancelled': return { dot: 'bg-gray-300', title: 'Tapped Call, did not call' }
     default: return { dot: 'bg-gray-300', title: e.action, note: e.note }
   }
 }
@@ -58,7 +61,7 @@ function ActionTile({ icon, label, sub, tone, onClick, href, external, off }) {
   const cls = 'flex flex-col items-center justify-center gap-1.5 rounded-2xl py-3.5 px-2 text-center transition-all active:scale-[0.97] ' + (off ? 'bg-gray-50 text-gray-300 cursor-not-allowed' : tone)
   const inner = <><Icon d={icon} className="w-5 h-5" /><span className="text-[13px] font-bold leading-none">{label}</span>{sub && <span className={'text-[10px] font-semibold leading-none ' + (off ? 'text-gray-300' : 'opacity-70')}>{sub}</span>}</>
   if (off) return <div className={cls} title={sub}>{inner}</div>
-  if (href) return external ? <a href={href} target={external === 'blank' ? '_blank' : undefined} rel="noopener noreferrer" className={cls}>{inner}</a> : <Link href={href} className={cls}>{inner}</Link>
+  if (href) return external ? <a href={href} onClick={onClick} target={external === 'blank' ? '_blank' : undefined} rel="noopener noreferrer" className={cls}>{inner}</a> : <Link href={href} className={cls}>{inner}</Link>
   return <button type="button" onClick={onClick} className={cls}>{inner}</button>
 }
 
@@ -120,6 +123,7 @@ export default function ContactPage() {
   const flash = (m) => { setToast(m); setTimeout(() => setToast(''), 3500) }
   const onChanged = (updated, msg) => { if (updated) { setC(prev => ({ ...prev, ...updated })); if (!dirty) fillForm({ ...c, ...updated }) } if (msg) flash(msg); fetchActivity(); fetchThread() }
   const setField = (k, v) => { setForm(p => ({ ...p, [k]: v })); setDirty(true) }
+  const call = useCall({ record: c, user, canMessage: hasPermission('messaging'), onChanged })
 
   const save = async () => {
     setSaving(true); setError('')
@@ -181,7 +185,7 @@ export default function ContactPage() {
 
       {/* Reach them */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-4 animate-[fadeUp_0.33s_ease-out]">
-        <ActionTile icon={IC.call} label="Call" sub={hasPhone ? formatPhone(c.phone) : 'No phone'} tone="bg-white border border-gray-200 text-gray-800 hover:bg-gray-50" href={'tel:' + phoneDigits} external off={!hasPhone} />
+        <ActionTile icon={IC.call} label="Call" sub={hasPhone ? formatPhone(c.phone) : 'No phone'} tone="bg-white border border-gray-200 text-gray-800 hover:bg-gray-50" href={'tel:' + phoneDigits} onClick={call.start} external off={!hasPhone} />
         <ActionTile icon={IC.text} label="Text" sub={hasPhone ? 'Pick a message' : 'No phone'} tone="bg-violet-50 text-violet-700 hover:bg-violet-100" onClick={() => setSheet('text')} off={!hasPhone} />
         <ActionTile icon={IC.inbox} label="Inbox" sub={!hasPhone ? 'No phone' : !canMessage ? 'No access' : thread?.length ? `${thread.length} texts` : 'Conversation'} tone="bg-sky-50 text-sky-700 hover:bg-sky-100" href={inboxHref} off={!hasPhone || !canMessage} />
         <ActionTile icon={IC.email} label="Email" sub={email ? 'Write one' : 'No email'} tone="bg-blue-50 text-blue-700 hover:bg-blue-100" onClick={canEmail ? () => setComposerOpen(true) : undefined} href={canEmail ? undefined : 'mailto:' + email} external={!canEmail} off={!email} />
@@ -262,7 +266,7 @@ export default function ContactPage() {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Phone</p>{hasPhone ? <a href={'tel:' + phoneDigits} className="font-semibold text-[#115997] text-sm hover:underline">{formatPhone(c.phone)}</a> : <button onClick={() => setEditing(true)} className="text-sm font-semibold text-amber-600">Add phone</button>}</div>
+                <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Phone</p>{hasPhone ? <a href={'tel:' + phoneDigits} onClick={call.start} className="font-semibold text-[#115997] text-sm hover:underline">{formatPhone(c.phone)}</a> : <button onClick={() => setEditing(true)} className="text-sm font-semibold text-amber-600">Add phone</button>}</div>
                 <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Email</p>{email ? <a href={'mailto:' + email} className="font-semibold text-[#115997] text-sm break-all hover:underline">{email}</a> : <button onClick={() => setEditing(true)} className="text-sm font-semibold text-amber-600">Add email</button>}</div>
                 <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Address</p>{c.address ? <a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.address)} target="_blank" rel="noopener noreferrer" className="font-semibold text-gray-800 text-sm hover:text-[#115997]">{c.address}</a> : <button onClick={() => setEditing(true)} className="text-sm font-semibold text-amber-600">Add address</button>}</div>
                 <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Service</p><p className="font-semibold text-gray-800 text-sm">{c.service_type || 'Not set'}</p></div>
@@ -353,6 +357,7 @@ export default function ContactPage() {
 
       {hasPermission('delete_contacts') && <div className="mt-6 flex justify-center"><button onClick={handleDelete} disabled={deleting} className="px-5 py-2.5 text-sm font-semibold text-red-600 bg-red-50 rounded-xl hover:bg-red-100 disabled:opacity-50">{deleting ? 'Deleting...' : 'Delete Contact'}</button></div>}
 
+      {call.sheet}
       {sheet === 'text' && <TextSheet record={c} user={user} canMessage={canMessage} onClose={() => setSheet(null)} onDone={(d, m) => { setSheet(null); onChanged(d, m) }} />}
       {sheet === 'review' && <ReviewSheet record={c} user={user} onClose={() => setSheet(null)} onDone={(d, m) => { setSheet(null); onChanged(d, m) }} />}
       <EmailComposer isOpen={composerOpen} onClose={() => setComposerOpen(false)} contact={c} onSent={() => { fetchOutreach(); fetchActivity() }} />
