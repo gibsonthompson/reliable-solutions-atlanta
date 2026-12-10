@@ -25,7 +25,7 @@ export default function ResetPasswordPage() {
       })
       const data = await r.json()
       if (!r.ok) { setError(data.error || 'Verification failed'); return }
-      setUserId(data.user_id)
+      setUserId(data.reset_token || data.user_id)
       setStep(2)
     } catch (e) { setError('Connection error') }
     finally { setLoading(false) }
@@ -40,7 +40,7 @@ export default function ResetPasswordPage() {
     try {
       const r = await fetch('/api/time/reset-password', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ step: 'reset', user_id: userId, new_password: newPassword })
+        body: JSON.stringify({ step: 'reset', reset_token: userId, new_password: newPassword })
       })
       const data = await r.json()
       if (!r.ok) { setError(data.error || 'Reset failed'); return }

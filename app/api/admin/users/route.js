@@ -7,11 +7,18 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 )
 
-export async function GET() {
+export async function GET(request) {
   try {
+    // Pay and emergency contacts are only for admins and people who manage users, hours or job costs.
+    const role = request.headers.get('x-session-role')
+    const perms = (request.headers.get('x-session-perms') || '').split(',')
+    const full = role === 'admin' || ['users', 'timesheets', 'jobs'].some(p => perms.includes(p))
+    const fields = full
+      ? 'id, username, name, phone, email, role, permissions, is_active, last_login, created_at, pay_rate, pay_type, hire_date, color, emergency_contact_name, emergency_contact_phone'
+      : 'id, username, name, phone, role, is_active, color'
     const { data, error } = await supabase
       .from('rsa_users')
-      .select('id, username, name, phone, email, role, permissions, is_active, last_login, created_at, pay_rate, pay_type, hire_date, color, emergency_contact_name, emergency_contact_phone')
+      .select(fields)
       .order('created_at', { ascending: true })
     if (error) throw error
     return NextResponse.json({ users: data })

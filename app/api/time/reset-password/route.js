@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
+import { signToken, verifyToken } from '../../../../lib/session'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -32,12 +33,18 @@ export async function POST(request) {
       if (!storedDigits) return NextResponse.json({ error: 'No phone number on file. Contact your admin to reset your password.' }, { status: 400 })
       if (inputDigits !== storedDigits) return NextResponse.json({ error: 'Phone number does not match our records' }, { status: 401 })
 
-      return NextResponse.json({ user_id: user.id })
+      // A short-lived signed ticket proves this check passed. The reset step
+      // only accepts this ticket, never a bare user id.
+      const reset_token = await signToken({ kind: 'reset', uid: user.id }, 10 * 60)
+      return NextResponse.json({ reset_token })
     }
 
     if (body.step === 'reset') {
-      const { user_id, new_password } = body
-      if (!user_id || !new_password) return NextResponse.json({ error: 'User ID and new password required' }, { status: 400 })
+      const { reset_token, new_password } = body
+      const ticket = await verifyToken(reset_token)
+      if (!ticket || ticket.kind !== 'reset' || !ticket.uid) return NextResponse.json({ error: 'This reset link expired. Start again.' }, { status: 401 })
+      const user_id = ticket.uid
+      if (!new_password) return NextResponse.json({ error: 'New password required' }, { status: 400 })
       if (new_password.length < 4) return NextResponse.json({ error: 'Password must be at least 4 characters' }, { status: 400 })
 
       const password_hash = await bcrypt.hash(new_password, 10)

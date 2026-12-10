@@ -39,6 +39,21 @@ function adminTitle(pathname, signedIn) {
   return `${hit ? hit[1] : 'Dashboard'} | RSA Admin`
 }
 
+// Admin-only tags. React hoists these into <head>, so the public site no longer
+// carries the admin app's install name and the panel stays out of search.
+function AdminHeadTags() {
+  return (
+    <>
+      <meta name="robots" content="noindex, nofollow" />
+      <link rel="manifest" href="/manifest.json" />
+      <meta name="apple-mobile-web-app-capable" content="yes" />
+      <meta name="mobile-web-app-capable" content="yes" />
+      <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+      <meta name="apple-mobile-web-app-title" content="RSA Admin" />
+    </>
+  )
+}
+
 export default function AdminLayout({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [user, setUser] = useState(null)
@@ -117,10 +132,43 @@ export default function AdminLayout({ children }) {
     }
   }, [])
 
+  // Sign-in lives in a secure cookie the server checks on every API call. The
+  // saved user only paints the screen fast; the server has the final say.
   useEffect(() => {
-    try { const saved = localStorage.getItem('rsa_admin_user'); if (saved) { const parsed = JSON.parse(saved); setUser(parsed); setIsAuthenticated(true) } }
-    catch (e) { localStorage.removeItem('rsa_admin_user') }
-    setChecking(false)
+    let saved = null
+    try { const raw = localStorage.getItem('rsa_admin_user'); if (raw) saved = JSON.parse(raw) } catch { localStorage.removeItem('rsa_admin_user') }
+    if (!saved) { setChecking(false); return }
+    setUser(saved); setIsAuthenticated(true)
+    fetch('/api/admin/auth', { cache: 'no-store' })
+      .then(async r => {
+        if (r.status === 401) { localStorage.removeItem('rsa_admin_user'); setUser(null); setIsAuthenticated(false); return }
+        const d = await r.json().catch(() => ({}))
+        if (d.user) { setUser(d.user); localStorage.setItem('rsa_admin_user', JSON.stringify(d.user)) }
+      })
+      .catch(() => {})
+      .finally(() => setChecking(false))
+  }, [])
+
+  // If the session ends while the panel is open (expired or signed out
+  // elsewhere), go back to the sign-in screen instead of showing broken pages.
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.__rsaFetchWrapped) return
+    window.__rsaFetchWrapped = true
+    const original = window.fetch.bind(window)
+    window.fetch = async (...args) => {
+      const res = await original(...args)
+      try {
+        const url = typeof args[0] === 'string' ? args[0] : args[0]?.url || ''
+        if (res.status === 401 && /^\/?api\/|\/api\//.test(url) && !/\/api\/admin\/auth/.test(url)) {
+          localStorage.removeItem('rsa_admin_user')
+          window.dispatchEvent(new Event('rsa-signed-out'))
+        }
+      } catch {}
+      return res
+    }
+    const onOut = () => { setUser(null); setIsAuthenticated(false) }
+    window.addEventListener('rsa-signed-out', onOut)
+    return () => window.removeEventListener('rsa-signed-out', onOut)
   }, [])
 
   useEffect(() => { setSidebarOpen(false) }, [pathname])
@@ -136,7 +184,7 @@ export default function AdminLayout({ children }) {
     finally { setLoggingIn(false) }
   }
 
-  const handleLogout = () => { setIsAuthenticated(false); setUser(null); localStorage.removeItem('rsa_admin_user') }
+  const handleLogout = () => { setIsAuthenticated(false); setUser(null); localStorage.removeItem('rsa_admin_user'); fetch('/api/admin/auth', { method: 'DELETE' }).catch(() => {}) }
 
   const hasPermission = (key) => { if (!user) return false; if (user.role === 'admin') return true; return user.permissions?.[key] === true }
 
@@ -174,6 +222,7 @@ export default function AdminLayout({ children }) {
 
   if (checking) return (
     <div className="min-h-screen bg-[#F5F6F8] flex items-center justify-center" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+      <AdminHeadTags />
       <div className="flex flex-col items-center gap-3">
         <div className="w-10 h-10 border-4 border-[#115997] border-t-transparent rounded-full animate-spin" />
       </div>
@@ -183,6 +232,7 @@ export default function AdminLayout({ children }) {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-[#F5F6F8] flex items-center justify-center p-4" style={{ fontFamily: "'DM Sans', sans-serif" }}>
+        <AdminHeadTags />
         <div className="bg-white rounded-2xl shadow-xl shadow-gray-200/50 p-6 sm:p-8 max-w-sm w-full border border-gray-100">
           <div className="text-center mb-8">
             <Image src="/images/logo.png" alt="Reliable Solutions Atlanta" width={200} height={62} className="h-12 w-auto mx-auto mb-4" />
@@ -274,6 +324,7 @@ export default function AdminLayout({ children }) {
 
   return (
     <AuthContext.Provider value={{ isAuthenticated, user, hasPermission }}>
+      <AdminHeadTags />
       <div className="admin-root desktop-zoom min-h-screen bg-[#F5F6F8] flex" style={{ fontFamily: "'DM Sans', sans-serif" }}>
         {/* Desktop Sidebar */}
         <aside className="admin-chrome hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 bg-white border-r border-gray-200/80 w-[220px]">

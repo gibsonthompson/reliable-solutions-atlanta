@@ -59,7 +59,17 @@ export default function TimeShell({ children }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem('rsa_crew_user')
-      if (saved) { const parsed = JSON.parse(saved); setUser(parsed); setIsAuthenticated(true) }
+      if (saved) {
+        const parsed = JSON.parse(saved); setUser(parsed); setIsAuthenticated(true)
+        // The server keeps the real sign-in in a secure cookie. If it is gone
+        // (expired, or from before cookies were used), sign in again.
+        fetch('/api/time/auth', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: parsed.id }) })
+          .then(async r => {
+            if (r.status === 401 || r.status === 403) { localStorage.removeItem('rsa_crew_user'); setUser(null); setIsAuthenticated(false); return }
+            if (r.ok) { const d = await r.json(); if (d.user) { setUser(d.user); localStorage.setItem('rsa_crew_user', JSON.stringify(d.user)) } }
+          })
+          .catch(() => {})
+      }
     } catch (e) { localStorage.removeItem('rsa_crew_user') }
     setChecking(false)
   }, [])
@@ -74,6 +84,7 @@ export default function TimeShell({ children }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ user_id: parsed.id })
         })
+        if (r.status === 401) { localStorage.removeItem('rsa_crew_user'); setUser(null); setIsAuthenticated(false); return }
         if (r.ok) {
           const data = await r.json()
           setUser(data.user)
@@ -102,6 +113,7 @@ export default function TimeShell({ children }) {
   const handleLogout = () => {
     setIsAuthenticated(false); setUser(null)
     localStorage.removeItem('rsa_crew_user')
+    fetch('/api/admin/auth', { method: 'DELETE' }).catch(() => {})
   }
 
   const navItems = [

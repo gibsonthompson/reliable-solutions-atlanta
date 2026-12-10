@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
+import { createSession, sessionCookie } from '../../../../lib/session'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -28,7 +29,9 @@ export async function POST(request) {
     await supabase.from('rsa_users').update({ last_login: new Date().toISOString() }).eq('id', user.id)
 
     const { password_hash, ...safeUser } = user
-    return NextResponse.json({ user: safeUser })
+    const res = NextResponse.json({ user: safeUser })
+    res.cookies.set(sessionCookie(await createSession(safeUser)))
+    return res
   } catch (error) {
     console.error('Time auth error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

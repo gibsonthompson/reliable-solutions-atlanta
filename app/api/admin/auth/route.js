@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
+import { createSession, sessionCookie, clearedSessionCookie, readSession } from '../../../../lib/session'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -35,9 +36,45 @@ export async function POST(request) {
       }
     }
 
-    return NextResponse.json({ user: safeUser })
+    const res = NextResponse.json({ user: safeUser })
+    res.cookies.set(sessionCookie(await createSession(safeUser)))
+    return res
   } catch (error) {
     console.error('Auth error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
+}
+
+// GET - Is this browser still signed in? Returns the fresh user record.
+export async function GET(request) {
+  const session = await readSession(request)
+  if (!session) return NextResponse.json({ error: 'Please sign in again' }, { status: 401 })
+  const { data: user } = await supabase
+    .from('rsa_users')
+    .select('id, username, name, phone, email, role, permissions, is_active, pay_rate, pay_type, hire_date, color, emergency_contact_name, emergency_contact_phone')
+    .eq('id', session.uid)
+    .single()
+  if (!user || !user.is_active) {
+    const res = NextResponse.json({ error: 'Please sign in again' }, { status: 401 })
+    res.cookies.set(clearedSessionCookie())
+    return res
+  }
+  if (user.role === 'admin') {
+    user.permissions = {
+      dashboard: true, contacts: true, prospects: true, pipeline: true,
+      calendar: true, jobs: true, timesheets: true, templates: true,
+      photos: true, users: true, sms: true, email: true, delete_contacts: true, crew: true, messaging: true,
+    }
+  }
+  // Keep the signed permissions in step with any changes an admin made.
+  const res = NextResponse.json({ user })
+  res.cookies.set(sessionCookie(await createSession(user)))
+  return res
+}
+
+// DELETE - Sign out.
+export async function DELETE() {
+  const res = NextResponse.json({ success: true })
+  res.cookies.set(clearedSessionCookie())
+  return res
 }
