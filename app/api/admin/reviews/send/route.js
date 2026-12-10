@@ -49,7 +49,7 @@ export async function POST(request) {
 
     const { data: prospects, error: pErr } = await supabase
       .from('rsa_prospects')
-      .select('id, name, phone, outreach_count')
+      .select('id, name, email, phone, outreach_count')
       .in('id', prospect_ids)
     if (pErr) return NextResponse.json({ error: pErr.message }, { status: 500 })
 
@@ -84,7 +84,7 @@ export async function POST(request) {
       if (!to) { results.push({ prospect_id: id, name: p.name, status: 'skipped', reason: 'No valid phone number' }); continue }
       if (alreadySent.has(to) || sentThisBatch.has(to)) { results.push({ prospect_id: id, name: p.name, status: 'skipped', reason: 'Already sent a review text' }); continue }
 
-      const body = personalizeMessage(template, { name: p.name, link })
+      const body = personalizeMessage(template, { name: p.name, email: p.email, link })
       // Same key on a network retry (no double text); a new key for a real resend.
       const idempotencyKey = `rsa-review-${phoneKey(to)}-${attemptsByPhone.get(to) || 0}`
       const r = await sendFromReceptionist({ to, body, label: 'Reviews', idempotencyKey })
