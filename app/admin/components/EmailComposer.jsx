@@ -116,7 +116,7 @@ function generateEmailHTML({ subject, body }) {
     </tr>
   </table>
   <p style="margin:0;color:rgba(255,255,255,0.25);font-size:10px;line-height:1.5;">
-    You received this because we thought it might be useful for your real estate business.<br>
+    You received this because you are in touch with Reliable Solutions Atlanta.<br>
     If you&rsquo;d prefer not to hear from us, simply reply &ldquo;unsubscribe&rdquo; and we&rsquo;ll remove you right away.
   </p>
 </td></tr>
@@ -136,6 +136,8 @@ function replaceVariables(text, contact) {
     .replace(/\{email\}/g, contact.email || '')
     .replace(/\{phone\}/g, contact.phone || '')
     .replace(/\{service_type\}/g, contact.service_type || '')
+    .replace(/\{scope\}/g, String(contact.scope_of_work || contact.service_type || 'project').trim().replace(/^the\s+/i, ''))
+    .replace(/\{review_link\}/g, GOOGLE_REVIEW_URL)
     .replace(/\{target_area\}/g, 'Metro Atlanta')
 }
 

@@ -41,6 +41,8 @@ export async function GET(request) {
 }
 
 // POST log a new outreach entry
+const REVIEW_LINK_RE = /lrd=0x|g\.page\/r\/|writereview|search\.google\.com\/local\/writereview/i
+
 export async function POST(request) {
   try {
     const body = await request.json()
@@ -75,16 +77,22 @@ export async function POST(request) {
     if (contact_id) {
       const { data: contactData } = await supabase
         .from('contact_submissions')
-        .select('outreach_count')
+        .select('outreach_count, tags')
         .eq('id', contact_id)
         .single()
 
+      const contactUpdate = {
+        outreach_count: (contactData?.outreach_count || 0) + 1,
+        last_contacted_at: new Date().toISOString(),
+      }
+      // An email with the Google review link counts as the review request.
+      if ((contactData?.tags || []).includes('needs_review') && REVIEW_LINK_RE.test(String(emailBody || ''))) {
+        contactUpdate.tags = contactData.tags.filter(t => t !== 'needs_review')
+      }
+
       await supabase
         .from('contact_submissions')
-        .update({
-          outreach_count: (contactData?.outreach_count || 0) + 1,
-          last_contacted_at: new Date().toISOString(),
-        })
+        .update(contactUpdate)
         .eq('id', contact_id)
     }
 

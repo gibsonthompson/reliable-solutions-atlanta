@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import ThemedSelect from './ThemedSelect'
 import {
-  normalizeStage, estimateStep, textTemplatesFor, todayET, addDaysET, prettyDate,
+  normalizeStage, estimateStep, textTemplatesFor, fillTemplate, todayET, addDaysET, prettyDate,
   CLOSE_REASONS, SERVICE_OPTIONS, TIME_OPTIONS,
 } from '../../../lib/pipeline'
 
@@ -51,7 +51,7 @@ const I = {
   clock: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
 }
 
-function Sheet({ title, sub, onClose, children, footer }) {
+export function Sheet({ title, sub, onClose, children, footer }) {
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[88vh] overflow-y-auto animate-[fadeUp_0.2s_ease-out]" onClick={(e) => e.stopPropagation()}>
@@ -78,7 +78,7 @@ function Choice({ on, onClick, children, tone = 'blue' }) {
   return <button type="button" onClick={onClick} className={'px-3 py-2.5 rounded-xl border text-sm font-semibold text-left transition-all active:scale-[0.98] ' + tones[tone]}>{children}</button>
 }
 
-function PrimaryBtn({ onClick, disabled, children, color = BRAND }) {
+export function PrimaryBtn({ onClick, disabled, children, color = BRAND }) {
   return <button onClick={onClick} disabled={disabled} className="w-full py-3 rounded-xl text-white font-semibold disabled:opacity-40 shadow-sm transition-all active:scale-[0.99]" style={{ backgroundColor: color }}>{children}</button>
 }
 
@@ -188,10 +188,6 @@ function FollowUpSheet({ record, user, onClose, onDone, openConvert }) {
 // Nothing goes out until Send is tapped. Picks the message that fits where the
 // record is, lets you edit it, then sends from RSA's number (same thread as the
 // Inbox). On an open estimate it also counts as a follow-up try.
-const fillName = (body, name) => {
-  const n = String(name || '').trim().split(/\s+/)[0] || 'there'
-  return String(body || '').replace(/\{first_name\}/gi, n).replace(/\{name\}/gi, n)
-}
 const segments = (t) => { const l = (t || '').length; return l === 0 ? 0 : l <= 160 ? 1 : Math.ceil(l / 153) }
 
 export function TextSheet({ record, user, canMessage = true, onClose, onDone }) {
@@ -208,9 +204,9 @@ export function TextSheet({ record, user, canMessage = true, onClose, onDone }) 
 
   useEffect(() => {
     fetch('/api/admin/messaging/templates').then(r => r.json())
-      .then(d => setSaved((d.templates || []).filter(t => t.category !== 'crew').map(t => ({ key: 'saved-' + t.id, label: t.name, body: fillName(t.body, record.name), followUp: false }))))
+      .then(d => setSaved((d.templates || []).filter(t => t.category !== 'crew').map(t => ({ key: 'saved-' + t.id, label: t.name, body: fillTemplate(t.body, record), followUp: false }))))
       .catch(() => {})
-  }, [record.name])
+  }, [record.name, record.scope_of_work, record.service_type])
 
   const all = [...situational, ...saved, { key: 'blank', label: 'Blank', body: '', followUp: false }]
   const choose = (t) => { setPick(t.key); setBody(t.body); setCountFollowUp(isEstimate && (t.followUp || countFollowUp)) }
@@ -457,7 +453,7 @@ function SimpleSheet({ kind, record, user, onClose, onDone }) {
 
 // ---------------- New estimate ----------------
 export function NewEstimateSheet({ user, onClose, onDone }) {
-  const [f, setF] = useState({ name: '', phone: '', email: '', address: '', service_type: '', notes: '' })
+  const [f, setF] = useState({ name: '', phone: '', email: '', address: '', service_type: '', scope_of_work: '', notes: '' })
   const [where, setWhere] = useState('needs_inspection')
   const [inspDate, setInspDate] = useState('')
   const [inspTime, setInspTime] = useState('')
@@ -466,12 +462,12 @@ export function NewEstimateSheet({ user, onClose, onDone }) {
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
   const set = (k) => (e) => setF(p => ({ ...p, [k]: e.target.value }))
-  const ok = f.name.trim() && (where !== 'inspection' || inspDate) && (where !== 'quoted' || Number(String(amount).replace(/[^0-9.]/g, '')) > 0)
+  const ok = f.name.trim() && (where !== 'inspection' || inspDate) && (where !== 'quoted' || Number(String(amount).replace(/[^0-9.]/g, '')) > 0 || f.scope_of_work.trim())
   const save = async () => {
     setSaving(true); setErr('')
     try {
       const d = await act(user, {
-        action: 'create', ...f,
+        action: 'create', ...f, scope_of_work: where === 'quoted' ? f.scope_of_work : '',
         scheduled_date: where === 'inspection' ? inspDate : null,
         scheduled_time: where === 'inspection' ? inspTime : null,
         quoted_amount: where === 'quoted' ? amount : null,
@@ -505,7 +501,11 @@ export function NewEstimateSheet({ user, onClose, onDone }) {
         </div>
       )}
       {where === 'quoted' && (
-        <div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Quote amount" style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div>
+        <div className="space-y-2">
+          <div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Quote amount (if you know it)" style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div>
+          <input value={f.scope_of_work} onChange={set('scope_of_work')} placeholder="Scope Of Work, e.g. full crawl space encapsulation" style={{ fontSize: '16px' }} className={inputCls} />
+          <p className="text-[11px] text-gray-500 px-1">Follow-up texts say: &quot;the estimate we sent over for the <span className="font-semibold text-[#115997]">{f.scope_of_work.trim() || 'scope of work'}</span>&quot;</p>
+        </div>
       )}
       <button type="button" onClick={() => setMissed(m => !m)} className={'w-full flex items-center gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors ' + (missed ? 'border-red-200 bg-red-50' : 'border-gray-200 hover:bg-gray-50')}>
         <span className={'w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 ' + (missed ? 'bg-red-500 border-red-500 text-white' : 'border-gray-300')}>{missed && <Icon d={I.done} className="w-3 h-3" />}</span>

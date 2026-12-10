@@ -86,7 +86,7 @@ export default function ContactPage() {
   const canMessage = hasPermission('messaging')
   const canEmail = hasPermission('email')
 
-  const fillForm = (f) => setForm({ name: f.name || '', phone: formatPhone(f.phone), email: realEmail(f.email), service_type: f.service_type || '', address: f.address || '', notes: f.notes || '', assigned_to: f.assigned_to || '' })
+  const fillForm = (f) => setForm({ name: f.name || '', phone: formatPhone(f.phone), email: realEmail(f.email), service_type: f.service_type || '', address: f.address || '', scope_of_work: f.scope_of_work || '', notes: f.notes || '', assigned_to: f.assigned_to || '' })
 
   const fetchRecord = useCallback(async () => {
     try {
@@ -273,10 +273,20 @@ export default function ContactPage() {
             {c.referral_source && <p className="text-xs text-gray-500 mt-3">Found us through <span className="font-semibold text-gray-700">{c.referral_source}</span></p>}
           </div>
 
+          {/* Scope of work: what the estimate covers. Follow-up texts use it. */}
+          {normalizeStage(c.status) !== 'lost' && (
+          <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-gray-100">
+            <h3 className="font-bold text-gray-900 mb-1 text-sm flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-indigo-500" />Scope Of Work</h3>
+            <p className="text-[11px] text-gray-500 mb-2.5">Texts say: &quot;the estimate we sent over for the <span className="font-semibold text-[#115997]">{(form.scope_of_work || '').trim() || 'scope of work'}</span>&quot;</p>
+            <input value={form.scope_of_work || ''} onChange={(e) => setField('scope_of_work', e.target.value)} placeholder="e.g. full crawl space encapsulation" style={{ fontSize: '16px' }} className={inputCls} />
+            {dirty && !editing && <button onClick={save} disabled={saving} className="mt-2 px-4 py-2 bg-[#115997] text-white text-sm font-semibold rounded-xl disabled:opacity-40">{saving ? 'Saving...' : 'Save Scope'}</button>}
+          </div>
+          )}
+
           {/* Notes */}
           <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-gray-100">
             <h3 className="font-bold text-gray-900 mb-3 text-sm flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-amber-500" />Notes</h3>
-            <textarea value={form.notes} onChange={(e) => setField('notes', e.target.value)} rows={3} placeholder="Anything the team should know..." style={{ fontSize: '16px' }} className={inputCls + ' resize-none'} />
+            <textarea value={form.notes} onChange={(e) => setField('notes', e.target.value)} rows={Math.min(10, Math.max(3, Math.ceil((form.notes || '').length / 70) + (form.notes || '').split('\n').length - 1))} placeholder="Anything the team should know..." style={{ fontSize: '16px' }} className={inputCls + ' resize-none'} />
             {dirty && !editing && <button onClick={save} disabled={saving} className="mt-2 px-4 py-2 bg-[#115997] text-white text-sm font-semibold rounded-xl disabled:opacity-40">{saving ? 'Saving...' : 'Save Notes'}</button>}
           </div>
 

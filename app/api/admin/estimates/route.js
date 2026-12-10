@@ -22,7 +22,7 @@ import { DEFAULT_REVIEW_LINK, formatPhoneForSms } from '../../../../lib/reviews'
 //   text_sent       a text went out from the Text window (counts as a follow-up when asked)
 //   review_info     what the Review Text window needs: message, link, last one sent
 //   review_sent     note a review text on the history
-//   update_info     name, phone, email, service, address, notes, assigned to
+//   update_info     name, phone, email, service, address, scope of work, notes, assigned to
 //   resolve_prospect  { prospect_id } -> the record for that person (old Contacts links)
 
 const supabase = createClient(
@@ -101,6 +101,7 @@ export async function POST(request) {
         address: clean(body.address, 300),
         service_type: service && SERVICE_OPTIONS.includes(service) ? service : (service || 'Other'),
         notes: clean(body.notes, 4000),
+        scope_of_work: clean(body.scope_of_work, 300),
         status: 'estimate',
         source: 'admin',
         scheduled_date: validDate(body.scheduled_date),
@@ -195,6 +196,7 @@ export async function POST(request) {
         if (has('email')) update.email = clean(body.email, 200) || 'noemail@placeholder.com'
         if (has('service_type')) update.service_type = clean(body.service_type, 80) || 'Other'
         if (has('address')) update.address = clean(body.address, 300)
+        if (has('scope_of_work')) update.scope_of_work = clean(body.scope_of_work, 300)
         if (has('notes')) update.notes = typeof body.notes === 'string' ? body.notes.slice(0, 8000) : null
         if (has('assigned_to') && auth.user.role === 'admin') update.assigned_to = body.assigned_to || null
         if (!Object.keys(update).length) return NextResponse.json({ success: true, data: c })
@@ -207,7 +209,7 @@ export async function POST(request) {
 
       case 'review_sent': {
         await log(id, 'review_request_sent', { note: clean(body.body, 1600) })
-        update = { last_contacted_at: new Date().toISOString() }
+        update = { last_contacted_at: new Date().toISOString(), tags: withoutTags(c.tags, ['needs_review']) }
         break
       }
 

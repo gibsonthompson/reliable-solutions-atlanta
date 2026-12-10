@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useAdminAuth } from '../layout'
 import ThemedSelect from '../components/ThemedSelect'
-import EstimateFlow, { NewEstimateSheet } from '../components/EstimateFlow'
+import EstimateFlow, { NewEstimateSheet, hasRealPhone } from '../components/EstimateFlow'
+import { BatchTextSheet, QueueStrip, useTextQueue } from '../components/BatchTexts'
 import { normalizeStage, getStage, estimateStep, followUpLabel, prettyDate, todayET, daysFromToday, TAGS } from '../../../lib/pipeline'
 
 // Contacts: everyone who asked for a price, one row per person, grouped by
@@ -38,7 +39,9 @@ const TABS = [
   { key: 'all', label: 'Everyone' },
 ]
 
-function RowPills({ r }) {
+const queueTime = (d) => new Date(d).toLocaleString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })
+
+function RowPills({ r, queued }) {
   const s = normalizeStage(r.status)
   const step = s === 'estimate' ? estimateStep(r) : null
   const src = sourcePill(r)
@@ -49,6 +52,8 @@ function RowPills({ r }) {
       {(r.tags || []).map(t => TAGS[t] && <span key={t} className={'px-2 py-0.5 rounded-md text-[11px] font-semibold ' + TAGS[t].cls}>{TAGS[t].label}</span>)}
       {r.service_type && <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gray-100 text-gray-700">{r.service_type}</span>}
       <span className={'px-2 py-0.5 rounded-md text-[11px] font-semibold ' + src.cls}>{src.label}</span>
+      {queued && <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 ring-1 ring-sky-100">Text At {queueTime(queued.send_at)}</span>}
+      {s !== 'lost' && r.scope_of_work && <p className="w-full text-xs text-indigo-700 font-medium mt-0.5 [text-wrap:pretty]">{r.scope_of_work}</p>}
     </div>
   )
 }
@@ -82,6 +87,9 @@ export default function ContactsPage() {
   const [toast, setToast] = useState('')
   const [blockedCount, setBlockedCount] = useState(0)
   const canMessage = hasPermission('messaging')
+  const [batch, setBatch] = useState(null)
+  const [queue, loadQueue] = useTextQueue(user)
+  const queuedBy = useMemo(() => Object.fromEntries(queue.filter(q => q.status === 'scheduled' && q.contact_id).map(q => [q.contact_id, q])), [queue])
 
   const fetchRows = useCallback(async () => {
     if (!user) return
@@ -145,10 +153,11 @@ export default function ContactsPage() {
     if (!searching && (tab === 'estimate' || tab === 'due') && stepFilter !== 'all') {
       l = l.filter(r => stepFilter === 'missed' ? (r.tags || []).includes('needs_follow_up') : stepFilter === 'cold' ? (r.tags || []).includes('gone_cold') : estimateStep(r).key === stepFilter)
     }
+    if (!searching && tab === 'completed' && stepFilter === 'review') l = l.filter(r => (r.tags || []).includes('needs_review'))
     if (search.trim()) {
       const q = search.toLowerCase()
       const qd = q.replace(/\D/g, '')
-      l = l.filter(r => [r.name, r.email, r.service_type, r.address].some(v => (v || '').toLowerCase().includes(q)) || (qd.length >= 3 && String(r.phone || '').replace(/\D/g, '').includes(qd)))
+      l = l.filter(r => [r.name, r.email, r.service_type, r.address, r.scope_of_work].some(v => (v || '').toLowerCase().includes(q)) || (qd.length >= 3 && String(r.phone || '').replace(/\D/g, '').includes(qd)))
     }
     const by = {
       due: (a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0') || new Date(a.created_at) - new Date(b.created_at),
@@ -171,6 +180,13 @@ export default function ContactsPage() {
     for (const r of src) { c[estimateStep(r).key]++; if ((r.tags || []).includes('needs_follow_up')) c.missed++; if ((r.tags || []).includes('gone_cold')) c.cold++ }
     return c
   }, [groups, tab])
+
+  const reviewCount = groups.completed.filter(r => (r.tags || []).includes('needs_review')).length
+  // "Text All" shows on the Missed Follow-Up and Needs Review lists.
+  const batchKind = !canMessage || search.trim() ? null
+    : (tab === 'due' || tab === 'estimate') && stepFilter === 'missed' ? 'follow_up'
+    : tab === 'completed' && stepFilter === 'review' ? 'review' : null
+  const batchIds = batchKind ? list.filter(r => hasRealPhone(r) && !queuedBy[r.id]).map(r => r.id) : []
 
   if (loading) return <div className="flex items-center justify-center min-h-[50vh]"><div className="w-10 h-10 border-4 border-[#115997] border-t-transparent rounded-full animate-spin" /></div>
 
@@ -207,6 +223,8 @@ export default function ContactsPage() {
 
       {toast && <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-gray-900 text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-xl animate-[fadeUp_0.2s_ease-out] max-w-[90vw] text-center">{toast}</div>}
 
+      <QueueStrip user={user} queue={queue} onChanged={() => { loadQueue(); flash('Stopped the texts that had not gone out') }} canMessage={canMessage} />
+
       {/* Tiles double as tabs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 animate-[fadeUp_0.35s_ease-out]">
         {tiles.map(t => {
@@ -242,7 +260,27 @@ export default function ContactsPage() {
         </div>
       </div>
 
+      {batchKind && batchIds.length > 0 && (
+        <div className="mb-3 flex items-center gap-3 flex-wrap px-4 py-3 rounded-2xl bg-gradient-to-r from-[#115997]/[0.06] to-sky-50 border border-[#115997]/10">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-gray-900">{batchKind === 'review' ? 'Ask All Of Them For A Review' : 'Follow Up With All Of Them'}</p>
+            <p className="text-xs text-gray-600 [text-wrap:pretty]">{batchIds.length} with a phone. Texts go out one at a time across the rest of the day.</p>
+          </div>
+          <button onClick={() => setBatch({ kind: batchKind, ids: batchIds })} className="h-10 px-4 rounded-xl bg-[#115997] text-white text-sm font-semibold hover:bg-[#0d4a7a] shadow-sm">Text All {batchIds.length}</button>
+        </div>
+      )}
+
       {search.trim() && <p className="text-xs font-semibold text-gray-500 mb-3">{list.length} {list.length === 1 ? 'match' : 'matches'} across everyone</p>}
+
+      {!search.trim() && tab === 'completed' && reviewCount > 0 && (
+        <div className="mb-4 flex gap-1.5 flex-wrap py-1">
+          {[{ key: 'all', label: 'All', cls: 'bg-gray-100 text-gray-700', n: groups.completed.length }, { key: 'review', label: 'Needs Review', cls: 'bg-amber-50 text-amber-700', n: reviewCount }].map(c => (
+            <button key={c.key} onClick={() => setStepFilter(c.key)} className={'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ' + c.cls + (stepFilter === c.key ? ' ring-2 ring-offset-1 ring-[#115997]/40' : ' opacity-80 hover:opacity-100')}>
+              {c.label}<span className="tabular-nums opacity-70">{c.n}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {!search.trim() && (tab === 'estimate' || tab === 'due') && (
         <div className="mb-4 -mx-4 px-4 overflow-x-auto scrollbar-hide">
@@ -279,7 +317,7 @@ export default function ContactsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5"><RowPills r={r} /></td>
+                      <td className="px-5 py-3.5"><RowPills r={r} queued={queuedBy[r.id]} /></td>
                       <td className="px-5 py-3.5"><WhenCell r={r} /></td>
                       <td className="px-5 py-3.5"><EstimateFlow record={r} user={user} canMessage={canMessage} onChanged={onChanged} compact className="justify-end" /></td>
                     </tr>
@@ -297,7 +335,7 @@ export default function ContactsPage() {
                         <div className="min-w-0"><p className="font-semibold text-gray-900 truncate">{r.name}</p>{r.address && <p className="text-xs text-gray-400 truncate">{r.address}</p>}</div>
                         <WhenCell r={r} />
                       </div>
-                      <div className="mt-1.5"><RowPills r={r} /></div>
+                      <div className="mt-1.5"><RowPills r={r} queued={queuedBy[r.id]} /></div>
                     </div>
                   </Link>
                   <EstimateFlow record={r} user={user} canMessage={canMessage} onChanged={onChanged} compact className="mt-3 [&>span>*]:flex-1 [&>span]:flex-1 [&>span]:flex [&_a]:h-10 [&_button]:h-10 [&_a]:w-full [&_button]:w-full" />
@@ -308,6 +346,7 @@ export default function ContactsPage() {
         )}
       </div>
 
+      {batch && <BatchTextSheet user={user} kind={batch.kind} ids={batch.ids} onClose={() => setBatch(null)} onDone={(msg) => { setBatch(null); loadQueue(); flash(msg) }} />}
       {showNew && <NewEstimateSheet user={user} onClose={() => setShowNew(false)} onDone={(data, msg) => { setShowNew(false); onChanged(data, msg); setTab('due') }} />}
 
       {showHelp && (

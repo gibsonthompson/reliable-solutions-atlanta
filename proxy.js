@@ -55,6 +55,7 @@ const PERMISSION_RULES = [
   { path: '/api/admin/inbox/send', perm: 'messaging' },
   { path: '/api/admin/messaging/broadcasts', methods: ['POST'], perm: 'messaging' },
   { path: '/api/admin/reviews/send', perm: 'messaging' },
+  { path: '/api/admin/text-queue', methods: ['POST'], perm: 'messaging' },
   { path: '/api/admin/timesheets/approve', perm: 'timesheets' },
   { path: '/api/admin/timesheets/export', perm: 'timesheets' },
 ]
