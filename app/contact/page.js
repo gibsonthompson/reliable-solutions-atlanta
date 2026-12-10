@@ -4,8 +4,9 @@ import Image from 'next/image'
 import ContactForm from '../components/ContactForm'
 
 export const metadata = {
-  title: 'Contact Us',
-  description: 'Contact Reliable Solutions Atlanta for a free waterproofing or foundation repair estimate. Call 770-895-2039 or email rsolrepair@gmail.com. Available 24/7.',
+  title: 'Contact Us: Free Inspections',
+  description: 'Contact Reliable Solutions Atlanta for a free waterproofing or foundation repair estimate. Call or text 770-895-2039, answered 24/7, or email k.lopez@waterhelpme.com.',
+  alternates: { canonical: 'https://www.waterhelpme.com/contact' },
 }
 
 export default function ContactPage() {
@@ -70,7 +71,7 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <h3 className="text-2xl font-bold text-[#273373] mb-2">Call or Text Us</h3>
-                    <p className="text-gray-600 mb-1">Phone support is open Mon-Fri.</p>
+                    <p className="text-gray-600 mb-1">Calls and texts answered 24/7.</p>
                     <p className="text-gray-600 mb-2">Give us a call.</p>
                     <a href="tel:770-895-2039" className="text-xl font-semibold text-[#273373] hover:text-[#115997]">
                       770-895-2039
@@ -88,8 +89,8 @@ export default function ContactPage() {
                   <div>
                     <h3 className="text-2xl font-bold text-[#273373] mb-2">Email Us</h3>
                     <p className="text-gray-600 mb-2">For general inquiries.</p>
-                    <a href="mailto:rsolrepair@gmail.com" className="text-xl font-semibold text-[#273373] hover:text-[#115997]">
-                      rsolrepair@gmail.com
+                    <a href="mailto:k.lopez@waterhelpme.com" className="text-xl font-semibold text-[#273373] hover:text-[#115997]">
+                      k.lopez@waterhelpme.com
                     </a>
                   </div>
                 </div>
@@ -134,7 +135,7 @@ export default function ContactPage() {
               <h2 className="text-3xl md:text-4xl font-bold text-white font-display italic">
                 Quick & Reliable
               </h2>
-              <p className="text-white/80 mt-1">We are available via email or phone</p>
+              <p className="text-white/80 mt-1">Calls and texts answered 24/7</p>
             </div>
             <a 
               href="tel:770-895-2039"

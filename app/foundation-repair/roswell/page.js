@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Foundation Repair in Roswell, GA | Free Inspection',
+  title: 'Foundation Repair in Roswell, GA',
   description: 'Foundation repair in Roswell, GA. Expert service for 1970s-1990s homes along the Chattahoochee corridor. Helical piers, crack repair, wall stabilization. Free inspection. 770-895-2039.',
   keywords: 'foundation repair Roswell GA, foundation repair North Fulton, foundation crack repair Roswell, foundation settling Roswell Georgia',
-  openGraph: { title: 'Foundation Repair in Roswell, GA | Reliable Solutions Atlanta', description: 'Expert foundation repair for Roswell homes. Free inspections, permanent solutions. 770-895-2039.', url: 'https://www.waterhelpme.com/foundation-repair/roswell', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Foundation Repair in Roswell, GA | Reliable Solutions Atlanta', description: 'Expert foundation repair for Roswell homes. Free inspections, permanent solutions. 770-895-2039.', url: 'https://www.waterhelpme.com/foundation-repair/roswell', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/foundation-repair/roswell' },
 }
 

@@ -1,6 +1,7 @@
 import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 import Link from 'next/link'
+import { RETIRED_REDIRECTS, REMOVED_SLUGS } from '../../../lib/retiredBlogPosts'
 import { notFound } from 'next/navigation'
 import { getGeneratedPost, getGeneratedPostSlugs, GeneratedPostPage, generatedPostMetadata } from './generated-post'
 
@@ -274,7 +275,7 @@ const blogPosts = {
       { type: 'paragraph', text: 'Retaining wall repairs and replacements can be a significant expense, especially when drainage work is included. At Reliable Solutions Atlanta, we partner with GreenSky® to offer flexible financing, with plans starting at 0% interest. Addressing a failing retaining wall before it collapses saves you from emergency rebuild costs that are typically 30 to 50 percent higher than planned work.' },
       { type: 'heading', text: 'Getting an Accurate Assessment' },
       { type: 'paragraph', text: 'Retaining wall repair isn\'t one-size-fits-all. A contractor needs to physically inspect the wall, assess the soil conditions, check for drainage, and determine whether the footing is sound before recommending repair vs. replacement. At Reliable Solutions Atlanta, we provide free inspections for retaining walls, masonry, and all concrete and drainage work. We\'ll tell you exactly what\'s happening with your wall, what caused it, and the most cost-effective path forward. Call 770-895-2039 to schedule yours.' },
-      { type: 'service-link', text: 'Learn more about our Concrete & Masonry Repair services →', href: '/cocnrete-repair' },
+      { type: 'service-link', text: 'Learn more about our Concrete & Masonry Repair services →', href: '/concrete-repair' },
       { type: 'faq', text: 'Frequently Asked Questions' },
       { type: 'question', text: 'How long do retaining walls last?' },
       { type: 'answer', text: 'With proper construction and drainage, poured concrete and concrete block retaining walls last 40 to 50 years or more. Natural stone walls can last 50+ years. Timber walls have the shortest lifespan at 15 to 20 years before rot compromises their strength. The single biggest factor in longevity is drainage. Walls without adequate drainage behind them fail dramatically sooner regardless of material.' },
@@ -320,7 +321,7 @@ const blogPosts = {
       { type: 'paragraph', text: 'Concrete repair costs can add up, especially when combined with other home repairs. At Reliable Solutions Atlanta, we partner with GreenSky® to offer flexible financing options. Plans start at 0% interest, making it easier to address concrete problems before they get worse, and more expensive. Ask about financing when you schedule your free estimate.' },
       { type: 'heading', text: 'Getting an Accurate Estimate' },
       { type: 'paragraph', text: 'Concrete repair pricing varies too much by situation to quote over the phone. A contractor needs to see the actual damage, assess the underlying soil, and determine whether leveling, patching, or replacement is the right fix. Get 2–3 estimates and compare what\'s actually included in each. At Reliable Solutions Atlanta, we provide free inspections and detailed written estimates for all concrete and masonry work. We\'ll explain what your concrete needs, why, and what it will cost. Call 770-895-2039 to schedule yours.' },
-      { type: 'service-link', text: 'Learn more about our Concrete Repair services →', href: '/cocnrete-repair' },
+      { type: 'service-link', text: 'Learn more about our Concrete Repair services →', href: '/concrete-repair' },
       { type: 'faq', text: 'Frequently Asked Questions' },
       { type: 'question', text: 'Is concrete leveling a permanent fix?' },
       { type: 'answer', text: 'Polyurethane foam leveling is a long-lasting solution that typically holds for 10+ years when the underlying drainage issue is also addressed. If water continues to wash out soil beneath the slab, any repair (leveling or replacement) can fail over time. That\'s why addressing drainage is critical alongside the concrete work.' },
@@ -359,7 +360,7 @@ const blogPosts = {
       { type: 'link', text: 'Related: Foundation Settling vs. Structural Damage →', href: '/blog/signs-foundation-settling-vs-structural-damage' },
       { type: 'heading', text: 'Making the Right Decision' },
       { type: 'paragraph', text: 'The only way to know whether your concrete needs leveling or replacement is an in-person inspection. A qualified contractor will assess the slab condition, measure the settlement, evaluate the soil and drainage, and recommend the most cost-effective solution. At Reliable Solutions Atlanta, we provide free concrete inspections and honest assessments. If leveling will solve the problem, we\'ll say so. It saves you money and saves us time. If replacement is the right call, we\'ll explain why. We also offer financing through GreenSky® to help manage the cost of larger projects. Call 770-895-2039 to schedule your free estimate.' },
-      { type: 'service-link', text: 'Learn more about our Concrete Repair services →', href: '/cocnrete-repair' },
+      { type: 'service-link', text: 'Learn more about our Concrete Repair services →', href: '/concrete-repair' },
       { type: 'faq', text: 'Frequently Asked Questions' },
       { type: 'question', text: 'How long does concrete leveling last?' },
       { type: 'answer', text: 'Polyurethane foam leveling typically lasts 10–15 years or longer when combined with proper drainage. The foam itself doesn\'t degrade, but if the underlying soil continues to wash out due to unresolved drainage issues, settling can recur. Addressing the root cause is key to a lasting repair.' },
@@ -399,7 +400,7 @@ const blogPosts = {
       { type: 'link', text: 'Related: Concrete Leveling vs. Replacement: Which Is Right? →', href: '/blog/concrete-leveling-vs-replacement-atlanta' },
       { type: 'heading', text: 'Get a Free Concrete Inspection' },
       { type: 'paragraph', text: 'At Reliable Solutions Atlanta, we inspect your concrete, identify what\'s causing the damage, and recommend the most cost-effective repair. Whether it\'s leveling, crack repair, masonry work, or full replacement, we\'ll give you an honest assessment and a written estimate. We also offer financing through GreenSky® to make repairs more manageable. Don\'t wait for small problems to become big ones. Call 770-895-2039 to schedule your free inspection.' },
-      { type: 'service-link', text: 'Learn more about our Concrete Repair services →', href: '/cocnrete-repair' },
+      { type: 'service-link', text: 'Learn more about our Concrete Repair services →', href: '/concrete-repair' },
     ],
   },
   'signs-you-need-basement-waterproofing': {
@@ -1686,6 +1687,13 @@ export default async function BlogPost({ params }) {
 
   // ── Static post renderer (existing block-based posts) ──
 
+  // Up to 3 more guides from the same topic, so every guide links to its
+  // neighbors (helps readers and gives each post more internal links).
+  const moreGuides = Object.entries(blogPosts)
+    .filter(([s2, p2]) => s2 !== slug && p2.category === post.category && !RETIRED_REDIRECTS[s2] && !REMOVED_SLUGS.includes(s2))
+    .slice(0, 3)
+    .map(([s2, p2]) => ({ slug: s2, title: p2.title }))
+
   const faqItems = post.content
     .map((block, i) => {
       if (block.type === 'question') {
@@ -1873,13 +1881,29 @@ export default async function BlogPost({ params }) {
         </div>
       </section>
 
+      {moreGuides.length > 0 && (
+        <section className="py-12 bg-[#F5F8FC]">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 className="text-2xl font-bold text-[#273373] font-display mb-5">More {post.category} Guides</h2>
+            <div className={'grid gap-4 ' + (moreGuides.length === 3 ? 'md:grid-cols-3' : moreGuides.length === 2 ? 'md:grid-cols-2' : '')}>
+              {moreGuides.map(g => (
+                <Link key={g.slug} href={`/blog/${g.slug}`} className="block bg-white rounded-xl border border-gray-100 p-5 shadow-sm hover:border-[#115997] hover:shadow-md transition-all">
+                  <p className="font-semibold text-[#273373] leading-snug [text-wrap:pretty]">{g.title}</p>
+                  <p className="text-sm font-semibold text-[#115997] mt-2">Read Guide</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Quick & Reliable CTA */}
       <section className="py-12 bg-[#115997]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
               <h2 className="text-3xl md:text-4xl font-bold text-white font-display italic">Quick & Reliable</h2>
-              <p className="text-white/80 mt-1">We are available via email or phone</p>
+              <p className="text-white/80 mt-1">Calls and texts answered 24/7</p>
             </div>
             <a href="tel:770-895-2039" className="inline-flex items-center gap-3 px-8 py-4 bg-[#84d2f2] text-[#273373] rounded-lg font-semibold hover:bg-white transition-all duration-200">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

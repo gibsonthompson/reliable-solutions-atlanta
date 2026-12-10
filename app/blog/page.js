@@ -7,8 +7,9 @@ import { getGeneratedPostsForIndex } from './[slug]/generated-post'
 export const revalidate = 3600
 
 export const metadata = {
-  title: 'Blog',
+  title: 'Waterproofing & Foundation Guides',
   description: 'Waterproofing and foundation repair tips, guides, and news from Reliable Solutions Atlanta. Learn how to protect your home from water damage.',
+  alternates: { canonical: 'https://www.waterhelpme.com/blog' },
 }
 
 const blogPosts = [
@@ -383,7 +384,7 @@ export default async function BlogPage() {
             {allPosts.map((post) => (
               <Link key={post.slug} href={`/blog/${post.slug}`} className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 group">
                 <div className="relative h-48">
-                  <Image src={post.image} alt={post.title} fill className="object-cover group-hover:scale-105 transition-transform duration-300" />
+                  <Image src={post.image} alt={post.title} fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover group-hover:scale-105 transition-transform duration-300" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                   <span className="absolute bottom-4 left-4 text-white text-sm font-medium px-4 py-1.5 bg-[#115997]/90 rounded-full">{post.category}</span>
                 </div>

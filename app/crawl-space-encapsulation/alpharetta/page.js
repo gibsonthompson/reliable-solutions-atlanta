@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Encapsulation in Alpharetta, GA | Free Inspection',
+  title: 'Crawl Space Encapsulation in Alpharetta, GA',
   description: 'Crawl space encapsulation in Alpharetta, GA. Replace failing builder-grade vapor barriers with full encapsulation. Vapor barriers, dehumidifiers, vent sealing. Most projects $4,500-$11,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space encapsulation Alpharetta GA, crawl space vapor barrier North Fulton, crawl space moisture Alpharetta, crawl space sealing Alpharetta Georgia',
-  openGraph: { title: 'Crawl Space Encapsulation in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Seal your Alpharetta crawl space. Replace builder-grade barriers. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-encapsulation/alpharetta', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Crawl Space Encapsulation in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Seal your Alpharetta crawl space. Replace builder-grade barriers. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-encapsulation/alpharetta', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/crawl-space-encapsulation/alpharetta' },
 }
 

@@ -10,7 +10,7 @@ const services = [
   { name: 'Crawl Space Encapsulation', href: '/crawl-space-encapsulation' },
   { name: 'Crawl Space Repair', href: '/crawl-space-repair' },
   { name: 'Crawl Space Waterproofing', href: '/crawl-space-waterproofing' },
-  { name: 'Concrete Repair', href: '/cocnrete-repair' },
+  { name: 'Concrete Repair', href: '/concrete-repair' },
   { name: 'Drainage', href: '/drainage' },
   { name: 'Foundation Repair', href: '/foundation-repair' },
 ]

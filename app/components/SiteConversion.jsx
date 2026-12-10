@@ -13,7 +13,7 @@ const SERVICE_BY_PATH = [
   ['/crawl-space-encapsulation', 'Crawl Space Encapsulation'],
   ['/crawl-space-repair', 'Crawl Space Repair'],
   ['/crawl-space-waterproofing', 'Crawl Space Waterproofing'],
-  ['/cocnrete-repair', 'Concrete Repair'],
+  ['/concrete-repair', 'Concrete Repair'],
   ['/drainage', 'Drainage'],
   ['/foundation-repair', 'Foundation Repair'],
 ]

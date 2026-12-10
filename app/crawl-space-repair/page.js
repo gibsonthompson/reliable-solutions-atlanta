@@ -4,10 +4,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Crawl Space Repair in Atlanta, GA | Free Inspection',
+  title: 'Crawl Space Repair in Atlanta, GA',
   description: 'Crawl space structural repair in Metro Atlanta, GA. Pier replacement, joist sistering, girder repair, floor leveling, and mold remediation. Most projects $2,500-$10,000. BBB A+ rated. Free inspections. 770-895-2039.',
   keywords: ['crawl space repair Atlanta', 'sagging floor repair Georgia', 'floor joist repair Atlanta', 'pier replacement Atlanta', 'crawl space structural repair Metro Atlanta'],
   openGraph: {
+    images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }],
     title: 'Crawl Space Repair in Atlanta, GA | Free Inspection | Reliable Solutions Atlanta',
     description: 'Metro Atlanta crawl space structural repair. Pier replacement, joist sistering, floor leveling. Free inspections. 770-895-2039.',
     url: 'https://www.waterhelpme.com/crawl-space-repair',

@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Drainage Solutions in Stone Mountain, GA | Free Inspection',
+  title: 'Drainage Solutions in Stone Mountain, GA',
   description: 'Drainage solutions in Stone Mountain, GA. French drains, sump pumps, and granite substrata drainage for DeKalb County homes. Most projects $1,500-$7,000. Free inspection. 770-895-2039.',
   keywords: 'drainage Stone Mountain GA, French drain Stone Mountain, yard drainage DeKalb County, standing water Stone Mountain Georgia, granite drainage',
-  openGraph: { title: 'Drainage Solutions in Stone Mountain, GA | Reliable Solutions Atlanta', description: 'Fix yard flooding caused by granite substrata in Stone Mountain. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/stone-mountain', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Drainage Solutions in Stone Mountain, GA | Reliable Solutions Atlanta', description: 'Fix yard flooding caused by granite substrata in Stone Mountain. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/stone-mountain', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/drainage/stone-mountain' },
 }
 

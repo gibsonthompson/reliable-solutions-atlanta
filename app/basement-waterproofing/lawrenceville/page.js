@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Basement Waterproofing in Lawrenceville, GA | Free Inspection',
+  title: 'Basement Waterproofing in Lawrenceville, GA',
   description: 'Basement waterproofing in Lawrenceville, GA. Interior drainage, sump pumps, and exterior waterproofing for Gwinnett County homes. Most projects $3,000-$8,000. Free inspection. 770-895-2039.',
   keywords: 'basement waterproofing Lawrenceville GA, basement waterproofing Gwinnett County, wet basement Lawrenceville, basement leak repair Lawrenceville Georgia',
-  openGraph: { title: 'Basement Waterproofing in Lawrenceville, GA | Reliable Solutions Atlanta', description: 'Stop basement water damage in your Lawrenceville home. Interior drainage, sump pumps, crack sealing. Free inspection. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/lawrenceville', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Basement Waterproofing in Lawrenceville, GA | Reliable Solutions Atlanta', description: 'Stop basement water damage in your Lawrenceville home. Interior drainage, sump pumps, crack sealing. Free inspection. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/lawrenceville', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/basement-waterproofing/lawrenceville' },
 }
 

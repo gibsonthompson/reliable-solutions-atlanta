@@ -22,6 +22,7 @@ export async function generateMetadata({ params }) {
       canonical: `https://www.waterhelpme.com/service-area/${city}`,
     },
     openGraph: {
+      images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }],
       title: data.metaTitle,
       description: data.metaDescription,
       url: `https://www.waterhelpme.com/service-area/${city}`,
@@ -89,7 +90,7 @@ export default async function CityPage({ params }) {
     },
     {
       name: 'Concrete Repair',
-      href: '/cocnrete-repair',
+      href: '/concrete-repair',
       description: `Concrete leveling, crack repair, and restoration for driveways, patios, sidewalks, and garage floors throughout ${data.name} and surrounding areas.`,
       icon: (
         <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -99,32 +100,31 @@ export default async function CityPage({ params }) {
     },
   ]
 
-  // JSON-LD schema for local business + service area
+  // JSON-LD: this page is about the one business (defined site-wide with
+  // @id #business) serving this city, not a second business of its own.
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'HomeAndConstructionBusiness',
-    name: 'Reliable Solutions Atlanta',
-    url: `https://www.waterhelpme.com/service-area/${city}`,
-    telephone: '+1-770-895-2039',
-    email: 'rsolrepair@gmail.com',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: '1361 Middleburg Hunt',
-      addressLocality: 'Lawrenceville',
-      addressRegion: 'GA',
-      postalCode: '30043',
-      addressCountry: 'US',
-    },
-    areaServed: {
-      '@type': 'City',
-      name: data.name,
-      containedInPlace: {
-        '@type': 'AdministrativeArea',
-        name: data.county,
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': `https://www.waterhelpme.com/service-area/${city}#webpage`,
+        url: `https://www.waterhelpme.com/service-area/${city}`,
+        name: data.metaTitle || `Waterproofing & Foundation Repair in ${data.name}, GA`,
+        description: data.metaDescription,
+        about: { '@id': 'https://www.waterhelpme.com/#business' },
       },
-    },
-    description: data.metaDescription,
-    priceRange: '$$',
+      {
+        '@type': 'Service',
+        name: `Waterproofing and foundation repair in ${data.name}, GA`,
+        provider: { '@id': 'https://www.waterhelpme.com/#business' },
+        areaServed: {
+          '@type': 'City',
+          name: data.name,
+          containedInPlace: { '@type': 'AdministrativeArea', name: data.county },
+        },
+        serviceType: ['Basement waterproofing', 'Foundation repair', 'Crawl space encapsulation', 'Crawl space repair', 'Drainage', 'Concrete repair'],
+      },
+    ],
   }
 
   return (
@@ -240,14 +240,14 @@ export default async function CityPage({ params }) {
             {services.map((service) => (
               <Link
                 key={service.href}
-                href={service.href}
+                href={`${service.href}/${city}`}
                 className="group bg-gray-50 rounded-xl p-6 hover:bg-[#273373] transition-all duration-300 border border-gray-100 hover:border-[#273373]"
               >
                 <div className="text-[#115997] group-hover:text-[#84d2f2] mb-4 transition-colors">
                   {service.icon}
                 </div>
                 <h3 className="text-lg font-bold text-[#273373] group-hover:text-white mb-2 transition-colors">
-                  {service.name}
+                  {service.name} in {data.name}
                 </h3>
                 <p className="text-gray-600 group-hover:text-white/70 text-sm leading-relaxed transition-colors">
                   {service.description}

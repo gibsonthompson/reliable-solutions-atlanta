@@ -3,8 +3,9 @@ import Footer from '../components/Footer'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Service Areas',
+  title: 'Service Areas in Metro Atlanta',
   description: 'Reliable Solutions Atlanta serves Metro Atlanta including Lawrenceville, Marietta, Roswell, Alpharetta, Decatur, Sandy Springs, Stone Mountain, and surrounding areas. 770-895-2039',
+  alternates: { canonical: 'https://www.waterhelpme.com/service-area' },
 }
 
 export default function ServiceAreaPage() {
@@ -129,7 +130,7 @@ export default function ServiceAreaPage() {
               <h2 className="text-3xl md:text-4xl font-bold text-white font-display italic">
                 Quick &amp; Reliable
               </h2>
-              <p className="text-white/80 mt-1">We are available via email or phone</p>
+              <p className="text-white/80 mt-1">Calls and texts answered 24/7</p>
             </div>
             <a
               href="tel:770-895-2039"

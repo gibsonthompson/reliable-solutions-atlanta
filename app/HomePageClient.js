@@ -16,7 +16,7 @@ export default function HomePageClient() {
     { name: 'Crawl Space Encapsulation', href: '/crawl-space-encapsulation' },
     { name: 'Crawl Space Repair', href: '/crawl-space-repair' },
     { name: 'Crawl Space Waterproofing', href: '/crawl-space-waterproofing' },
-    { name: 'Concrete Repair', href: '/cocnrete-repair' },
+    { name: 'Concrete Repair', href: '/concrete-repair' },
     { name: 'Drainage', href: '/drainage' },
     { name: 'Foundation Repair', href: '/foundation-repair' },
   ]
@@ -191,7 +191,7 @@ export default function HomePageClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {serviceCards.map((service) => (
               <Link key={service.href} href={service.href} className="group bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 border border-gray-100">
-                <div className="relative h-48 overflow-hidden"><Image src={service.image} alt={service.title} fill className="object-cover group-hover:scale-105 transition-transform duration-300" /></div>
+                <div className="relative h-48 overflow-hidden"><Image src={service.image} alt={service.title} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover group-hover:scale-105 transition-transform duration-300" /></div>
                 <div className="p-5">
                   <h3 className="font-bold text-lg text-[#273373] mb-2 group-hover:text-[#115997] transition-colors">{service.title}</h3>
                   <p className="text-gray-600 text-sm leading-relaxed">{service.description}</p>

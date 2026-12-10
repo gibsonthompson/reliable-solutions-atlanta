@@ -4,8 +4,9 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'About Us',
+  title: 'About Our Family Business',
   description: 'Reliable Solutions Atlanta is a family owned waterproofing and foundation repair company with 20+ years experience. Serving Metro Atlanta since 2015. 770-895-2039',
+  alternates: { canonical: 'https://www.waterhelpme.com/about' },
 }
 
 export default function AboutPage() {
@@ -57,7 +58,7 @@ export default function AboutPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-[#273373] font-display mb-4">
-              Discover our story
+              About Reliable Solutions Atlanta
             </h1>
             <div className="w-64 h-1.5 bg-gradient-to-r from-[#115997] to-[#84d2f2] mx-auto rounded-full"></div>
           </div>
@@ -75,6 +76,7 @@ export default function AboutPage() {
             <div className="relative h-[400px] rounded-2xl overflow-hidden shadow-2xl">
               <Image
                 src="/images/reliable-solutions-atlanta-fleet.png"
+                sizes="(min-width: 1024px) 50vw, 100vw"
                 alt="Reliable Solutions Atlanta service vehicles"
                 fill
                 className="object-cover"
@@ -88,6 +90,7 @@ export default function AboutPage() {
               <div className="relative h-[300px] rounded-xl overflow-hidden shadow-lg">
                 <Image
                   src="/images/portfolio/crawl-space-encapsulation-vapor-barrier.png"
+                  sizes="(min-width: 1024px) 25vw, 50vw"
                   alt="Crawl space encapsulation with vapor barrier installation"
                   fill
                   className="object-cover"
@@ -96,6 +99,7 @@ export default function AboutPage() {
               <div className="relative h-[300px] rounded-xl overflow-hidden shadow-lg">
                 <Image
                   src="/images/portfolio/crawl-space-mold-remediation.png"
+                  sizes="(min-width: 1024px) 25vw, 50vw"
                   alt="Crawl space mold remediation work"
                   fill
                   className="object-cover"
@@ -150,6 +154,50 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Company Facts: plain, checkable facts that people and AI search tools quote */}
+      <section className="py-14 md:py-20 bg-[#F5F8FC]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl md:text-4xl font-bold text-[#273373] font-display text-center mb-3 [text-wrap:balance]">Reliable Solutions Atlanta At A Glance</h2>
+          <p className="text-gray-600 text-center max-w-2xl mx-auto mb-10 [text-wrap:pretty]">The basics about who we are, what we do and where we work.</p>
+          <dl className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              ['Company', 'Reliable Solutions Atlanta LLC, family owned and operated'],
+              ['Founded', '2015, with over 20 years of hands-on experience'],
+              ['Owner', 'Alex Lopez'],
+              ['Based In', 'Lawrenceville, GA (Gwinnett County)'],
+              ['Phone', '770-895-2039, calls and texts answered 24/7'],
+              ['Email', 'k.lopez@waterhelpme.com'],
+              ['Credentials', 'BBB A+ accredited, IICRC certified, licensed and insured'],
+              ['Estimates', 'Free inspections, financing available'],
+            ].map(([k, v]) => (
+              <div key={k} className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
+                <dt className="text-xs font-bold uppercase tracking-wide text-[#115997]">{k}</dt>
+                <dd className="text-gray-800 font-semibold mt-1.5 leading-snug">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="grid lg:grid-cols-2 gap-4 mt-4">
+            <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#115997] mb-3">Services</p>
+              <div className="flex flex-wrap gap-2">
+                {[['Basement Waterproofing', '/basement-waterproofing'], ['Foundation Repair', '/foundation-repair'], ['Crawl Space Encapsulation', '/crawl-space-encapsulation'], ['Crawl Space Repair', '/crawl-space-repair'], ['Crawl Space Waterproofing', '/crawl-space-waterproofing'], ['Drainage And French Drains', '/drainage'], ['Concrete Repair', '/concrete-repair']].map(([n, h]) => (
+                  <Link key={n} href={h} className="px-3 py-1.5 rounded-full bg-[#115997]/10 text-[#115997] text-sm font-semibold hover:bg-[#115997] hover:text-white transition-colors">{n}</Link>
+                ))}
+              </div>
+            </div>
+            <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#115997] mb-3">Areas We Serve</p>
+              <div className="flex flex-wrap gap-2">
+                {[['Lawrenceville', '/service-area/lawrenceville'], ['Marietta', '/service-area/marietta'], ['Roswell', '/service-area/roswell'], ['Alpharetta', '/service-area/alpharetta'], ['Decatur', '/service-area/decatur'], ['Sandy Springs', '/service-area/sandy-springs'], ['Stone Mountain', '/service-area/stone-mountain'], ['All Of Metro Atlanta', '/service-area']].map(([n, h]) => (
+                  <Link key={n} href={h} className="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-sm font-semibold hover:bg-emerald-600 hover:text-white transition-colors">{n}</Link>
+                ))}
+              </div>
+              <p className="text-sm text-gray-600 mt-3">Gwinnett, Cobb, Fulton and DeKalb counties.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Quick & Reliable CTA */}
       <section className="py-12 bg-[#115997]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -158,7 +206,7 @@ export default function AboutPage() {
               <h2 className="text-3xl md:text-4xl font-bold text-white font-display italic">
                 Quick & Reliable
               </h2>
-              <p className="text-white/80 mt-1">We are available via email or phone</p>
+              <p className="text-white/80 mt-1">Calls and texts answered 24/7</p>
             </div>
             <a 
               href="tel:770-895-2039"

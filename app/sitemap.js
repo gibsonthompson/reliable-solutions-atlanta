@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
+// Only pages with a real last-changed date carry one. Stamping every page
+// with the deploy date teaches search engines to ignore lastmod entirely.
 export default async function sitemap() {
   const baseUrl = 'https://www.waterhelpme.com'
 
@@ -20,7 +22,7 @@ export default async function sitemap() {
           .eq('status', 'published')
         generatedBlogPosts = (posts || []).map(p => ({
           url: `${baseUrl}/blog/${p.slug}`,
-          lastModified: new Date(p.updated_at || p.publish_date || Date.now()),
+          ...((p.updated_at || p.publish_date) ? { lastModified: new Date(p.updated_at || p.publish_date) } : {}),
           changeFrequency: 'monthly',
           priority: 0.7,
         }))
@@ -32,120 +34,120 @@ export default async function sitemap() {
     // =============================================
     // MAIN PAGES
     // =============================================
-    { url: baseUrl, lastModified: new Date(), changeFrequency: 'weekly', priority: 1 },
-    { url: `${baseUrl}/about`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/our-services`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/contact`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    { url: baseUrl, changeFrequency: 'weekly', priority: 1 },
+    { url: `${baseUrl}/about`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/our-services`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/contact`, changeFrequency: 'monthly', priority: 0.9 },
 
     // =============================================
     // SERVICE PAGES
     // =============================================
-    { url: `${baseUrl}/basement-waterproofing`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/foundation-repair`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-encapsulation`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-repair`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-waterproofing`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/cocnrete-repair`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/drainage`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/basement-waterproofing`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/foundation-repair`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-encapsulation`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-repair`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-waterproofing`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/concrete-repair`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/drainage`, changeFrequency: 'monthly', priority: 0.9 },
 
     // =============================================
     // FOUNDATION REPAIR - CITY PAGES
     // =============================================
-    { url: `${baseUrl}/foundation-repair/lawrenceville`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/foundation-repair/marietta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/foundation-repair/roswell`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/foundation-repair/alpharetta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/foundation-repair/decatur`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/foundation-repair/sandy-springs`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/foundation-repair/stone-mountain`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/foundation-repair/lawrenceville`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/foundation-repair/marietta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/foundation-repair/roswell`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/foundation-repair/alpharetta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/foundation-repair/decatur`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/foundation-repair/sandy-springs`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/foundation-repair/stone-mountain`, changeFrequency: 'monthly', priority: 0.9 },
 
     // =============================================
     // BASEMENT WATERPROOFING - CITY PAGES
     // =============================================
-    { url: `${baseUrl}/basement-waterproofing/lawrenceville`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/basement-waterproofing/marietta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/basement-waterproofing/roswell`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/basement-waterproofing/alpharetta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/basement-waterproofing/decatur`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/basement-waterproofing/sandy-springs`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/basement-waterproofing/stone-mountain`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/basement-waterproofing/lawrenceville`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/basement-waterproofing/marietta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/basement-waterproofing/roswell`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/basement-waterproofing/alpharetta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/basement-waterproofing/decatur`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/basement-waterproofing/sandy-springs`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/basement-waterproofing/stone-mountain`, changeFrequency: 'monthly', priority: 0.9 },
 
     // =============================================
     // DRAINAGE - CITY PAGES
     // =============================================
-    { url: `${baseUrl}/drainage/lawrenceville`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/drainage/marietta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/drainage/roswell`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/drainage/alpharetta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/drainage/decatur`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/drainage/sandy-springs`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/drainage/stone-mountain`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/drainage/lawrenceville`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/drainage/marietta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/drainage/roswell`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/drainage/alpharetta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/drainage/decatur`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/drainage/sandy-springs`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/drainage/stone-mountain`, changeFrequency: 'monthly', priority: 0.9 },
 
     // =============================================
     // CRAWL SPACE ENCAPSULATION - CITY PAGES
     // =============================================
-    { url: `${baseUrl}/crawl-space-encapsulation/lawrenceville`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-encapsulation/marietta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-encapsulation/roswell`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-encapsulation/alpharetta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-encapsulation/decatur`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-encapsulation/sandy-springs`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-encapsulation/stone-mountain`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-encapsulation/lawrenceville`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-encapsulation/marietta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-encapsulation/roswell`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-encapsulation/alpharetta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-encapsulation/decatur`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-encapsulation/sandy-springs`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-encapsulation/stone-mountain`, changeFrequency: 'monthly', priority: 0.9 },
 
     // =============================================
     // CRAWL SPACE WATERPROOFING - CITY PAGES
     // =============================================
-    { url: `${baseUrl}/crawl-space-waterproofing/lawrenceville`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-waterproofing/marietta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-waterproofing/roswell`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-waterproofing/alpharetta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-waterproofing/decatur`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-waterproofing/sandy-springs`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-waterproofing/stone-mountain`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-waterproofing/lawrenceville`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-waterproofing/marietta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-waterproofing/roswell`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-waterproofing/alpharetta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-waterproofing/decatur`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-waterproofing/sandy-springs`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-waterproofing/stone-mountain`, changeFrequency: 'monthly', priority: 0.9 },
 
     // =============================================
     // CRAWL SPACE REPAIR - CITY PAGES
     // =============================================
-    { url: `${baseUrl}/crawl-space-repair/lawrenceville`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-repair/marietta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-repair/roswell`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-repair/alpharetta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-repair/decatur`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-repair/sandy-springs`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/crawl-space-repair/stone-mountain`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-repair/lawrenceville`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-repair/marietta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-repair/roswell`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-repair/alpharetta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-repair/decatur`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-repair/sandy-springs`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/crawl-space-repair/stone-mountain`, changeFrequency: 'monthly', priority: 0.9 },
 
     // =============================================
     // CONCRETE REPAIR - CITY PAGES
     // =============================================
-    { url: `${baseUrl}/cocnrete-repair/lawrenceville`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/cocnrete-repair/marietta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/cocnrete-repair/roswell`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/cocnrete-repair/alpharetta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/cocnrete-repair/decatur`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/cocnrete-repair/sandy-springs`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/cocnrete-repair/stone-mountain`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/concrete-repair/lawrenceville`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/concrete-repair/marietta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/concrete-repair/roswell`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/concrete-repair/alpharetta`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/concrete-repair/decatur`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/concrete-repair/sandy-springs`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/concrete-repair/stone-mountain`, changeFrequency: 'monthly', priority: 0.9 },
 
     // =============================================
     // SERVICE AREA PAGES
     // =============================================
-    { url: `${baseUrl}/service-area`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${baseUrl}/service-area/lawrenceville`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/service-area/marietta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/service-area/roswell`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/service-area/alpharetta`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/service-area/decatur`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/service-area/sandy-springs`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${baseUrl}/service-area/stone-mountain`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/service-area`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${baseUrl}/service-area/lawrenceville`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/service-area/marietta`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/service-area/roswell`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/service-area/alpharetta`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/service-area/decatur`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/service-area/sandy-springs`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${baseUrl}/service-area/stone-mountain`, changeFrequency: 'monthly', priority: 0.8 },
 
     // =============================================
     // OTHER PAGES
     // =============================================
-    { url: `${baseUrl}/portfolio`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${baseUrl}/portfolio`, changeFrequency: 'weekly', priority: 0.7 },
 
     // =============================================
     // BLOG INDEX
     // =============================================
-    { url: `${baseUrl}/blog`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${baseUrl}/blog`, changeFrequency: 'weekly', priority: 0.8 },
 
     // =============================================
     // BLOG POSTS - Static (38 existing)

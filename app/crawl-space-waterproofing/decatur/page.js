@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Waterproofing in Decatur, GA | Free Inspection',
+  title: 'Crawl Space Waterproofing in Decatur, GA',
   description: 'Crawl space waterproofing in Decatur, GA. Stop water in historic home crawl spaces. Interior drainage, sump pumps, vapor barriers for DeKalb County homes. Most projects $3,500-$10,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space waterproofing Decatur GA, crawl space water DeKalb County, wet crawl space Decatur, historic home crawl space waterproofing Decatur Georgia',
-  openGraph: { title: 'Crawl Space Waterproofing in Decatur, GA | Reliable Solutions Atlanta', description: 'Stop water in your Decatur crawl space. Historic home specialists. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-waterproofing/decatur', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Crawl Space Waterproofing in Decatur, GA | Reliable Solutions Atlanta', description: 'Stop water in your Decatur crawl space. Historic home specialists. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-waterproofing/decatur', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/crawl-space-waterproofing/decatur' },
 }
 

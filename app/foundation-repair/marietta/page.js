@@ -4,10 +4,11 @@ import Footer from '../../components/Footer'
 import Image from 'next/image'
 
 export const metadata = {
-  title: 'Foundation Repair in Marietta, GA | Free Inspection',
+  title: 'Foundation Repair in Marietta, GA',
   description: 'Foundation repair services in Marietta, GA. Pier installation, wall stabilization, and crack repair for Cobb County homes. Historic and modern homes. Free inspection. Call 770-895-2039.',
   keywords: 'foundation repair Marietta GA, foundation repair Cobb County, foundation crack repair Marietta, pier and beam repair Marietta Georgia',
   openGraph: {
+    images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }],
     title: 'Foundation Repair in Marietta, GA | Reliable Solutions Atlanta',
     description: 'Expert foundation repair for Marietta and Cobb County homes from historic districts to newer subdivisions. Free inspections. 770-895-2039.',
     url: 'https://www.waterhelpme.com/foundation-repair/marietta',

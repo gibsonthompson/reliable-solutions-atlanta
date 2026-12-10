@@ -18,16 +18,9 @@ export const metadata = {
     address: false,
     telephone: false,
   },
-  manifest: '/manifest.json',
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'default',
-    title: 'RSA Admin',
-  },
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://www.waterhelpme.com',
     siteName: 'Reliable Solutions Atlanta',
     title: 'Reliable Solutions Atlanta | Waterproofing & Foundation Repair',
     description: 'Family owned, 20+ years experience. 5-star rated on Google. We fix wet basements, crawl spaces, drainage, and foundation problems across Metro Atlanta (permanently). Free same-week inspections.',
@@ -57,9 +50,9 @@ export const metadata = {
       'max-snippet': -1,
     },
   },
-  alternates: {
-    canonical: 'https://www.waterhelpme.com',
-  },
+  // No site-wide canonical here: each page declares its own. A canonical set
+  // at this level leaks onto every page that forgets one and tells Google
+  // that page is a copy of the homepage.
 }
 
 export default function RootLayout({ children }) {
@@ -69,23 +62,20 @@ export default function RootLayout({ children }) {
     '@id': 'https://www.waterhelpme.com/#business',
     name: 'Reliable Solutions Atlanta',
     image: 'https://www.waterhelpme.com/images/og-image.jpg',
-    logo: 'https://www.waterhelpme.com/images/og-image.jpg',
+    logo: 'https://www.waterhelpme.com/images/logo.png',
     url: 'https://www.waterhelpme.com',
     telephone: '+1-770-895-2039',
-    email: 'rsolrepair@gmail.com',
-    description: 'Atlanta\'s trusted waterproofing and foundation repair experts. Family owned with 20+ years experience.',
+    email: 'k.lopez@waterhelpme.com',
+    description: 'Family-owned basement waterproofing, foundation repair, crawl space, drainage and concrete repair company serving Metro Atlanta. Founded in 2015 with over 20 years of hands-on experience. Free inspections, answering calls 24/7.',
+    foundingDate: '2015',
+    // Service-area business run from a home, so the street is not published
+    // (matches the hidden address on Nextdoor and Google's guidance).
     address: {
       '@type': 'PostalAddress',
-      streetAddress: '1361 Middleburg Hunt',
       addressLocality: 'Lawrenceville',
       addressRegion: 'GA',
       postalCode: '30043',
       addressCountry: 'US',
-    },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: 33.9562,
-      longitude: -83.9880,
     },
     areaServed: [
       { '@type': 'City', name: 'Atlanta' },
@@ -111,9 +101,22 @@ export default function RootLayout({ children }) {
     priceRange: '$$',
     paymentAccepted: ['Cash', 'Credit Card', 'Financing'],
     currenciesAccepted: 'USD',
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: '+1-770-895-2039',
+      contactType: 'customer service',
+      areaServed: 'US-GA',
+      hoursAvailable: { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59' },
+    },
+    knowsAbout: ['Basement waterproofing', 'Foundation repair', 'Crawl space encapsulation', 'Crawl space repair', 'French drains', 'Yard drainage', 'Sump pumps', 'Concrete repair', 'Mold remediation'],
     sameAs: [
       'https://www.facebook.com/myreliablesol',
+      'https://nextdoor.com/page/reliable-solutions-atlanta-llc-lawrenceville-ga/',
+      'https://www.yelp.com/biz/reliable-solutions-atlanta-lawrenceville',
+      'https://www.homeadvisor.com/rated.ReliableSolutions.97608217.html',
+      'https://www.bbb.org/us/ga/lawrenceville/profile/basement-waterproofing/reliable-solutions-atlanta-llc-0443-28134092',
     ],
+    founder: { '@type': 'Person', name: 'Alex Lopez' },
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'Waterproofing & Foundation Services',
@@ -134,10 +137,6 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="apple-touch-icon" href="/images/icon-192.png" />
         <link rel="apple-touch-icon" sizes="512x512" href="/images/icon-512.png" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="RSA Admin" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

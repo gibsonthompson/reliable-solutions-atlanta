@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Drainage Solutions in Alpharetta, GA | Free Inspection',
+  title: 'Drainage Solutions in Alpharetta, GA',
   description: 'Drainage solutions in Alpharetta, GA. French drains, yard grading, downspout routing, and sump pumps for North Fulton subdivisions. Most projects $2,000-$8,000. Free inspection. 770-895-2039.',
   keywords: 'drainage Alpharetta GA, French drain Alpharetta, yard drainage North Fulton, standing water yard Alpharetta Georgia',
-  openGraph: { title: 'Drainage Solutions in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Fix yard flooding in your Alpharetta subdivision. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/alpharetta', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Drainage Solutions in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Fix yard flooding in your Alpharetta subdivision. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/alpharetta', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/drainage/alpharetta' },
 }
 
@@ -126,7 +127,7 @@ export default function DrainageAlpharetta() {
             {[
               { title: 'Foundation Repair', href: '/foundation-repair/alpharetta', desc: 'Settling fill soil causes both drainage and foundation problems. Address the drainage to protect the repair.' },
               { title: 'Basement Waterproofing', href: '/basement-waterproofing/alpharetta', desc: 'Interior drainage for Alpharetta basements where exterior corrections alone are not enough.' },
-              { title: 'Concrete Repair', href: '/cocnrete-repair', desc: 'Fix cracked driveways, patios, and walkways damaged by poor drainage and soil settlement.' },
+              { title: 'Concrete Repair', href: '/concrete-repair', desc: 'Fix cracked driveways, patios, and walkways damaged by poor drainage and soil settlement.' },
             ].map((s, i) => (<Link key={i} href={s.href} className="bg-white rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow group"><h3 className="font-semibold text-[#273373] mb-2 group-hover:text-[#115997] transition-colors">{s.title}</h3><p className="text-gray-600 text-sm">{s.desc}</p></Link>))}
           </div>
         </div>

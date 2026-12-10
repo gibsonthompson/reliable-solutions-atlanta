@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Encapsulation in Decatur, GA | Free Inspection',
+  title: 'Crawl Space Encapsulation in Decatur, GA',
   description: 'Crawl space encapsulation in Decatur, GA. Specialists in historic home crawl spaces with original dirt floors. Vapor barriers, structural repair, dehumidification. Most projects $5,000-$15,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space encapsulation Decatur GA, crawl space vapor barrier DeKalb County, crawl space moisture Decatur, historic home crawl space Decatur Georgia',
-  openGraph: { title: 'Crawl Space Encapsulation in Decatur, GA | Reliable Solutions Atlanta', description: 'Seal your Decatur historic crawl space. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-encapsulation/decatur', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Crawl Space Encapsulation in Decatur, GA | Reliable Solutions Atlanta', description: 'Seal your Decatur historic crawl space. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-encapsulation/decatur', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/crawl-space-encapsulation/decatur' },
 }
 

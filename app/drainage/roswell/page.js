@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Drainage Solutions in Roswell, GA | Free Inspection',
+  title: 'Drainage Solutions in Roswell, GA',
   description: 'Drainage solutions in Roswell, GA. French drains, creek overflow management, root-damaged drain replacement, and grading for North Fulton homes. Most projects $3,000-$10,000. Free inspection. 770-895-2039.',
   keywords: 'drainage Roswell GA, French drain Roswell, yard drainage North Fulton, standing water yard Roswell Georgia, creek flooding Roswell',
-  openGraph: { title: 'Drainage Solutions in Roswell, GA | Reliable Solutions Atlanta', description: 'Fix yard flooding and protect your Roswell home investment. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/roswell', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Drainage Solutions in Roswell, GA | Reliable Solutions Atlanta', description: 'Fix yard flooding and protect your Roswell home investment. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/roswell', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/drainage/roswell' },
 }
 

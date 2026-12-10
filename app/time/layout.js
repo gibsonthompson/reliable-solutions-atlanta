@@ -2,6 +2,8 @@ import TimeShell from './TimeShell'
 
 export const metadata = {
   title: 'Clock',
+  // Staff time clock: keep it out of search results.
+  robots: { index: false, follow: false },
   manifest: '/time-manifest.json',
   appleWebApp: {
     capable: true,

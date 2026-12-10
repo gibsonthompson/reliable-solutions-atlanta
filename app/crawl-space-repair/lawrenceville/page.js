@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Repair in Lawrenceville, GA | Free Inspection',
+  title: 'Crawl Space Repair in Lawrenceville, GA',
   description: 'Crawl space repair in Lawrenceville, GA. Joist sistering, pier replacement, girder repair, and subfloor leveling for Gwinnett County homes. Most projects $2,500-$8,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space repair Lawrenceville GA, crawl space structural repair Gwinnett County, floor joist repair Lawrenceville, sagging floor repair Lawrenceville Georgia',
-  openGraph: { title: 'Crawl Space Repair in Lawrenceville, GA | Reliable Solutions Atlanta', description: 'Fix sagging floors and structural damage in your Lawrenceville crawl space. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-repair/lawrenceville', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Crawl Space Repair in Lawrenceville, GA | Reliable Solutions Atlanta', description: 'Fix sagging floors and structural damage in your Lawrenceville crawl space. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-repair/lawrenceville', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/crawl-space-repair/lawrenceville' },
 }
 

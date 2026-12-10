@@ -4,10 +4,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Basement Waterproofing in Atlanta, GA | Free Inspection',
+  title: 'Basement Waterproofing in Atlanta, GA',
   description: 'Basement waterproofing in Metro Atlanta, GA. Interior French drains, sump pumps, exterior membranes, crack injection, and wall stabilization. Most projects $3,000-$12,000. BBB A+ rated. Free inspections. 770-895-2039.',
   keywords: ['basement waterproofing Atlanta', 'wet basement Atlanta', 'basement French drain Georgia', 'basement sump pump Atlanta', 'interior waterproofing Metro Atlanta', 'exterior waterproofing Atlanta'],
   openGraph: {
+    images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }],
     title: 'Basement Waterproofing in Atlanta, GA | Free Inspection | Reliable Solutions Atlanta',
     description: 'Metro Atlanta basement waterproofing. Interior and exterior solutions. Free inspections. 770-895-2039.',
     url: 'https://www.waterhelpme.com/basement-waterproofing',

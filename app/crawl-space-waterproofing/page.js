@@ -4,10 +4,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Crawl Space Waterproofing in Atlanta, GA | Free Inspection',
+  title: 'Crawl Space Waterproofing in Atlanta, GA',
   description: 'Crawl space waterproofing in Metro Atlanta, GA. Interior drainage, sump pumps, vapor barriers, and wall membrane systems. Most projects $3,000-$10,000. BBB A+ rated. Free inspections. 770-895-2039.',
   keywords: ['crawl space waterproofing Atlanta', 'crawl space water Atlanta', 'wet crawl space Georgia', 'crawl space drainage Atlanta', 'crawl space sump pump Atlanta'],
   openGraph: {
+    images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }],
     title: 'Crawl Space Waterproofing in Atlanta, GA | Free Inspection | Reliable Solutions Atlanta',
     description: 'Stop water in your Metro Atlanta crawl space. Interior drainage, sump pumps, vapor barriers. Free inspections. 770-895-2039.',
     url: 'https://www.waterhelpme.com/crawl-space-waterproofing',

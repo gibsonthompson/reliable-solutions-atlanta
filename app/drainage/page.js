@@ -4,10 +4,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Drainage Solutions in Atlanta, GA | Free Inspection',
+  title: 'Drainage Solutions in Atlanta, GA',
   description: 'Drainage solutions in Metro Atlanta, GA. French drains, sump pumps, yard grading, downspout routing, and retaining wall drainage. Most projects $2,000-$8,000. BBB A+ rated. Free inspections. 770-895-2039.',
   keywords: ['drainage Atlanta', 'French drain Atlanta', 'yard drainage Georgia', 'sump pump Atlanta', 'drainage solutions Metro Atlanta', 'standing water yard Atlanta'],
   openGraph: {
+    images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }],
     title: 'Drainage Solutions in Atlanta, GA | Free Inspection | Reliable Solutions Atlanta',
     description: 'Metro Atlanta drainage specialists. French drains, sump pumps, grading, downspout routing. Free inspections. 770-895-2039.',
     url: 'https://www.waterhelpme.com/drainage',

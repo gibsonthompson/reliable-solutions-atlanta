@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Repair in Decatur, GA | Free Inspection',
+  title: 'Crawl Space Repair in Decatur, GA',
   description: 'Crawl space repair in Decatur, GA. Replace century-old piers, repair rotted joists, and level floors in historic DeKalb County homes. Most projects $4,000-$12,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space repair Decatur GA, pier replacement Decatur, floor joist repair DeKalb County, sagging floor repair Decatur Georgia, historic home structural repair',
-  openGraph: { title: 'Crawl Space Repair in Decatur, GA | Reliable Solutions Atlanta', description: 'Restore structural integrity to your Decatur crawl space. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-repair/decatur', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Crawl Space Repair in Decatur, GA | Reliable Solutions Atlanta', description: 'Restore structural integrity to your Decatur crawl space. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-repair/decatur', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/crawl-space-repair/decatur' },
 }
 

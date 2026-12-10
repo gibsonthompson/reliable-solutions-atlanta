@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Basement Waterproofing in Alpharetta, GA | Free Inspection',
+  title: 'Basement Waterproofing in Alpharetta, GA',
   description: 'Basement waterproofing in Alpharetta, GA. Interior drainage, crack repair, and sump pump installation for North Fulton homes. Most projects $3,000-$9,000. Free inspection. 770-895-2039.',
   keywords: 'basement waterproofing Alpharetta GA, basement waterproofing North Fulton, wet basement Alpharetta, basement leak repair Alpharetta Georgia',
-  openGraph: { title: 'Basement Waterproofing in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Stop basement water in your Alpharetta home. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/alpharetta', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Basement Waterproofing in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Stop basement water in your Alpharetta home. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/alpharetta', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/basement-waterproofing/alpharetta' },
 }
 

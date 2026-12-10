@@ -31,7 +31,7 @@ export const cityData = {
     neighborhoods: ['Five Forks', 'Summerour', 'Harbins', 'Mountain Park', 'Grayson', 'Dacula', 'Auburn'],
     nearbyAreas: ['Lilburn', 'Snellville', 'Suwanee', 'Duluth', 'Buford'],
     commonHomeTypes: 'Lawrenceville features a mix of 1990s\u20132000s-era subdivisions with full basements and split-level homes, plus newer construction in communities like Archer and Hamilton Mill. Many of these homes have walkout basements built into Gwinnett\u2019s rolling hills, making them particularly susceptible to water intrusion on the downhill side.',
-    localStats: 'As the county seat of Gwinnett County and home to our headquarters at 1361 Middleburg Hunt, we\u2019ve completed more waterproofing projects in Lawrenceville than any other city we serve. Our average response time for Lawrenceville calls is under 2 hours.',
+    localStats: 'As the county seat of Gwinnett County and home to our headquarters, we\u2019ve completed more waterproofing projects in Lawrenceville than any other city we serve. Our average response time for Lawrenceville calls is under 2 hours.',
   },
   'marietta': {
     name: 'Marietta',

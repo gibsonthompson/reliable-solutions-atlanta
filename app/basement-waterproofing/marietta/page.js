@@ -3,10 +3,11 @@ import Footer from '../../components/Footer'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Basement Waterproofing in Marietta, GA | Free Inspection',
+  title: 'Basement Waterproofing in Marietta, GA',
   description: 'Basement waterproofing in Marietta, GA. Walk-out basement specialists for Cobb County hillside homes. Interior drainage, exterior membrane, sump pumps. Free inspection. 770-895-2039.',
   keywords: 'basement waterproofing Marietta GA, basement waterproofing Cobb County, wet basement Marietta, walk-out basement waterproofing Marietta Georgia',
-  openGraph: { title: 'Basement Waterproofing in Marietta, GA | Reliable Solutions Atlanta', description: 'Stop water in your Marietta basement. Walk-out basement specialists. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/marietta', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Basement Waterproofing in Marietta, GA | Reliable Solutions Atlanta', description: 'Stop water in your Marietta basement. Walk-out basement specialists. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/marietta', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/basement-waterproofing/marietta' },
 }
 

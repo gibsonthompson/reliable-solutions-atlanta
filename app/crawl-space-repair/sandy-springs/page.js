@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Crawl Space Repair in Sandy Springs, GA | Free Inspection',
+  title: 'Crawl Space Repair in Sandy Springs, GA',
   description: 'Crawl space repair in Sandy Springs, GA. Pier replacement, joist sistering, and floor leveling for 1960s-1980s ranches and split-levels. Most projects $2,500-$9,000. Free inspection. 770-895-2039.',
   keywords: 'crawl space repair Sandy Springs GA, floor joist repair Sandy Springs, sagging floor repair Sandy Springs, pier replacement Sandy Springs Georgia',
-  openGraph: { title: 'Crawl Space Repair in Sandy Springs, GA | Reliable Solutions Atlanta', description: 'Fix sagging floors and structural crawl space damage in Sandy Springs. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-repair/sandy-springs', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Crawl Space Repair in Sandy Springs, GA | Reliable Solutions Atlanta', description: 'Fix sagging floors and structural crawl space damage in Sandy Springs. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/crawl-space-repair/sandy-springs', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/crawl-space-repair/sandy-springs' },
 }
 

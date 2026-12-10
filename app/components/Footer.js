@@ -2,7 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 
 const PHONE = '770-895-2039'
-const EMAIL = 'rsolrepair@gmail.com'
+const EMAIL = 'k.lopez@waterhelpme.com'
 const FOOTER_BG = '#0f1638'
 
 const services = [
@@ -10,7 +10,7 @@ const services = [
   { name: 'Crawl Space Encapsulation', href: '/crawl-space-encapsulation' },
   { name: 'Crawl Space Repair', href: '/crawl-space-repair' },
   { name: 'Crawl Space Waterproofing', href: '/crawl-space-waterproofing' },
-  { name: 'Concrete Repair', href: '/cocnrete-repair' },
+  { name: 'Concrete Repair', href: '/concrete-repair' },
   { name: 'Drainage', href: '/drainage' },
   { name: 'Foundation Repair', href: '/foundation-repair' },
 ]
@@ -40,7 +40,7 @@ const profiles = [
   { name: 'Facebook', url: 'https://www.facebook.com/myreliablesol', dot: '#1877F2' },
   { name: 'Instagram', url: null, dot: '#E1306C' },
   { name: 'Yelp', url: 'https://www.yelp.com/biz/reliable-solutions-atlanta-lawrenceville', dot: '#FF1A1A' },
-  { name: 'Nextdoor', url: 'https://nextdoor.com/pages/reliable-solutions-atlanta-llc-lawrenceville-ga/', dot: '#8ED500' },
+  { name: 'Nextdoor', url: 'https://nextdoor.com/page/reliable-solutions-atlanta-llc-lawrenceville-ga/', dot: '#8ED500' },
   { name: 'HomeAdvisor', url: 'https://www.homeadvisor.com/rated.ReliableSolutions.97608217.html', dot: '#F68315' },
 ].filter(p => p.url)
 

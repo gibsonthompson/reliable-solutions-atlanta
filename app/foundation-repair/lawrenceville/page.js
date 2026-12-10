@@ -4,10 +4,11 @@ import Footer from '../../components/Footer'
 import Image from 'next/image'
 
 export const metadata = {
-  title: 'Foundation Repair in Lawrenceville, GA | Free Inspection',
+  title: 'Foundation Repair in Lawrenceville, GA',
   description: 'Foundation repair services in Lawrenceville, GA. Helical piers, push piers, and wall stabilization for Gwinnett County homes. Most repairs $2,500-$7,500. Free same-week inspection. Call 770-895-2039.',
   keywords: 'foundation repair Lawrenceville GA, foundation repair Gwinnett County, foundation crack repair Lawrenceville, pier foundation repair Lawrenceville Georgia',
   openGraph: {
+    images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }],
     title: 'Foundation Repair in Lawrenceville, GA | Reliable Solutions Atlanta',
     description: 'Expert foundation repair for Lawrenceville and Gwinnett County homes. Free inspections, honest assessments, and repairs that last. 770-895-2039.',
     url: 'https://www.waterhelpme.com/foundation-repair/lawrenceville',

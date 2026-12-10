@@ -4,10 +4,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Foundation Repair in Atlanta, GA | Free Inspection',
+  title: 'Foundation Repair in Atlanta, GA',
   description: 'Foundation repair in Metro Atlanta, GA. Push piers, crack sealing, wall stabilization, and slab leveling. Most projects $2,500-$15,000. BBB A+ rated, 20+ years experience. Free inspections. 770-895-2039.',
   keywords: ['foundation repair Atlanta', 'foundation repair Georgia', 'foundation crack repair Atlanta', 'push piers Atlanta', 'foundation settling Atlanta', 'foundation inspection Atlanta'],
   openGraph: {
+    images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }],
     title: 'Foundation Repair in Atlanta, GA | Free Inspection | Reliable Solutions Atlanta',
     description: 'Metro Atlanta foundation repair specialists. Push piers, crack sealing, wall stabilization. Free inspections. 770-895-2039.',
     url: 'https://www.waterhelpme.com/foundation-repair',

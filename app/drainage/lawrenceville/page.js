@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Drainage Solutions in Lawrenceville, GA | Free Inspection',
+  title: 'Drainage Solutions in Lawrenceville, GA',
   description: 'Drainage solutions in Lawrenceville, GA. French drains, yard drainage, downspout extensions, and grading for Gwinnett County homes. Most projects $2,000-$8,000. Free inspection. 770-895-2039.',
   keywords: 'drainage Lawrenceville GA, French drain Lawrenceville, yard drainage Gwinnett County, standing water yard Lawrenceville Georgia',
-  openGraph: { title: 'Drainage Solutions in Lawrenceville, GA | Reliable Solutions Atlanta', description: 'Fix yard flooding and foundation drainage in Lawrenceville. French drains, grading, sump pumps. Free inspection. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/lawrenceville', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Drainage Solutions in Lawrenceville, GA | Reliable Solutions Atlanta', description: 'Fix yard flooding and foundation drainage in Lawrenceville. French drains, grading, sump pumps. Free inspection. 770-895-2039.', url: 'https://www.waterhelpme.com/drainage/lawrenceville', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/drainage/lawrenceville' },
 }
 

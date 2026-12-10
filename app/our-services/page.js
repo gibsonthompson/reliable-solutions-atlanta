@@ -4,8 +4,9 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Our Services',
+  title: 'Waterproofing & Foundation Services',
   description: 'Waterproofing and foundation repair services in Metro Atlanta. Basement waterproofing, crawl space encapsulation, foundation repair, drainage solutions. Free estimates. 770-895-2039',
+  alternates: { canonical: 'https://www.waterhelpme.com/our-services' },
 }
 
 export default function OurServicesPage() {
@@ -36,7 +37,7 @@ export default function OurServicesPage() {
     },
     {
       name: 'Concrete Repair',
-      href: '/cocnrete-repair',
+      href: '/concrete-repair',
       description: 'Masonry services including brick and stone pointing, crack repair, and retaining wall construction.',
       image: '/images/foundation-repair-atlanta-crew.png'
     },

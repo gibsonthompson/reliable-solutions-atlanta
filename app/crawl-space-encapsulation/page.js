@@ -4,10 +4,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Crawl Space Encapsulation in Atlanta, GA | Free Inspection',
+  title: 'Crawl Space Encapsulation in Atlanta, GA',
   description: 'Crawl space encapsulation in Metro Atlanta, GA. 20-mil vapor barriers, dehumidifiers, vent sealing, and wall insulation. Most projects $5,000-$12,000. BBB A+ rated. Free inspections. 770-895-2039.',
   keywords: ['crawl space encapsulation Atlanta', 'crawl space sealing Georgia', 'crawl space vapor barrier Atlanta', 'crawl space dehumidifier Atlanta', 'crawl space moisture control Metro Atlanta'],
   openGraph: {
+    images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }],
     title: 'Crawl Space Encapsulation in Atlanta, GA | Free Inspection | Reliable Solutions Atlanta',
     description: 'Metro Atlanta crawl space encapsulation. Vapor barriers, dehumidifiers, vent sealing. Free inspections. 770-895-2039.',
     url: 'https://www.waterhelpme.com/crawl-space-encapsulation',

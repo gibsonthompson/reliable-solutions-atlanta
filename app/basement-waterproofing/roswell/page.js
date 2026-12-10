@@ -3,10 +3,11 @@ import Footer from '../../components/Footer'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Basement Waterproofing in Roswell, GA | Free Inspection',
+  title: 'Basement Waterproofing in Roswell, GA',
   description: 'Basement waterproofing in Roswell, GA. Protect your North Fulton home from water damage near the Chattahoochee corridor. Interior drainage, exterior membrane, sump pumps. Free inspection. 770-895-2039.',
   keywords: 'basement waterproofing Roswell GA, basement waterproofing North Fulton, wet basement Roswell, basement leak repair Roswell Georgia',
-  openGraph: { title: 'Basement Waterproofing in Roswell, GA | Reliable Solutions Atlanta', description: 'Protect your Roswell home value with professional basement waterproofing. Free inspection. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/roswell', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Basement Waterproofing in Roswell, GA | Reliable Solutions Atlanta', description: 'Protect your Roswell home value with professional basement waterproofing. Free inspection. 770-895-2039.', url: 'https://www.waterhelpme.com/basement-waterproofing/roswell', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/basement-waterproofing/roswell' },
 }
 

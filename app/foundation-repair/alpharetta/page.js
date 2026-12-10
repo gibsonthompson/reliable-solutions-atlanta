@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Foundation Repair in Alpharetta, GA | Free Inspection',
+  title: 'Foundation Repair in Alpharetta, GA',
   description: 'Foundation repair in Alpharetta, GA. Slab repair, pier installation, and crack repair for newer North Fulton homes. Most repairs $2,500-$8,000. Free inspection. 770-895-2039.',
   keywords: 'foundation repair Alpharetta GA, foundation repair North Fulton County, slab foundation repair Alpharetta, foundation settling Alpharetta Georgia',
-  openGraph: { title: 'Foundation Repair in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Foundation repair for Alpharetta homes. Even newer homes settle on Georgia clay. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/foundation-repair/alpharetta', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Foundation Repair in Alpharetta, GA | Reliable Solutions Atlanta', description: 'Foundation repair for Alpharetta homes. Even newer homes settle on Georgia clay. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/foundation-repair/alpharetta', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/foundation-repair/alpharetta' },
 }
 
@@ -128,7 +129,7 @@ export default function FoundationRepairAlpharetta() {
           <div className="grid sm:grid-cols-3 gap-4">
             {[
               { title: 'Drainage Solutions', href: '/drainage', desc: 'Redirect surface water away from your slab foundation to prevent soil erosion and future settling.' },
-              { title: 'Concrete Repair', href: '/cocnrete-repair', desc: 'Repair cracked driveways, patios, and pool decks common in Alpharetta subdivisions.' },
+              { title: 'Concrete Repair', href: '/concrete-repair', desc: 'Repair cracked driveways, patios, and pool decks common in Alpharetta subdivisions.' },
               { title: 'Crawl Space Repair', href: '/crawl-space-repair', desc: 'For Alpharetta homes with crawl space foundations, pier replacement and structural repair.' },
             ].map((s, i) => (<Link key={i} href={s.href} className="bg-white rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow group"><h3 className="font-semibold text-[#273373] mb-2 group-hover:text-[#115997] transition-colors">{s.title}</h3><p className="text-gray-600 text-sm">{s.desc}</p></Link>))}
           </div>

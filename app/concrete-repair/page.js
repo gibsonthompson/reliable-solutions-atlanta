@@ -4,16 +4,17 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Concrete Repair in Atlanta, GA | Free Estimates',
+  title: 'Concrete Repair in Atlanta, GA',
   description: 'Concrete repair in Metro Atlanta, GA. Driveway leveling, crack repair, sidewalk restoration, retaining wall repair, and slab replacement. Most projects $1,500-$7,000. BBB A+ rated. Free estimates. 770-895-2039.',
   keywords: ['concrete repair Atlanta', 'driveway repair Atlanta', 'concrete leveling Georgia', 'retaining wall repair Atlanta', 'sidewalk repair Metro Atlanta', 'concrete crack repair Atlanta'],
   openGraph: {
+    images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }],
     title: 'Concrete Repair in Atlanta, GA | Free Estimates | Reliable Solutions Atlanta',
     description: 'Metro Atlanta concrete repair. Driveways, sidewalks, patios, retaining walls. Free estimates. 770-895-2039.',
-    url: 'https://www.waterhelpme.com/cocnrete-repair',
+    url: 'https://www.waterhelpme.com/concrete-repair',
     type: 'website',
   },
-  alternates: { canonical: 'https://www.waterhelpme.com/cocnrete-repair' },
+  alternates: { canonical: 'https://www.waterhelpme.com/concrete-repair' },
 }
 
 const faqs = [
@@ -31,7 +32,7 @@ export default function ConcreteRepairPage() {
     '@type': 'Service',
     name: 'Concrete Repair in Atlanta, GA',
     description: 'Professional concrete repair in Metro Atlanta. Driveway leveling, crack sealing, sidewalk restoration, retaining wall repair and drainage, patio repair, and concrete replacement.',
-    url: 'https://www.waterhelpme.com/cocnrete-repair',
+    url: 'https://www.waterhelpme.com/concrete-repair',
     provider: {
       '@type': 'LocalBusiness',
       name: 'Reliable Solutions Atlanta',
@@ -143,13 +144,13 @@ export default function ConcreteRepairPage() {
           <p className="text-gray-600 mb-8">Every Metro Atlanta city has unique soil and terrain that affects concrete differently. Select your city for local pricing, methods, and FAQs.</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
-              { city: 'Lawrenceville', county: 'Gwinnett County', href: '/cocnrete-repair/lawrenceville', desc: 'Driveways on settling fill. Clay expansion cracking. Tree root damage in subdivisions.' },
-              { city: 'Marietta', county: 'Cobb County', href: '/cocnrete-repair/marietta', desc: 'Hillside retaining walls, driveway erosion, walk-out basement concrete.' },
-              { city: 'Roswell', county: 'North Fulton', href: '/cocnrete-repair/roswell', desc: 'Tree root concrete damage, high-end landscape restoration, Chattahoochee erosion.' },
-              { city: 'Alpharetta', county: 'North Fulton', href: '/cocnrete-repair/alpharetta', desc: 'HOA-compliant repairs. Settling fill from the building boom. Garage apron leveling.' },
-              { city: 'Decatur', county: 'DeKalb County', href: '/cocnrete-repair/decatur', desc: 'Historic step restoration, root-damaged sidewalks, vintage retaining walls.' },
-              { city: 'Sandy Springs', county: 'Fulton County', href: '/cocnrete-repair/sandy-springs', desc: 'Hillside driveway erosion, decomposed granite undermining, pre-sale concrete work.' },
-              { city: 'Stone Mountain', county: 'DeKalb County', href: '/cocnrete-repair/stone-mountain', desc: 'Granite substrata creating voids. Foam leveling on rock is especially permanent.' },
+              { city: 'Lawrenceville', county: 'Gwinnett County', href: '/concrete-repair/lawrenceville', desc: 'Driveways on settling fill. Clay expansion cracking. Tree root damage in subdivisions.' },
+              { city: 'Marietta', county: 'Cobb County', href: '/concrete-repair/marietta', desc: 'Hillside retaining walls, driveway erosion, walk-out basement concrete.' },
+              { city: 'Roswell', county: 'North Fulton', href: '/concrete-repair/roswell', desc: 'Tree root concrete damage, high-end landscape restoration, Chattahoochee erosion.' },
+              { city: 'Alpharetta', county: 'North Fulton', href: '/concrete-repair/alpharetta', desc: 'HOA-compliant repairs. Settling fill from the building boom. Garage apron leveling.' },
+              { city: 'Decatur', county: 'DeKalb County', href: '/concrete-repair/decatur', desc: 'Historic step restoration, root-damaged sidewalks, vintage retaining walls.' },
+              { city: 'Sandy Springs', county: 'Fulton County', href: '/concrete-repair/sandy-springs', desc: 'Hillside driveway erosion, decomposed granite undermining, pre-sale concrete work.' },
+              { city: 'Stone Mountain', county: 'DeKalb County', href: '/concrete-repair/stone-mountain', desc: 'Granite substrata creating voids. Foam leveling on rock is especially permanent.' },
             ].map((area, i) => (
               <Link key={i} href={area.href} className="bg-gray-50 rounded-xl p-5 hover:bg-[#115997]/5 transition-colors border border-gray-100 group">
                 <h3 className="font-bold text-[#273373] group-hover:text-[#115997] transition-colors">{area.city}</h3>

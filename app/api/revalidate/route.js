@@ -1,6 +1,7 @@
 // app/api/revalidate/route.js
 import { revalidatePath } from 'next/cache'
 import { NextResponse } from 'next/server'
+import { pingIndexNow } from '../../../lib/indexnow'
 
 export async function POST(request) {
   try {
@@ -21,6 +22,9 @@ export async function POST(request) {
     if (slug) {
       revalidatePath(`/blog/${slug}`)
     }
+
+    // Tell Bing and other IndexNow engines about the new or updated post now.
+    await pingIndexNow(slug ? [`/blog/${slug}`, '/blog'] : ['/blog'])
 
     return NextResponse.json({ revalidated: true, slug: slug || 'index-only' })
   } catch (error) {

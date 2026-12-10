@@ -3,10 +3,11 @@ import Header from '../../components/Header'
 import Footer from '../../components/Footer'
 
 export const metadata = {
-  title: 'Foundation Repair in Stone Mountain, GA | Free Inspection',
+  title: 'Foundation Repair in Stone Mountain, GA',
   description: 'Foundation repair in Stone Mountain, GA. Specialized service for homes on granite substrata with unique drainage challenges. Crawl space repair, pier installation. Free inspection. 770-895-2039.',
   keywords: 'foundation repair Stone Mountain GA, foundation repair DeKalb County, crawl space repair Stone Mountain, foundation settling Stone Mountain Georgia',
-  openGraph: { title: 'Foundation Repair in Stone Mountain, GA | Reliable Solutions Atlanta', description: 'Foundation repair for Stone Mountain homes. Granite substrata specialists. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/foundation-repair/stone-mountain', type: 'website' },
+  openGraph: {
+  images: [{ url: '/images/og-image.jpg', width: 1200, height: 630, alt: 'Reliable Solutions Atlanta - Waterproofing & Foundation Repair' }], title: 'Foundation Repair in Stone Mountain, GA | Reliable Solutions Atlanta', description: 'Foundation repair for Stone Mountain homes. Granite substrata specialists. Free inspections. 770-895-2039.', url: 'https://www.waterhelpme.com/foundation-repair/stone-mountain', type: 'website' },
   alternates: { canonical: 'https://www.waterhelpme.com/foundation-repair/stone-mountain' },
 }
 

@@ -267,8 +267,8 @@ export default function PrivacyPolicy() {
           </p>
           <p className="mb-1 text-[15px] text-[#2d2d2d]">
             Email:{' '}
-            <a href="mailto:rsolrepair@gmail.com" className="text-[#115997] underline underline-offset-2 hover:text-[#273373]">
-              rsolrepair@gmail.com
+            <a href="mailto:k.lopez@waterhelpme.com" className="text-[#115997] underline underline-offset-2 hover:text-[#273373]">
+              k.lopez@waterhelpme.com
             </a>
           </p>
           <p className="text-[15px] text-[#2d2d2d]">
