@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { useAdminAuth } from './layout'
-import { normalizeStage, estimateStep, followUpLabel, todayET, daysFromToday, TAGS } from '../../lib/pipeline'
+import { normalizeStage, estimateStep, followUpLabel, todayET, daysFromToday, TAGS, isNewLead } from '../../lib/pipeline'
 import { NewEstimateSheet } from './components/EstimateFlow'
 
 // Admin home: what needs doing right now, then today's crew and schedule,
@@ -35,6 +35,47 @@ const SOURCE_NAMES = { direct: 'Direct', google: 'Google', bing: 'Bing', faceboo
 
 const todayStr = () => new Date().toLocaleDateString('en-CA')
 const formatPhone = (p) => { if (!p || p === '0000000000') return ''; const c = p.replace(/\D/g, '').replace(/^1(\d{10})$/, '$1'); return c.length === 10 ? `(${c.slice(0, 3)}) ${c.slice(3, 6)}-${c.slice(6)}` : p }
+// New leads (nobody has reached them yet) and follow-ups due are separate lists,
+// so a fresh website lead never sits under a pile of older follow-ups.
+function splitContacts(contacts) {
+  const etToday = todayET()
+  const estimates = contacts.filter(c => normalizeStage(c.status) === 'estimate')
+  const newLeads = estimates.filter(c => isNewLead(c, etToday)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+  const newIds = new Set(newLeads.map(c => c.id))
+  const followUps = estimates
+    .filter(c => !newIds.has(c.id) && c.next_follow_up && c.next_follow_up <= etToday)
+    .sort((a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0'))
+  return { estimates, newLeads, followUps, jobs: contacts.filter(c => normalizeStage(c.status) === 'job') }
+}
+
+const SOURCE_PILL = { website: ['Website', 'bg-emerald-50 text-emerald-700'], meta_ads: ['Facebook Ad', 'bg-blue-50 text-blue-700'], admin: ['Added By Team', 'bg-gray-100 text-gray-600'] }
+
+function ContactRow({ c, fresh }) {
+  const step = estimateStep(c)
+  const f = followUpLabel(c.next_follow_up)
+  const src = SOURCE_PILL[c.source]
+  return (
+    <Link href={'/admin/contacts/' + c.id} className="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50/70 active:bg-gray-100/70 transition-colors group">
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        <span className={'w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-bold ' + (fresh ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700')}>{(c.name || '?').charAt(0).toUpperCase()}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-gray-900 truncate group-hover:text-[#115997] transition-colors">{c.name}</p>
+          <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+            {fresh
+              ? <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800">Came In {timeAgo(c.created_at)}</span>
+              : <span className={'text-[10px] font-bold px-1.5 py-0.5 rounded-md ' + f.tone}>{f.text}</span>}
+            {fresh && src && <span className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + src[1]}>{src[0]}</span>}
+            {!fresh && <span className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + step.cls}>{step.label}</span>}
+            {(c.tags || []).map(tg => TAGS[tg] && <span key={tg} className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + TAGS[tg].cls}>{TAGS[tg].label}</span>)}
+            {c.service_type && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-gray-100 text-gray-600">{c.service_type}</span>}
+          </div>
+        </div>
+      </div>
+      <svg className="w-4 h-4 text-gray-300 group-hover:text-[#115997] flex-shrink-0 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+    </Link>
+  )
+}
+
 const timeAgo = (d) => { const s = Math.floor((Date.now() - new Date(d)) / 1000); if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; return Math.floor(s / 86400) + 'd ago' }
 const formatTime = (ts) => (ts ? new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '')
 const elapsed = (clockIn) => { const s = Math.floor((Date.now() - new Date(clockIn)) / 1000); const h = Math.floor(s / 3600); const m = Math.floor((s % 3600) / 60); return h > 0 ? `${h}h ${m}m` : `${m}m` }
@@ -131,16 +172,11 @@ export default function DashboardPage() {
     upcoming.splice(6)
 
     // Headline counts (estimate follow-ups use Atlanta's date)
-    const etToday = todayET()
-    const estimates = contacts.filter(c => normalizeStage(c.status) === 'estimate')
-    const followUps = estimates
-      .filter(c => c.next_follow_up && c.next_follow_up <= etToday)
-      .sort((a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0'))
-    const jobs = contacts.filter(c => normalizeStage(c.status) === 'job')
+    const { estimates, newLeads, followUps, jobs } = splitContacts(contacts)
     const unread = (inbox?.conversations || []).filter(c => (c.unread_count || 0) > 0)
 
     setD({
-      contacts, estimates, followUps, jobs, unread, activeCrew, todayJobs, upcoming,
+      contacts, estimates, newLeads, followUps, jobs, unread, activeCrew, todayJobs, upcoming,
       crewTotal: activeUsers.filter(u => u.role === 'member').length,
       site: site && site.totals ? site : null,
     })
@@ -163,23 +199,20 @@ export default function DashboardPage() {
   const callChange = changePct(t.call_clicks || 0, p.call_clicks || 0)
 
   const overdue = d.followUps.filter(c => c.next_follow_up && daysFromToday(c.next_follow_up) < 0).length
-  const quotedTotal = d.estimates.reduce((sum, c) => sum + (Number(c.quoted_amount) || 0), 0)
   const jobsWeek = d.jobs.filter(c => { const x = daysFromToday(c.job_date); return x !== null && x >= 0 && x <= 7 }).length
   const onChanged = (updated, msg) => {
     if (msg) { setToast(msg); setTimeout(() => setToast(''), 3500) }
     if (!updated) return
     setD(prev => {
       const contacts = prev.contacts.some(c => c.id === updated.id) ? prev.contacts.map(c => (c.id === updated.id ? { ...c, ...updated } : c)) : [updated, ...prev.contacts]
-      const etToday = todayET()
-      const estimates = contacts.filter(c => normalizeStage(c.status) === 'estimate')
-      return { ...prev, contacts, estimates, jobs: contacts.filter(c => normalizeStage(c.status) === 'job'), followUps: estimates.filter(c => c.next_follow_up && c.next_follow_up <= etToday).sort((a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0')) }
+      return { ...prev, contacts, ...splitContacts(contacts) }
     })
   }
 
   // Four headline tiles, each one opens the place you act on it.
   const tiles = [
     { label: 'Follow-Ups Due', value: d.followUps.length, sub: overdue ? `${overdue} overdue` : 'All on time', subTone: overdue ? 'text-red-600' : 'text-gray-400', href: '/admin/contacts?tab=due', icon: I.bell, tint: 'from-amber-400 to-amber-600' },
-    { label: 'Open Estimates', value: d.estimates.length, sub: quotedTotal ? `$${Math.round(quotedTotal).toLocaleString('en-US')} quoted` : 'Waiting on a price or a yes', subTone: 'text-gray-400', href: '/admin/contacts?tab=estimate', icon: I.doc, tint: 'from-blue-500 to-[#115997]' },
+    { label: 'New Leads', value: d.newLeads.length, sub: d.newLeads.length ? 'Nobody has reached them yet' : 'Everyone has been reached', subTone: d.newLeads.length ? 'text-emerald-700' : 'text-gray-400', href: '/admin/contacts?tab=new', icon: I.doc, tint: 'from-emerald-400 to-emerald-600' },
     { label: 'Jobs Booked', value: d.jobs.length, sub: jobsWeek ? `${jobsWeek} this week` : 'None this week', subTone: 'text-gray-400', href: '/admin/contacts?tab=job', icon: I.schedule, tint: 'from-violet-500 to-violet-700' },
     can.messaging
       ? { label: 'Unread Texts', value: d.unread.length, sub: d.unread.length ? 'Customers waiting on you' : 'Inbox is clear', subTone: d.unread.length ? 'text-violet-600' : 'text-gray-400', href: '/admin/messaging', icon: I.chat, tint: 'from-fuchsia-500 to-fuchsia-700' }
@@ -247,32 +280,15 @@ export default function DashboardPage() {
 
       {/* Requests + website */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 mb-4 sm:mb-5 animate-[fadeUp_0.45s_ease-out]">
-        <Card title="Follow-Ups Due" dot="bg-amber-500" href="/admin/contacts?tab=due" linkLabel={d.followUps.length > 8 ? `All ${d.followUps.length}` : 'Contacts'} count={d.followUps.length} className="lg:col-span-2">
+        <Card title="New Leads" dot="bg-emerald-500" href="/admin/contacts?tab=new" linkLabel={d.newLeads.length > 6 ? `All ${d.newLeads.length}` : 'Contacts'} count={d.newLeads.length}>
+          {d.newLeads.length === 0 ? <EmptyState icon={I.doc} text="No new leads waiting. Everyone has been reached." /> : (
+            <div className="divide-y divide-gray-50">{d.newLeads.slice(0, 6).map(c => <ContactRow key={c.id} c={c} fresh />)}</div>
+          )}
+        </Card>
+
+        <Card title="Follow-Ups Due" dot="bg-amber-500" href="/admin/contacts?tab=due" linkLabel={d.followUps.length > 6 ? `All ${d.followUps.length}` : 'Contacts'} count={d.followUps.length}>
           {d.followUps.length === 0 ? <EmptyState icon={I.bell} text="All caught up. No follow-ups due." href="/admin/contacts?tab=estimate" linkLabel="See open estimates" /> : (
-            <div className="divide-y divide-gray-50">
-              {d.followUps.slice(0, 8).map(c => {
-                const step = estimateStep(c)
-                const f = followUpLabel(c.next_follow_up)
-                return (
-                  <Link key={c.id} href={'/admin/contacts/' + c.id} className="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50/70 active:bg-gray-100/70 transition-colors group">
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-bold bg-blue-100 text-blue-700">{(c.name || '?').charAt(0).toUpperCase()}</span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-gray-900 truncate group-hover:text-[#115997] transition-colors">{c.name}</p>
-                        <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                          <span className={'text-[10px] font-bold px-1.5 py-0.5 rounded-md ' + f.tone}>{f.text}</span>
-                          <span className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + step.cls}>{step.label}</span>
-                          {(c.tags || []).map(tg => TAGS[tg] && <span key={tg} className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + TAGS[tg].cls}>{TAGS[tg].label}</span>)}
-                          {c.service_type && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-gray-100 text-gray-600">{c.service_type}</span>}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="hidden sm:inline text-xs font-semibold text-[#115997] opacity-0 group-hover:opacity-100 transition-opacity">Open</span>
-                    <svg className="w-4 h-4 text-gray-300 group-hover:text-[#115997] flex-shrink-0 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
-                  </Link>
-                )
-              })}
-            </div>
+            <div className="divide-y divide-gray-50">{d.followUps.slice(0, 6).map(c => <ContactRow key={c.id} c={c} />)}</div>
           )}
         </Card>
 

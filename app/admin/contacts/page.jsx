@@ -7,7 +7,7 @@ import { useAdminAuth } from '../layout'
 import ThemedSelect from '../components/ThemedSelect'
 import EstimateFlow, { NewEstimateSheet, hasRealPhone } from '../components/EstimateFlow'
 import { BatchTextSheet, QueueStrip, useTextQueue } from '../components/BatchTexts'
-import { normalizeStage, getStage, estimateStep, followUpLabel, prettyDate, todayET, daysFromToday, TAGS } from '../../../lib/pipeline'
+import { normalizeStage, getStage, estimateStep, followUpLabel, prettyDate, todayET, daysFromToday, TAGS, isNewLead } from '../../../lib/pipeline'
 
 // Contacts: everyone who asked for a price, one row per person, grouped by
 // where they are in the flow. Tapping a row opens their contact page, where
@@ -31,7 +31,9 @@ function sourcePill(c) {
 }
 
 const TABS = [
-  { key: 'due', label: 'Follow-Ups Due' },
+  { key: 'new', label: 'New Leads' },
+  { key: 'due', label: 'Follow-Ups' },
+  { key: 'reviews', label: 'Reviews' },
   { key: 'estimate', label: 'Estimates' },
   { key: 'job', label: 'Jobs' },
   { key: 'completed', label: 'Completed' },
@@ -78,7 +80,8 @@ export default function ContactsPage() {
   const searchParams = useSearchParams()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState('due')
+  const [tab, setTab] = useState('new')
+  const [tabPicked, setTabPicked] = useState(false)
   const [stepFilter, setStepFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState('smart')
@@ -110,7 +113,7 @@ export default function ContactsPage() {
   // ?new=1 opens the New Estimate window, ?tab=job etc. opens a tab.
   useEffect(() => {
     const t = searchParams.get('tab')
-    if (t && TABS.some(x => x.key === t)) setTab(t)
+    if (t && TABS.some(x => x.key === t)) { setTab(t); setTabPicked(true) }
     const q = searchParams.get('q')
     if (q) setSearch(q)
     if (searchParams.get('new') === '1') { setShowNew(true); router.replace('/admin/contacts') }
@@ -124,14 +127,24 @@ export default function ContactsPage() {
 
   const today = todayET()
   const groups = useMemo(() => {
-    const g = { due: [], estimate: [], job: [], completed: [], lost: [], all: rows }
+    const g = { new: [], due: [], reviews: [], estimate: [], job: [], completed: [], lost: [], all: rows }
     for (const r of rows) {
       const s = normalizeStage(r.status)
       g[s].push(r)
-      if (s === 'estimate' && (r.next_follow_up && r.next_follow_up <= today)) g.due.push(r)
+      // New leads get their own list; follow-ups are everyone already reached out to (or owed one).
+      if (isNewLead(r, today)) g.new.push(r)
+      else if (s === 'estimate' && (r.next_follow_up && r.next_follow_up <= today)) g.due.push(r)
+      if (s === 'completed' && (r.tags || []).includes('needs_review')) g.reviews.push(r)
     }
     return g
   }, [rows, today])
+
+  // Open on New Leads when someone is waiting, otherwise on Follow-Ups.
+  useEffect(() => {
+    if (loading || tabPicked) return
+    setTabPicked(true)
+    if (!groups.new.length) setTab('due')
+  }, [loading, tabPicked, groups.new.length])
 
   const monthStart = today.slice(0, 8) + '01'
   const stats = useMemo(() => {
@@ -153,13 +166,14 @@ export default function ContactsPage() {
     if (!searching && (tab === 'estimate' || tab === 'due') && stepFilter !== 'all') {
       l = l.filter(r => stepFilter === 'missed' ? (r.tags || []).includes('needs_follow_up') : stepFilter === 'cold' ? (r.tags || []).includes('gone_cold') : estimateStep(r).key === stepFilter)
     }
-    if (!searching && tab === 'completed' && stepFilter === 'review') l = l.filter(r => (r.tags || []).includes('needs_review'))
     if (search.trim()) {
       const q = search.toLowerCase()
       const qd = q.replace(/\D/g, '')
       l = l.filter(r => [r.name, r.email, r.service_type, r.address, r.scope_of_work].some(v => (v || '').toLowerCase().includes(q)) || (qd.length >= 3 && String(r.phone || '').replace(/\D/g, '').includes(qd)))
     }
     const by = {
+      new: (a, b) => new Date(b.created_at) - new Date(a.created_at),
+      reviews: (a, b) => (a.name || '').localeCompare(b.name || ''),
       due: (a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0') || new Date(a.created_at) - new Date(b.created_at),
       estimate: (a, b) => (a.next_follow_up || '9').localeCompare(b.next_follow_up || '9') || new Date(b.created_at) - new Date(a.created_at),
       job: (a, b) => (a.job_date || '9').localeCompare(b.job_date || '9'),
@@ -181,18 +195,20 @@ export default function ContactsPage() {
     return c
   }, [groups, tab])
 
-  const reviewCount = groups.completed.filter(r => (r.tags || []).includes('needs_review')).length
-  // "Text All" shows on the Missed Follow-Up and Needs Review lists.
+  // "Text All" on the Follow-Ups list (whatever filter is on) and the Reviews list.
   const batchKind = !canMessage || search.trim() ? null
-    : (tab === 'due' || tab === 'estimate') && stepFilter === 'missed' ? 'follow_up'
-    : tab === 'completed' && stepFilter === 'review' ? 'review' : null
+    : tab === 'due' ? 'follow_up'
+    : tab === 'estimate' && stepFilter === 'missed' ? 'follow_up'
+    : tab === 'reviews' ? 'review' : null
   const batchIds = batchKind ? list.filter(r => hasRealPhone(r) && !queuedBy[r.id]).map(r => r.id) : []
 
   if (loading) return <div className="flex items-center justify-center min-h-[50vh]"><div className="w-10 h-10 border-4 border-[#115997] border-t-transparent rounded-full animate-spin" /></div>
 
   const tiles = [
+    { key: 'new', label: 'New Leads', value: groups.new.length, sub: groups.new[0] ? `Newest: ${String(groups.new[0].name || '').split(' ')[0] || 'someone'}` : 'Nobody waiting', subTone: groups.new.length ? 'text-emerald-700' : 'text-gray-400', tint: 'from-emerald-400 to-emerald-600', icon: 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' },
     { key: 'due', label: 'Follow-Ups Due', value: groups.due.length, sub: stats.overdue ? `${stats.overdue} overdue` : 'All on time', subTone: stats.overdue ? 'text-red-600' : 'text-gray-400', tint: 'from-amber-400 to-amber-600', icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9' },
     { key: 'estimate', label: 'Open Estimates', value: groups.estimate.length, sub: stats.openQuoted ? `${money(stats.openQuoted)} quoted` : 'No quotes out yet', subTone: 'text-gray-400', tint: 'from-blue-500 to-[#115997]', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
+    { key: 'reviews', label: 'Reviews To Ask', value: groups.reviews.length, sub: groups.reviews.length ? `${groups.reviews.filter(hasRealPhone).length} can get a text` : 'All asked', subTone: groups.reviews.length ? 'text-amber-700' : 'text-gray-400', tint: 'from-amber-300 to-orange-500', icon: 'M11.48 3.5a.56.56 0 011.04 0l2.12 5.11a.56.56 0 00.48.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 00-.18.56l1.28 5.38a.56.56 0 01-.84.61l-4.72-2.88a.56.56 0 00-.59 0l-4.72 2.88a.56.56 0 01-.84-.61l1.28-5.38a.56.56 0 00-.18-.56l-4.2-3.6a.56.56 0 01.32-.99l5.52-.44a.56.56 0 00.48-.35l2.12-5.11z' },
     { key: 'job', label: 'Jobs Booked', value: groups.job.length, sub: stats.jobsWeek ? `${stats.jobsWeek} this week` : (stats.jobValue ? money(stats.jobValue) : 'None this week'), subTone: 'text-gray-400', tint: 'from-violet-500 to-violet-700', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
     { key: 'completed', label: 'Completed This Month', value: stats.doneMonth, sub: stats.doneValue ? money(stats.doneValue) : `${groups.completed.length} all time`, subTone: 'text-gray-400', tint: 'from-emerald-500 to-emerald-700', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
   ]
@@ -226,7 +242,7 @@ export default function ContactsPage() {
       <QueueStrip user={user} queue={queue} onChanged={() => { loadQueue(); flash('Stopped the texts that had not gone out') }} canMessage={canMessage} />
 
       {/* Tiles double as tabs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4 animate-[fadeUp_0.35s_ease-out]">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 mb-4 animate-[fadeUp_0.35s_ease-out]">
         {tiles.map(t => {
           const on = tab === t.key
           return (
@@ -256,7 +272,7 @@ export default function ContactsPage() {
             <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
             <input type="text" placeholder="Search everyone: name, phone, address..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ fontSize: '16px' }} className="w-full pl-10 pr-4 h-10 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none transition-all" />
           </div>
-          <ThemedSelect value={sortBy} onChange={setSortBy} className="w-44 flex-shrink-0" buttonClassName="h-10 px-3 bg-white border border-gray-200 rounded-xl text-sm" options={[{ value: 'smart', label: search.trim() || tab === 'all' ? 'Newest First' : tab === 'job' ? 'Soonest Job' : tab === 'due' || tab === 'estimate' ? 'Follow-Up Date' : 'Most Recent' }, { value: 'newest', label: 'Newest First' }, { value: 'oldest', label: 'Oldest First' }]} />
+          <ThemedSelect value={sortBy} onChange={setSortBy} className="w-44 flex-shrink-0" buttonClassName="h-10 px-3 bg-white border border-gray-200 rounded-xl text-sm" options={[{ value: 'smart', label: search.trim() || tab === 'all' ? 'Newest First' : tab === 'job' ? 'Soonest Job' : tab === 'due' || tab === 'estimate' ? 'Follow-Up Date' : tab === 'new' ? 'Newest First' : tab === 'reviews' ? 'Name' : 'Most Recent' }, { value: 'newest', label: 'Newest First' }, { value: 'oldest', label: 'Oldest First' }]} />
         </div>
       </div>
 
@@ -271,16 +287,6 @@ export default function ContactsPage() {
       )}
 
       {search.trim() && <p className="text-xs font-semibold text-gray-500 mb-3">{list.length} {list.length === 1 ? 'match' : 'matches'} across everyone</p>}
-
-      {!search.trim() && tab === 'completed' && reviewCount > 0 && (
-        <div className="mb-4 flex gap-1.5 flex-wrap py-1">
-          {[{ key: 'all', label: 'All', cls: 'bg-gray-100 text-gray-700', n: groups.completed.length }, { key: 'review', label: 'Needs Review', cls: 'bg-amber-50 text-amber-700', n: reviewCount }].map(c => (
-            <button key={c.key} onClick={() => setStepFilter(c.key)} className={'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ' + c.cls + (stepFilter === c.key ? ' ring-2 ring-offset-1 ring-[#115997]/40' : ' opacity-80 hover:opacity-100')}>
-              {c.label}<span className="tabular-nums opacity-70">{c.n}</span>
-            </button>
-          ))}
-        </div>
-      )}
 
       {!search.trim() && (tab === 'estimate' || tab === 'due') && (
         <div className="mb-4 -mx-4 px-4 overflow-x-auto scrollbar-hide">
@@ -297,14 +303,14 @@ export default function ContactsPage() {
       <div className="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100 animate-[fadeUp_0.45s_ease-out]">
         {list.length === 0 ? (
           <div className="p-10 sm:p-14 text-center">
-            <p className="text-gray-500 font-semibold">{search ? 'Nothing matches your search' : tab === 'due' ? 'All caught up. No follow-ups due.' : 'Nothing here yet'}</p>
+            <p className="text-gray-500 font-semibold">{search ? 'Nothing matches your search' : tab === 'due' ? 'All caught up. No follow-ups due.' : tab === 'new' ? 'No new leads waiting. Everyone has been reached.' : tab === 'reviews' ? 'Nobody waiting on a review ask.' : 'Nothing here yet'}</p>
             {tab === 'due' && !search && <button onClick={() => setTab('estimate')} className="mt-2 text-sm font-semibold text-[#115997] hover:underline">See all open estimates</button>}
           </div>
         ) : (
           <>
             <div className="hidden lg:block">
               <table className="w-full">
-                <thead className="bg-gray-50/70"><tr className="text-xs font-semibold text-gray-500"><th className="px-5 py-3 text-left">Customer</th><th className="px-5 py-3 text-left">Where They Are</th><th className="px-5 py-3 text-left w-40">{search.trim() || tab === 'all' ? 'Status' : tab === 'job' ? 'Job Date' : tab === 'completed' ? 'Completed' : tab === 'lost' ? 'Reason' : 'Next Follow-Up'}</th><th className="px-5 py-3 text-right">Next Step</th></tr></thead>
+                <thead className="bg-gray-50/70"><tr className="text-xs font-semibold text-gray-500"><th className="px-5 py-3 text-left">Customer</th><th className="px-5 py-3 text-left">Where They Are</th><th className="px-5 py-3 text-left w-40">{search.trim() || tab === 'all' ? 'Status' : tab === 'job' ? 'Job Date' : tab === 'completed' || tab === 'reviews' ? 'Completed' : tab === 'lost' ? 'Reason' : 'Next Follow-Up'}</th><th className="px-5 py-3 text-right">Next Step</th></tr></thead>
                 <tbody className="divide-y divide-gray-100">
                   {list.map(r => (
                     <tr key={r.id} onClick={() => router.push('/admin/contacts/' + r.id)} className="hover:bg-gray-50/70 transition-colors cursor-pointer group">
