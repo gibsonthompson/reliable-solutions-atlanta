@@ -257,7 +257,7 @@ export default function AdminLayout({ children }) {
               {loggingIn ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
-          <p className="text-center text-gray-300 text-xs mt-5">Forgot password? Contact your admin.</p>
+          <p className="text-center text-gray-500 text-xs mt-5">Forgot your password? <a href="/time/reset-password?from=admin" className="font-semibold text-[#115997] hover:underline">Reset It Here</a></p>
           <Link href="/" className="block text-center text-gray-400 hover:text-[#115997] mt-3 text-sm transition-colors">← Back to website</Link>
         </div>
       </div>

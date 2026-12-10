@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 
@@ -13,6 +13,9 @@ export default function ResetPasswordPage() {
   const [userId, setUserId] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  // Same login for the CRM and the time clock; send people back where they came from.
+  const [back, setBack] = useState('/time')
+  useEffect(() => { try { if (new URLSearchParams(window.location.search).get('from') === 'admin') setBack('/admin') } catch {} }, [])
 
   const handleVerify = async (e) => {
     e.preventDefault()
@@ -109,14 +112,14 @@ export default function ResetPasswordPage() {
             <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
           </div>
           <p className="text-sm text-gray-600 mb-4">Your password has been reset. You can now sign in with your new password.</p>
-          <Link href="/time" className="block w-full py-3.5 bg-[#115997] text-white rounded-xl font-bold hover:bg-[#273373] transition-colors text-sm text-center">
+          <Link href={back} className="block w-full py-3.5 bg-[#115997] text-white rounded-xl font-bold hover:bg-[#273373] transition-colors text-sm text-center">
             Sign In
           </Link>
         </div>
       )}
 
       {step !== 3 && (
-        <Link href="/time" className="block text-center text-gray-400 hover:text-[#115997] mt-4 text-sm transition-colors">
+        <Link href={back} className="block text-center text-gray-400 hover:text-[#115997] mt-4 text-sm transition-colors">
           Back to sign in
         </Link>
       )}
