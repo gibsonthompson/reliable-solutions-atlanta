@@ -59,22 +59,31 @@ export function BatchTextSheet({ user, kind, ids, onClose, onDone }) {
 
   const n = (data?.items || []).filter(it => !out.has(it.contact_id)).length
   return (
-    <Sheet title={meta.title} sub="One at a time, spread across the rest of the day" onClose={onClose}
+    <Sheet wide title={meta.title} sub="Preview every text below. Nothing goes out until you tap Schedule." onClose={onClose}
       footer={data && <PrimaryBtn onClick={schedule} disabled={!n || saving || !data.texting_ready}>{saving ? 'Scheduling...' : n ? `Schedule ${n} ${n === 1 ? 'Text' : 'Texts'}` : 'Nobody To Text'}</PrimaryBtn>}>
-      {!data && !err && <div className="flex justify-center py-8"><div className="w-8 h-8 border-4 border-[#115997] border-t-transparent rounded-full animate-spin" /></div>}
+      {!data && !err && <div className="flex flex-col items-center gap-3 py-10"><div className="w-8 h-8 border-4 border-[#115997] border-t-transparent rounded-full animate-spin" /><p className="text-sm text-gray-500">Writing each person&apos;s text...</p></div>}
       {data && (
         <>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div className="rounded-xl bg-emerald-50 p-3"><p className="text-2xl font-bold text-emerald-700 tabular-nums">{n}</p><p className="text-xs font-semibold text-emerald-700">Getting A Text</p></div>
             <div className="rounded-xl bg-gray-100 p-3"><p className="text-2xl font-bold text-gray-700 tabular-nums">{data.skipped.length}</p><p className="text-xs font-semibold text-gray-600">Left Out</p></div>
+            <div className="rounded-xl bg-sky-50 p-3"><p className="text-lg font-bold text-sky-800 tabular-nums leading-tight">{data.first || 'None'}</p><p className="text-xs font-semibold text-sky-700">First Text</p></div>
+            <div className="rounded-xl bg-sky-50 p-3"><p className="text-lg font-bold text-sky-800 tabular-nums leading-tight">{data.last || 'None'}</p><p className="text-xs font-semibold text-sky-700">Last Text</p></div>
           </div>
           {n > 0 && <p className="text-xs text-gray-600 bg-sky-50 rounded-xl px-3 py-2.5 [text-wrap:pretty]"><span className="font-semibold text-sky-800">About {data.first} to {data.last}.</span> Uneven gaps, only 9:30am to 8:30pm, from the receptionist number. Replies land in the Inbox. Anyone you reach yourself before their turn gets skipped.</p>}
           {!data.texting_ready && <p className="text-sm text-red-600">Texting is not connected yet (VoiceAI Connect key missing in Vercel).</p>}
-          <div className="space-y-2">
-            {data.items.map(it => {
+          {data.items.length > 1 && (
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-gray-500">{n} of {data.items.length} picked</p>
+              <button type="button" onClick={() => setOut(out.size ? new Set() : new Set(data.items.map(it => it.contact_id)))} className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200">{out.size ? 'Add Everyone Back' : 'Leave Everyone Out'}</button>
+            </div>
+          )}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {data.items.map((it, i) => {
               const off = out.has(it.contact_id)
+              const lone = i === data.items.length - 1 && data.items.length % 2 === 1
               return (
-                <div key={it.contact_id} className={'rounded-xl border p-3 transition-opacity ' + (off ? 'border-gray-100 bg-gray-50 opacity-60' : 'border-gray-100')}>
+                <div key={it.contact_id} className={'rounded-xl border p-3 transition-opacity ' + (lone ? 'sm:col-span-2 ' : '') + (off ? 'border-gray-100 bg-gray-50 opacity-60' : 'border-gray-100')}>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <p className="text-sm font-semibold text-gray-900 truncate">{it.name}</p>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -86,13 +95,19 @@ export function BatchTextSheet({ user, kind, ids, onClose, onDone }) {
                 </div>
               )
             })}
-            {data.skipped.map(s => (
-              <div key={s.contact_id} className="rounded-xl bg-gray-50 px-3 py-2 flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-gray-700 truncate">{s.name}</p>
-                <span className="flex-shrink-0 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700">{s.reason}</span>
-              </div>
-            ))}
           </div>
+          {data.skipped.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold text-gray-500 mb-1.5">Left Out ({data.skipped.length})</p>
+              <div className="flex flex-wrap gap-1.5">
+                {data.skipped.map(s => (
+                  <span key={s.contact_id} className="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 border border-gray-100 pl-2.5 pr-1 py-1 text-xs font-semibold text-gray-700">
+                    {s.name}<span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-700">{s.reason}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
       {err && <p className="text-sm text-red-600">{err}</p>}

@@ -52,10 +52,10 @@ const I = {
   clock: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
 }
 
-export function Sheet({ title, sub, onClose, children, footer }) {
+export function Sheet({ title, sub, onClose, children, footer, wide = false }) {
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
-      <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[88vh] overflow-y-auto animate-[fadeUp_0.2s_ease-out]" onClick={(e) => e.stopPropagation()}>
+      <div className={'bg-white rounded-t-2xl sm:rounded-2xl w-full max-h-[88vh] overflow-y-auto animate-[fadeUp_0.2s_ease-out] ' + (wide ? 'sm:max-w-4xl' : 'sm:max-w-md')} onClick={(e) => e.stopPropagation()}>
         <div className="px-5 pt-4 pb-3 border-b border-gray-100">
           <div className="w-8 h-1 bg-gray-300 rounded-full mx-auto mb-3 sm:hidden" />
           <div className="flex items-start justify-between gap-3">
@@ -64,7 +64,7 @@ export function Sheet({ title, sub, onClose, children, footer }) {
           </div>
         </div>
         <div className="p-5 space-y-4">{children}</div>
-        {footer && <div className="px-5 pb-5 pt-1">{footer}</div>}
+        {footer && <div className={'px-5 pb-5 pt-1' + (wide ? ' sticky bottom-0 bg-white pt-3 border-t border-gray-100' : '')}>{footer}</div>}
       </div>
     </div>
   )
