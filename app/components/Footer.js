@@ -42,7 +42,16 @@ const profiles = [
   { name: 'Yelp', url: 'https://www.yelp.com/biz/reliable-solutions-atlanta-lawrenceville', dot: '#FF1A1A' },
   { name: 'Nextdoor', url: 'https://nextdoor.com/page/reliable-solutions-atlanta-llc-lawrenceville-ga/', dot: '#8ED500' },
   { name: 'HomeAdvisor', url: 'https://www.homeadvisor.com/rated.ReliableSolutions.97608217.html', dot: '#F68315' },
+  { name: 'BBB A+', url: 'https://www.bbb.org/us/ga/lawrenceville/profile/basement-waterproofing/reliable-solutions-atlanta-llc-0443-28134092', dot: '#0A5A87' },
+  { name: 'ContractorsRanked', url: 'https://www.contractorsranked.com/contractor/lawrenceville-ga/reliable-solutions-atlanta-llc', dot: '#84d2f2' },
 ].filter(p => p.url)
+
+// ContractorsRanked only publishes a free listing while this badge is on the
+// site, and it adds the "Partnered" points to RSA's score. Keep it linked.
+const CR_BADGE = {
+  href: 'https://www.contractorsranked.com/foundation-repair/lawrenceville-ga',
+  src: 'https://www.contractorsranked.com/badges/contractors-ranked-listed-dark.svg',
+}
 
 const GOOGLE_READ = 'https://www.google.com/search?q=(770)+895-2039#lrd=0x88f5bde216fbfbdf:0x8d3c5e27cda0c48b,1'
 const GOOGLE_WRITE = 'https://g.page/r/CYvEoM0nXjyNEBM/review'
@@ -132,6 +141,10 @@ export default function Footer() {
               Get A Free Estimate
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
             </Link>
+            <a href={CR_BADGE.href} target="_blank" rel="noopener" className="mt-5 block w-[180px] opacity-90 hover:opacity-100 transition-opacity">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={CR_BADGE.src} alt="Listed on ContractorsRanked" width="240" height="80" loading="lazy" style={{ border: 0, maxWidth: '100%', height: 'auto' }} />
+            </a>
           </div>
 
           <div className="col-span-1 lg:col-span-3">

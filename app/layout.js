@@ -115,6 +115,7 @@ export default function RootLayout({ children }) {
       'https://www.yelp.com/biz/reliable-solutions-atlanta-lawrenceville',
       'https://www.homeadvisor.com/rated.ReliableSolutions.97608217.html',
       'https://www.bbb.org/us/ga/lawrenceville/profile/basement-waterproofing/reliable-solutions-atlanta-llc-0443-28134092',
+      'https://www.contractorsranked.com/contractor/lawrenceville-ga/reliable-solutions-atlanta-llc',
     ],
     founder: { '@type': 'Person', name: 'Alex Lopez' },
     hasOfferCatalog: {
