@@ -6,7 +6,8 @@ import Link from 'next/link'
 import EmailComposer from '../../components/EmailComposer'
 import { useAdminAuth } from '../../layout'
 import ThemedSelect from '../../components/ThemedSelect'
-import EstimateFlow, { TextSheet, ReviewSheet, hasRealPhone, useCall, askThumbtackReview } from '../../components/EstimateFlow'
+import EstimateFlow, { TextSheet, ReviewSheet, hasRealPhone, useCall } from '../../components/EstimateFlow'
+import SourceBadge from '../../components/SourceBadge'
 import {
   normalizeStage, getStage, estimateStep, getRecommendedAction, followUpLabel, prettyDate, daysFromToday, TAGS, STAGE_BY_KEY, SERVICE_OPTIONS,
 } from '../../../../lib/pipeline'
@@ -62,9 +63,30 @@ const IC = {
 
 // Big colored action tile. Missing info shows the tile greyed out with the reason,
 // so the row always has six tiles and nothing jumps around.
-function ActionTile({ icon, label, sub, tone, onClick, href, external, off }) {
+// Apple Maps app icon, drawn small: map, highway and the blue location arrow.
+function AppleMapsLogo({ className = 'w-5 h-5', muted = false }) {
+  return (
+    <svg className={className + (muted ? ' opacity-30 grayscale' : '')} viewBox="0 0 24 24" aria-hidden="true">
+      <defs><clipPath id="apple-maps-clip"><rect width="24" height="24" rx="5.5" /></clipPath></defs>
+      <g clipPath="url(#apple-maps-clip)">
+        <rect width="24" height="24" fill="#F3EFE4" />
+        <path d="M0 13.5 L10.5 24 H0z" fill="#A8DB8F" />
+        <path d="M14 0 H24 V7z" fill="#A8DB8F" />
+        <path d="M24 2.5 L2.5 24 H7.5 L24 7.5z" fill="#F5B83D" />
+        <path d="M0 6 L18 24 H16.4 L0 7.6z" fill="#FFFFFF" />
+        <circle cx="16.2" cy="8.6" r="4.4" fill="#1C7EF7" stroke="#FFFFFF" strokeWidth="0.9" />
+        <path d="M16.2 5.9 L18.3 11 L16.2 9.9 L14.1 11z" fill="#FFFFFF" />
+      </g>
+      <rect x="0.25" y="0.25" width="23.5" height="23.5" rx="5.3" fill="none" stroke="rgba(0,0,0,0.08)" strokeWidth="0.5" />
+    </svg>
+  )
+}
+
+const appleMapsUrl = (address) => 'https://maps.apple.com/?daddr=' + encodeURIComponent(address || '')
+
+function ActionTile({ icon, logo, label, sub, tone, onClick, href, external, off }) {
   const cls = 'flex flex-col items-center justify-center gap-1.5 rounded-2xl py-3.5 px-2 text-center transition-all active:scale-[0.97] ' + (off ? 'bg-gray-50 text-gray-300 cursor-not-allowed' : tone)
-  const inner = <><Icon d={icon} className="w-5 h-5" /><span className="text-[13px] font-bold leading-none">{label}</span>{sub && <span className={'text-[10px] font-semibold leading-none ' + (off ? 'text-gray-300' : 'opacity-70')}>{sub}</span>}</>
+  const inner = <>{logo || <Icon d={icon} className="w-5 h-5" />}<span className="text-[13px] font-bold leading-none">{label}</span>{sub && <span className={'text-[10px] font-semibold leading-none ' + (off ? 'text-gray-300' : 'opacity-70')}>{sub}</span>}</>
   if (off) return <div className={cls} title={sub}>{inner}</div>
   if (href) return external ? <a href={href} onClick={onClick} target={external === 'blank' ? '_blank' : undefined} rel="noopener noreferrer" className={cls}>{inner}</a> : <Link href={href} className={cls}>{inner}</Link>
   return <button type="button" onClick={onClick} className={cls}>{inner}</button>
@@ -164,6 +186,35 @@ export default function ContactPage() {
   const inboxHref = '/admin/messaging?' + new URLSearchParams({ to: phoneDigits, name: c.name || '' }).toString()
   const recentTexts = (thread || []).slice(-6)
 
+
+  const detailsCard = (
+          <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-gray-100">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-bold text-gray-900 text-sm flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-blue-500" />Contact Details</h3>
+              {!editing ? <button onClick={() => setEditing(true)} className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold hover:bg-gray-200">Edit</button>
+                : <div className="flex gap-2"><button onClick={cancelEdit} className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold">Cancel</button><button onClick={save} disabled={saving} className="px-3 py-1.5 rounded-lg bg-[#115997] text-white text-xs font-semibold disabled:opacity-40">{saving ? 'Saving...' : 'Save'}</button></div>}
+            </div>
+            {editing ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Name</label><input value={form.name} onChange={(e) => setField('name', e.target.value)} style={{ fontSize: '16px' }} className={inputCls} /></div>
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Phone</label><input value={form.phone} onChange={(e) => setField('phone', e.target.value)} type="tel" style={{ fontSize: '16px' }} className={inputCls} /></div>
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Email</label><input value={form.email} onChange={(e) => setField('email', e.target.value)} type="email" style={{ fontSize: '16px' }} className={inputCls} /></div>
+                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Service</label><ThemedSelect value={form.service_type} onChange={(v) => setField('service_type', v)} placeholder="Service" options={SERVICE_OPTIONS.map(s => ({ value: s, label: s }))} /></div>
+                <div className="sm:col-span-2"><label className="block text-xs text-gray-500 font-semibold mb-1">Property Address</label><input value={form.address} onChange={(e) => setField('address', e.target.value)} placeholder="Street, city" autoComplete="street-address" style={{ fontSize: '16px' }} className={inputCls} /></div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Phone</p>{hasPhone ? <a href={'tel:' + phoneDigits} onClick={call.start} className="font-semibold text-[#115997] text-sm hover:underline">{formatPhone(c.phone)}</a> : <button onClick={() => setEditing(true)} className="text-sm font-semibold text-amber-600">Add phone</button>}</div>
+                <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Email</p>{email ? <a href={'mailto:' + email} className="font-semibold text-[#115997] text-sm break-all hover:underline">{email}</a> : <button onClick={() => setEditing(true)} className="text-sm font-semibold text-amber-600">Add email</button>}</div>
+                <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Address</p>{c.address ? <a href={appleMapsUrl(c.address)} target="_blank" rel="noopener noreferrer" className="font-semibold text-gray-800 text-sm hover:text-[#115997]">{c.address}</a> : <button onClick={() => setEditing(true)} className="text-sm font-semibold text-amber-600">Add address</button>}</div>
+                <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Service</p><p className="font-semibold text-gray-800 text-sm">{c.service_type || 'Not set'}</p></div>
+              </div>
+            )}
+            {c.message && <div className="mt-3"><p className="text-xs text-gray-500 font-semibold mb-1.5">Their Message</p><p className="text-sm text-gray-700 bg-[#F5F6F8] rounded-xl p-3 leading-relaxed whitespace-pre-wrap">{c.message}</p></div>}
+            <div className="mt-3 flex items-center gap-1.5 flex-wrap"><span className="text-xs text-gray-500 font-semibold">Came From</span><SourceBadge contact={c} size="md" showSaid /></div>
+          </div>
+  )
+
   return (
     <div className="px-4 py-5 sm:py-8 pb-24">
       {toast && <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-gray-900 text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-xl animate-[fadeUp_0.2s_ease-out] max-w-[90vw] text-center">{toast}</div>}
@@ -190,17 +241,15 @@ export default function ContactPage() {
 
       {/* Reach them */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-4 animate-[fadeUp_0.33s_ease-out]">
-        <ActionTile icon={IC.call} label="Call" sub={hasPhone ? formatPhone(c.phone) : 'No phone'} tone="bg-white border border-gray-200 text-gray-800 hover:bg-gray-50" href={'tel:' + phoneDigits} onClick={call.start} external off={!hasPhone} />
-        {c.source === 'thumbtack' && c.external_url
-          ? <ActionTile icon={IC.text} label="Thumbtack" sub="Reply there" tone="bg-sky-600 text-white hover:bg-sky-700" href={c.external_url} external="blank" />
-          : <ActionTile icon={IC.text} label="Text" sub={hasPhone ? 'Pick a message' : 'No phone'} tone="bg-violet-50 text-violet-700 hover:bg-violet-100" onClick={() => setSheet('text')} off={!hasPhone} />}
+        <ActionTile icon={IC.call} label="Call" sub={hasPhone ? formatPhone(c.phone) : 'No phone'} tone="bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm shadow-emerald-600/20" href={'tel:' + phoneDigits} onClick={call.start} external off={!hasPhone} />
+        <ActionTile icon={IC.text} label="Text" sub={hasPhone ? 'Pick a message' : 'No phone'} tone="bg-violet-50 text-violet-700 hover:bg-violet-100" onClick={() => setSheet('text')} off={!hasPhone} />
         <ActionTile icon={IC.inbox} label="Inbox" sub={!hasPhone ? 'No phone' : !canMessage ? 'No access' : thread?.length ? `${thread.length} texts` : 'Conversation'} tone="bg-sky-50 text-sky-700 hover:bg-sky-100" href={inboxHref} off={!hasPhone || !canMessage} />
         <ActionTile icon={IC.email} label="Email" sub={email ? 'Write one' : 'No email'} tone="bg-blue-50 text-blue-700 hover:bg-blue-100" onClick={canEmail ? () => setComposerOpen(true) : undefined} href={canEmail ? undefined : 'mailto:' + email} external={!canEmail} off={!email} />
-        {c.source === 'thumbtack' && c.external_url
-          ? <ActionTile icon={IC.star} label="Review" sub={(c.tags || []).includes('thumbtack_review') ? 'Ask on Thumbtack' : 'Thumbtack'} tone="bg-amber-50 text-amber-700 hover:bg-amber-100" onClick={() => askThumbtackReview(c, user, onChanged)} />
-          : <ActionTile icon={IC.star} label="Review" sub={!hasPhone ? 'No phone' : !canMessage ? 'No access' : lastReview ? 'Sent ' + timeAgo(lastReview.created_at) : 'Google review'} tone="bg-amber-50 text-amber-700 hover:bg-amber-100" onClick={() => setSheet('review')} off={!hasPhone || !canMessage} />}
-        <ActionTile icon={IC.map} label="Map" sub={c.address ? 'Directions' : 'No address'} tone="bg-emerald-50 text-emerald-700 hover:bg-emerald-100" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.address || '')} external="blank" off={!c.address} />
+        <ActionTile icon={IC.star} label="Review" sub={!hasPhone ? 'No phone' : !canMessage ? 'No access' : lastReview ? 'Sent ' + timeAgo(lastReview.created_at) : 'Google review'} tone="bg-amber-50 text-amber-700 hover:bg-amber-100" onClick={() => setSheet('review')} off={!hasPhone || !canMessage} />
+        <ActionTile logo={<AppleMapsLogo muted={!c.address} />} label="Maps" sub={c.address ? 'Directions' : 'No address'} tone="bg-white border border-gray-200 text-gray-800 hover:bg-gray-50" href={appleMapsUrl(c.address)} external="blank" off={!c.address} />
       </div>
+
+      <div className="lg:hidden mb-4 animate-[fadeUp_0.35s_ease-out]">{detailsCard}</div>
 
       {/* Where they are + next step */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5 mb-4 animate-[fadeUp_0.36s_ease-out]">
@@ -258,33 +307,8 @@ export default function ContactPage() {
             </div>
           )}
 
-          {/* Contact details */}
-          <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-gray-100">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-bold text-gray-900 text-sm flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-blue-500" />Contact Details</h3>
-              {!editing ? <button onClick={() => setEditing(true)} className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold hover:bg-gray-200">Edit</button>
-                : <div className="flex gap-2"><button onClick={cancelEdit} className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold">Cancel</button><button onClick={save} disabled={saving} className="px-3 py-1.5 rounded-lg bg-[#115997] text-white text-xs font-semibold disabled:opacity-40">{saving ? 'Saving...' : 'Save'}</button></div>}
-            </div>
-            {editing ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Name</label><input value={form.name} onChange={(e) => setField('name', e.target.value)} style={{ fontSize: '16px' }} className={inputCls} /></div>
-                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Phone</label><input value={form.phone} onChange={(e) => setField('phone', e.target.value)} type="tel" style={{ fontSize: '16px' }} className={inputCls} /></div>
-                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Email</label><input value={form.email} onChange={(e) => setField('email', e.target.value)} type="email" style={{ fontSize: '16px' }} className={inputCls} /></div>
-                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Service</label><ThemedSelect value={form.service_type} onChange={(v) => setField('service_type', v)} placeholder="Service" options={SERVICE_OPTIONS.map(s => ({ value: s, label: s }))} /></div>
-                <div className="sm:col-span-2"><label className="block text-xs text-gray-500 font-semibold mb-1">Property Address</label><input value={form.address} onChange={(e) => setField('address', e.target.value)} placeholder="Street, city" autoComplete="street-address" style={{ fontSize: '16px' }} className={inputCls} /></div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Phone</p>{hasPhone ? <a href={'tel:' + phoneDigits} onClick={call.start} className="font-semibold text-[#115997] text-sm hover:underline">{formatPhone(c.phone)}</a> : <button onClick={() => setEditing(true)} className="text-sm font-semibold text-amber-600">Add phone</button>}</div>
-                <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Email</p>{email ? <a href={'mailto:' + email} className="font-semibold text-[#115997] text-sm break-all hover:underline">{email}</a> : <button onClick={() => setEditing(true)} className="text-sm font-semibold text-amber-600">Add email</button>}</div>
-                <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Address</p>{c.address ? <a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.address)} target="_blank" rel="noopener noreferrer" className="font-semibold text-gray-800 text-sm hover:text-[#115997]">{c.address}</a> : <button onClick={() => setEditing(true)} className="text-sm font-semibold text-amber-600">Add address</button>}</div>
-                <div className="bg-[#F5F6F8] rounded-xl p-3 min-w-0"><p className="text-[11px] text-gray-500 font-semibold mb-0.5">Service</p><p className="font-semibold text-gray-800 text-sm">{c.service_type || 'Not set'}</p></div>
-              </div>
-            )}
-            {user?.role === 'admin' && <div className="mt-3"><label className="block text-xs text-gray-500 font-semibold mb-1.5">Assigned To</label><ThemedSelect value={form.assigned_to} onChange={(v) => { setField('assigned_to', v); setEditing(true) }} options={[{ value: '', label: 'Nobody' }, ...teamUsers.map(u => ({ value: u.id, label: u.name }))]} /></div>}
-            {c.message && <div className="mt-3"><p className="text-xs text-gray-500 font-semibold mb-1.5">Their Message</p><p className="text-sm text-gray-700 bg-[#F5F6F8] rounded-xl p-3 leading-relaxed whitespace-pre-wrap">{c.message}</p></div>}
-            {c.referral_source && <p className="text-xs text-gray-500 mt-3">Found us through <span className="font-semibold text-gray-700">{c.referral_source}</span></p>}
-          </div>
+          {/* Contact details: on big screens it sits here, on phones it is up top */}
+          <div className="hidden lg:block">{detailsCard}</div>
 
           {/* Scope of work: what the estimate covers. Follow-up texts use it. */}
           {normalizeStage(c.status) !== 'lost' && (
