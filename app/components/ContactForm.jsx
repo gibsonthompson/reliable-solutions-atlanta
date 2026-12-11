@@ -35,10 +35,12 @@ export default function ContactForm() {
   const referralOptions = [
     'Google Search',
     'Facebook',
+    'Instagram',
     'Nextdoor',
-    'Referral / Word of Mouth',
-    'Yard Sign',
-    'Drove By',
+    'Thumbtack',
+    'Yelp',
+    'Referral / Word Of Mouth',
+    'Yard Sign Or Truck',
     'Angi / HomeAdvisor',
     'Other',
   ]

@@ -18,10 +18,12 @@ const DEFAULT_SERVICES = [
 const REFERRAL_OPTIONS = [
   'Google Search',
   'Facebook',
+  'Instagram',
   'Nextdoor',
-  'Referral / Word of Mouth',
-  'Yard Sign',
-  'Drove By',
+  'Thumbtack',
+  'Yelp',
+  'Referral / Word Of Mouth',
+  'Yard Sign Or Truck',
   'Angi / HomeAdvisor',
   'Other',
 ]
@@ -29,7 +31,7 @@ const REFERRAL_OPTIONS = [
 const inputCls = 'w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#84d2f2] focus:border-[#2692cc] outline-none transition-all bg-white'
 const selectBtnCls = 'px-4 py-3 border border-gray-200 rounded-lg bg-white text-base'
 
-// compact: the short version used in the pop-up (no address or referral question).
+// compact: the short version used in the pop-up (no address question).
 // defaultService: preselects the service (e.g. the service page the visitor is on).
 // note: extra context saved with the lead (e.g. "Asked about GreenSky financing").
 // trackLabel / trackMode: how this form shows up in Site Analytics.
@@ -190,23 +192,21 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
         <input type="email" name="email" autoComplete="email" inputMode="email" value={formData.email} onChange={handleChange} className={inputCls} style={{ fontSize: '16px' }} placeholder="your@email.com" required />
       </div>
       {!compact && (
-        <>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Property Address</label>
-            <input type="text" name="address" autoComplete="street-address" value={formData.address} onChange={handleChange} className={inputCls} style={{ fontSize: '16px' }} placeholder="Street address of the property" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">How did you hear about us?</label>
-            <ThemedSelect
-              value={formData.referral_source}
-              onChange={(v) => setFormData(prev => ({ ...prev, referral_source: v }))}
-              options={REFERRAL_OPTIONS.map(o => ({ value: o, label: o }))}
-              placeholder="Select one..."
-              buttonClassName={selectBtnCls}
-            />
-          </div>
-        </>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">Property Address</label>
+          <input type="text" name="address" autoComplete="street-address" value={formData.address} onChange={handleChange} className={inputCls} style={{ fontSize: '16px' }} placeholder="Street address of the property" />
+        </div>
       )}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1.5">How did you hear about us?</label>
+        <ThemedSelect
+          value={formData.referral_source}
+          onChange={(v) => setFormData(prev => ({ ...prev, referral_source: v }))}
+          options={REFERRAL_OPTIONS.map(o => ({ value: o, label: o }))}
+          placeholder="Select one..."
+          buttonClassName={selectBtnCls}
+        />
+      </div>
       <button type="submit" disabled={status === 'submitting'} className="w-full py-4 rounded-lg font-bold text-lg text-white bg-[#115997] hover:bg-[#273373] shadow-lg shadow-[#115997]/25 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.99]">
         {status === 'submitting' ? 'Sending...' : (submitLabel || 'Get My Free Estimate')}
         {status !== 'submitting' && (

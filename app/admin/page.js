@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useAdminAuth } from './layout'
 import { normalizeStage, estimateStep, followUpLabel, todayET, daysFromToday, TAGS, isNewLead } from '../../lib/pipeline'
 import { NewEstimateSheet } from './components/EstimateFlow'
+import SourceBadge from './components/SourceBadge'
 
 // Admin home: what needs doing right now, then today's crew and schedule,
 // then how the website is doing this week.
@@ -48,12 +49,10 @@ function splitContacts(contacts) {
   return { estimates, newLeads, followUps, jobs: contacts.filter(c => normalizeStage(c.status) === 'job') }
 }
 
-const SOURCE_PILL = { website: ['Website', 'bg-emerald-50 text-emerald-700'], meta_ads: ['Facebook Ad', 'bg-blue-50 text-blue-700'], admin: ['Added By Team', 'bg-gray-100 text-gray-600'], thumbtack: ['Thumbtack', 'bg-sky-50 text-sky-700'] }
 
 function ContactRow({ c, fresh }) {
   const step = estimateStep(c)
   const f = followUpLabel(c.next_follow_up)
-  const src = SOURCE_PILL[c.source]
   return (
     <Link href={'/admin/contacts/' + c.id} className="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50/70 active:bg-gray-100/70 transition-colors group">
       <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -64,7 +63,7 @@ function ContactRow({ c, fresh }) {
             {fresh
               ? <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800">Came In {timeAgo(c.created_at)}</span>
               : <span className={'text-[10px] font-bold px-1.5 py-0.5 rounded-md ' + f.tone}>{f.text}</span>}
-            {fresh && src && <span className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + src[1]}>{src[0]}</span>}
+            {fresh && <SourceBadge contact={c} />}
             {!fresh && <span className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + step.cls}>{step.label}</span>}
             {c.call_pending_at && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-red-50 text-red-700">Call Result Needed</span>}
             {(c.tags || []).map(tg => TAGS[tg] && <span key={tg} className={'text-[10px] font-semibold px-1.5 py-0.5 rounded-md ' + TAGS[tg].cls}>{TAGS[tg].label}</span>)}

@@ -7,6 +7,7 @@ import { useAdminAuth } from '../layout'
 import ThemedSelect from '../components/ThemedSelect'
 import EstimateFlow, { NewEstimateSheet, hasRealPhone } from '../components/EstimateFlow'
 import { BatchTextSheet, QueueStrip, useTextQueue } from '../components/BatchTexts'
+import SourceBadge from '../components/SourceBadge'
 import { normalizeStage, getStage, estimateStep, followUpLabel, prettyDate, todayET, daysFromToday, TAGS, isNewLead } from '../../../lib/pipeline'
 
 // Contacts: everyone who asked for a price, one row per person, grouped by
@@ -18,18 +19,9 @@ import { normalizeStage, getStage, estimateStep, followUpLabel, prettyDate, toda
 //   Completed / Lost / Everyone
 // Searching always looks through everyone, whatever tab is open.
 
-const SOURCE_NAMES = { google: 'Google', bing: 'Bing', facebook: 'Facebook', instagram: 'Instagram', nextdoor: 'Nextdoor', yelp: 'Yelp', chatgpt: 'ChatGPT', gbp: 'Google Profile', direct: 'Direct', homeadvisor: 'HomeAdvisor' }
 const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US')
 const formatPhone = (p) => { const c = String(p || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1'); if (!c || /^0+$/.test(c)) return ''; return c.length === 10 ? `(${c.slice(0, 3)}) ${c.slice(3, 6)}-${c.slice(6)}` : p }
 const timeAgo = (d) => { const s = Math.floor((Date.now() - new Date(d)) / 1000); if (s < 3600) return Math.max(1, Math.floor(s / 60)) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; if (s < 2592000) return Math.floor(s / 86400) + 'd ago'; return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }
-
-function sourcePill(c) {
-  if (c.attribution?.source) return { label: SOURCE_NAMES[c.attribution.source] || c.attribution.source, cls: 'bg-emerald-50 text-emerald-700' }
-  if (c.source === 'admin' || c.source === 'calendar' || c.source === 'manual') return { label: 'Added By Team', cls: 'bg-gray-100 text-gray-600' }
-  if (c.source === 'meta_ads' || c.source === 'facebook') return { label: 'Meta Ads', cls: 'bg-indigo-50 text-indigo-700' }
-  if (c.source === 'thumbtack') return { label: 'Thumbtack', cls: 'bg-sky-50 text-sky-700' }
-  return { label: 'Website', cls: 'bg-sky-50 text-sky-700' }
-}
 
 const TABS = [
   { key: 'new', label: 'New Leads' },
@@ -47,14 +39,13 @@ const queueTime = (d) => new Date(d).toLocaleString('en-US', { timeZone: 'Americ
 function RowPills({ r, queued }) {
   const s = normalizeStage(r.status)
   const step = s === 'estimate' ? estimateStep(r) : null
-  const src = sourcePill(r)
   return (
     <div className="flex items-center gap-1.5 flex-wrap">
       {step && <span className={'px-2 py-0.5 rounded-md text-[11px] font-semibold ' + step.cls}>{step.label}</span>}
       {s !== 'estimate' && <span className={'px-2 py-0.5 rounded-md text-[11px] font-semibold ' + getStage(s).badge}>{getStage(s).label}</span>}
       {(r.tags || []).map(t => TAGS[t] && <span key={t} className={'px-2 py-0.5 rounded-md text-[11px] font-semibold ' + TAGS[t].cls}>{TAGS[t].label}</span>)}
       {r.service_type && <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gray-100 text-gray-700">{r.service_type}</span>}
-      <span className={'px-2 py-0.5 rounded-md text-[11px] font-semibold ' + src.cls}>{src.label}</span>
+      <SourceBadge contact={r} />
       {r.call_pending_at && <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-50 text-red-700 ring-1 ring-red-100">Call Result Needed</span>}
       {queued && <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 ring-1 ring-sky-100">Text At {queueTime(queued.send_at)}</span>}
       {s !== 'lost' && r.scope_of_work && <p className="w-full text-xs text-indigo-700 font-medium mt-0.5 [text-wrap:pretty]">{r.scope_of_work}</p>}
@@ -346,7 +337,6 @@ export default function ContactsPage() {
                       <div className="mt-1.5"><RowPills r={r} queued={queuedBy[r.id]} /></div>
                     </div>
                   </Link>
-                  <EstimateFlow record={r} user={user} canMessage={canMessage} onChanged={onChanged} compact showCall={tab === 'new'} className="mt-3 [&>span>*]:flex-1 [&>span]:flex-1 [&>span]:flex [&_a]:h-10 [&_button]:h-10 [&_a]:w-full [&_button]:w-full" />
                 </div>
               ))}
             </div>
