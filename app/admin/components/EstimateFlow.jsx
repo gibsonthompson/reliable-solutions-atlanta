@@ -176,11 +176,11 @@ function FollowUpSheet({ record, user, onClose, onDone, openConvert, fromCall = 
         <div className="space-y-3 animate-[fadeUp_0.2s_ease-out]">
           <p className="text-xs font-semibold text-gray-500">How Did It Go?</p>
           <div className="grid grid-cols-2 gap-2">
-            <Choice on={outcome === 'inspection'} onClick={() => setOutcome('inspection')}>Booked Inspection</Choice>
-            <Choice on={outcome === 'quote'} onClick={() => setOutcome('quote')}>Gave A Quote</Choice>
+            <Choice on={outcome === 'inspection'} onClick={() => setOutcome('inspection')}>{fromCall ? 'Scheduled Estimate' : 'Booked Inspection'}</Choice>
+            {!fromCall && <Choice on={outcome === 'quote'} onClick={() => setOutcome('quote')}>Gave A Quote</Choice>}
             <Choice on={outcome === 'thinking'} onClick={() => setOutcome('thinking')}>Thinking It Over</Choice>
             <Choice on={outcome === 'later'} onClick={() => setOutcome('later')}>Call Back Later</Choice>
-            <Choice on={outcome === 'yes'} onClick={() => setOutcome('yes')} tone="green">They Said Yes</Choice>
+            {!fromCall && <Choice on={outcome === 'yes'} onClick={() => setOutcome('yes')} tone="green">They Said Yes</Choice>}
             <Choice on={outcome === 'no'} onClick={() => setOutcome('no')} tone="red">Not Interested</Choice>
           </div>
           {outcome === 'inspection' && (
