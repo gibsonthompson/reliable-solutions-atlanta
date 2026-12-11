@@ -6,7 +6,7 @@ import Link from 'next/link'
 import EmailComposer from '../../components/EmailComposer'
 import { useAdminAuth } from '../../layout'
 import ThemedSelect from '../../components/ThemedSelect'
-import EstimateFlow, { TextSheet, ReviewSheet, hasRealPhone, useCall } from '../../components/EstimateFlow'
+import EstimateFlow, { TextSheet, ReviewSheet, hasRealPhone, useCall, askThumbtackReview } from '../../components/EstimateFlow'
 import {
   normalizeStage, getStage, estimateStep, getRecommendedAction, followUpLabel, prettyDate, daysFromToday, TAGS, STAGE_BY_KEY, SERVICE_OPTIONS,
 } from '../../../../lib/pipeline'
@@ -40,6 +40,7 @@ function activityLine(e) {
     case 'sms_sent': return { dot: 'bg-violet-400', title: 'Text sent', note: e.note }
     case 'thumbtack_message': return { dot: 'bg-sky-400', title: 'Thumbtack message', note: e.note }
     case 'thumbtack_review': return { dot: 'bg-amber-400', title: 'Thumbtack review', note: e.note }
+    case 'thumbtack_review_asked': return { dot: 'bg-sky-400', title: 'Asked for a Thumbtack review', note: e.note }
     case 'call_started': return { dot: 'bg-emerald-400', title: 'Called', note: e.note }
     case 'call': return { dot: 'bg-emerald-400', title: 'Call: ' + (METHOD_LABEL[e.new_value] || e.new_value), note: e.note }
     case 'call_cancelled': return { dot: 'bg-gray-300', title: 'Tapped Call, did not call' }
@@ -193,7 +194,9 @@ export default function ContactPage() {
           : <ActionTile icon={IC.text} label="Text" sub={hasPhone ? 'Pick a message' : 'No phone'} tone="bg-violet-50 text-violet-700 hover:bg-violet-100" onClick={() => setSheet('text')} off={!hasPhone} />}
         <ActionTile icon={IC.inbox} label="Inbox" sub={!hasPhone ? 'No phone' : !canMessage ? 'No access' : thread?.length ? `${thread.length} texts` : 'Conversation'} tone="bg-sky-50 text-sky-700 hover:bg-sky-100" href={inboxHref} off={!hasPhone || !canMessage} />
         <ActionTile icon={IC.email} label="Email" sub={email ? 'Write one' : 'No email'} tone="bg-blue-50 text-blue-700 hover:bg-blue-100" onClick={canEmail ? () => setComposerOpen(true) : undefined} href={canEmail ? undefined : 'mailto:' + email} external={!canEmail} off={!email} />
-        <ActionTile icon={IC.star} label="Review" sub={!hasPhone ? 'No phone' : !canMessage ? 'No access' : lastReview ? 'Sent ' + timeAgo(lastReview.created_at) : 'Google review'} tone="bg-amber-50 text-amber-700 hover:bg-amber-100" onClick={() => setSheet('review')} off={!hasPhone || !canMessage} />
+        {c.source === 'thumbtack' && c.external_url
+          ? <ActionTile icon={IC.star} label="Review" sub={(c.tags || []).includes('thumbtack_review') ? 'Ask on Thumbtack' : 'Thumbtack'} tone="bg-amber-50 text-amber-700 hover:bg-amber-100" onClick={() => askThumbtackReview(c, user, onChanged)} />
+          : <ActionTile icon={IC.star} label="Review" sub={!hasPhone ? 'No phone' : !canMessage ? 'No access' : lastReview ? 'Sent ' + timeAgo(lastReview.created_at) : 'Google review'} tone="bg-amber-50 text-amber-700 hover:bg-amber-100" onClick={() => setSheet('review')} off={!hasPhone || !canMessage} />}
         <ActionTile icon={IC.map} label="Map" sub={c.address ? 'Directions' : 'No address'} tone="bg-emerald-50 text-emerald-700 hover:bg-emerald-100" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.address || '')} external="blank" off={!c.address} />
       </div>
 

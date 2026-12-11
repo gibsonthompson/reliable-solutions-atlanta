@@ -136,7 +136,7 @@ export default function ContactsPage() {
       // New leads get their own list; follow-ups are everyone already reached out to (or owed one).
       if (isNewLead(r, today)) g.new.push(r)
       else if (s === 'estimate' && (r.next_follow_up && r.next_follow_up <= today)) g.due.push(r)
-      if (s === 'completed' && (r.tags || []).includes('needs_review')) g.reviews.push(r)
+      if (s === 'completed' && (r.tags || []).some(t => t === 'needs_review' || t === 'thumbtack_review')) g.reviews.push(r)
     }
     return g
   }, [rows, today])

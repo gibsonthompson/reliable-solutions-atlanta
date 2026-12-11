@@ -157,7 +157,7 @@ async function handleReview(body) {
   const text = `${r.rating ? r.rating + ' star ' : ''}Thumbtack review${r.text || r.reviewText ? ': ' + (r.text || r.reviewText) : ''}`
   if (!c) return { status: 'unmatched', note: text, external_id: id }
   await log(c.id, 'thumbtack_review', text)
-  if ((c.tags || []).includes('needs_review')) await supabase.from('contact_submissions').update({ tags: c.tags.filter(t => t !== 'needs_review') }).eq('id', c.id)
+  if ((c.tags || []).some(t => t === 'needs_review' || t === 'thumbtack_review')) await supabase.from('contact_submissions').update({ tags: c.tags.filter(t => t !== 'needs_review' && t !== 'thumbtack_review') }).eq('id', c.id)
   return { status: 'logged', contact_id: c.id, external_id: id }
 }
 

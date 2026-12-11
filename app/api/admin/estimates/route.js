@@ -22,6 +22,7 @@ import { DEFAULT_REVIEW_LINK, formatPhoneForSms } from '../../../../lib/reviews'
 //   text_sent       a text went out from the Text window (counts as a follow-up when asked)
 //   review_info     what the Review Text window needs: message, link, last one sent
 //   review_sent     note a review text on the history
+//   thumbtack_review_asked  Review ask pasted into the Thumbtack chat (clears the reminder)
 //   call_started    Call was tapped: logged, and the call result is now owed
 //   call_logged     Result of a call on a job / completed / lost record
 //   call_cancelled  Tapped Call but did not call after all
@@ -327,11 +328,19 @@ export async function POST(request) {
       // ---------- Job done ----------
       case 'complete': {
         update = { status: 'completed', completed_at: new Date().toISOString(), next_follow_up: null }
+        // Thumbtack customers get asked for the review in Thumbtack (it ranks pros by it).
+        if (c.source === 'thumbtack' && !(c.tags || []).includes('thumbtack_review')) update.tags = [...(c.tags || []), 'thumbtack_review']
         if (c.job_id) await supabase.from('rsa_jobs').update({ status: 'completed', date_end: c.job_date ? undefined : todayET() }).eq('id', c.job_id)
         let prospectId = null
         try { prospectId = await ensureProspect(c.email === 'noemail@placeholder.com' ? { ...c, email: null } : c, { customer: true }) } catch {}
         await log(id, 'status_change', { old_value: c.status, new_value: 'completed' })
         result.prospect_id = prospectId
+        break
+      }
+
+      case 'thumbtack_review_asked': {
+        update = { tags: withoutTags(c.tags, ['thumbtack_review']), last_contacted_at: new Date().toISOString() }
+        await log(id, 'thumbtack_review_asked', { note: 'Asked for a Thumbtack review in the Thumbtack chat' })
         break
       }
 

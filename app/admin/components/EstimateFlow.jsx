@@ -5,7 +5,7 @@ import Link from 'next/link'
 import ThemedSelect from './ThemedSelect'
 import SlotPicker from './SlotPicker'
 import {
-  normalizeStage, estimateStep, textTemplatesFor, fillTemplate, todayET, addDaysET, prettyDate,
+  normalizeStage, estimateStep, textTemplatesFor, fillTemplate, THUMBTACK_REVIEW_TEXT, todayET, addDaysET, prettyDate,
   CLOSE_REASONS, SERVICE_OPTIONS, TIME_OPTIONS,
 } from '../../../lib/pipeline'
 
@@ -239,6 +239,17 @@ export function CallResultSheet({ record, user, canMessage = true, onClose, onCh
         if (canMessage && hasRealPhone(record)) setStep('text'); else onClose()
       }} />
   )
+}
+
+// Thumbtack review ask: copies the message, opens that customer's Thumbtack
+// chat, and clears the "Ask Thumbtack Review" reminder. One tap.
+export function askThumbtackReview(record, user, onChanged) {
+  const text = fillTemplate(THUMBTACK_REVIEW_TEXT, record)
+  try { navigator.clipboard?.writeText(text) } catch {}
+  if (record.external_url) window.open(record.external_url, '_blank', 'noopener')
+  return act(user, { action: 'thumbtack_review_asked', id: record.id })
+    .then(d => { onChanged?.(d.data, 'Review message copied. Paste it in the Thumbtack chat and set the job to Done there.'); return d })
+    .catch(() => {})
 }
 
 // Call button behavior anywhere: log the dial, then the result window waits.
@@ -638,7 +649,9 @@ export default function EstimateFlow({ record, user, canMessage = true, onChange
   } else if (stage === 'completed') {
     buttons = [
       compact ? null : callBtn,
-      canMessage && phone && contactButtons ? <button key="rev" onClick={(e) => { e.stopPropagation(); setSheet('review') }} className={btn + ' bg-amber-50 text-amber-700 hover:bg-amber-100'}><Icon d={I.star} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />{compact ? 'Review' : 'Review Text'}</button> : null,
+      record.source === 'thumbtack' && record.external_url && contactButtons
+        ? <button key="rev" onClick={(e) => { e.stopPropagation(); askThumbtackReview(record, user, onChanged) }} className={btn + ' bg-sky-600 text-white hover:bg-sky-700'}><Icon d={I.star} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />{compact ? 'Ask Review' : 'Ask Thumbtack Review'}</button>
+        : canMessage && phone && contactButtons ? <button key="rev" onClick={(e) => { e.stopPropagation(); setSheet('review') }} className={btn + ' bg-amber-50 text-amber-700 hover:bg-amber-100'}><Icon d={I.star} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />{compact ? 'Review' : 'Review Text'}</button> : null,
       compact ? null : <button key="re" onClick={() => setSheet('reopen')} className={btn + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}><Icon d={I.undo} />Reopen</button>,
     ]
   } else {
