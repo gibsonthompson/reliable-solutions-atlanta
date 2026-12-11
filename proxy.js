@@ -43,6 +43,7 @@ const PUBLIC_API = [
   { path: '/api/track' },                            // site analytics
   { path: '/api/revalidate' },                       // blog publisher (has its own secret)
   { prefix: '/api/cron/' },                          // Vercel cron (has its own secret)
+  { prefix: '/api/webhooks/' },                      // Thumbtack and other lead sources (each checks its own key)
   { path: '/api/time/auth', methods: ['POST'] },     // crew sign in
   { path: '/api/time/signup' },
   { path: '/api/time/reset-password' },              // protected by a signed reset token

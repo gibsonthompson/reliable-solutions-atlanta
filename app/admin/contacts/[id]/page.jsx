@@ -38,6 +38,8 @@ function activityLine(e) {
       return { dot: 'bg-blue-400', title: `${STAGE_BY_KEY[normalizeStage(e.old_value)]?.label || e.old_value || 'Start'} to ${STAGE_BY_KEY[normalizeStage(e.new_value)]?.label || e.new_value}`, note: e.note }
     case 'review_request_sent': return { dot: 'bg-amber-400', title: 'Google review text sent', note: e.note }
     case 'sms_sent': return { dot: 'bg-violet-400', title: 'Text sent', note: e.note }
+    case 'thumbtack_message': return { dot: 'bg-sky-400', title: 'Thumbtack message', note: e.note }
+    case 'thumbtack_review': return { dot: 'bg-amber-400', title: 'Thumbtack review', note: e.note }
     case 'call_started': return { dot: 'bg-emerald-400', title: 'Called', note: e.note }
     case 'call': return { dot: 'bg-emerald-400', title: 'Call: ' + (METHOD_LABEL[e.new_value] || e.new_value), note: e.note }
     case 'call_cancelled': return { dot: 'bg-gray-300', title: 'Tapped Call, did not call' }
@@ -186,7 +188,9 @@ export default function ContactPage() {
       {/* Reach them */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-4 animate-[fadeUp_0.33s_ease-out]">
         <ActionTile icon={IC.call} label="Call" sub={hasPhone ? formatPhone(c.phone) : 'No phone'} tone="bg-white border border-gray-200 text-gray-800 hover:bg-gray-50" href={'tel:' + phoneDigits} onClick={call.start} external off={!hasPhone} />
-        <ActionTile icon={IC.text} label="Text" sub={hasPhone ? 'Pick a message' : 'No phone'} tone="bg-violet-50 text-violet-700 hover:bg-violet-100" onClick={() => setSheet('text')} off={!hasPhone} />
+        {c.source === 'thumbtack' && c.external_url
+          ? <ActionTile icon={IC.text} label="Thumbtack" sub="Reply there" tone="bg-sky-600 text-white hover:bg-sky-700" href={c.external_url} external="blank" />
+          : <ActionTile icon={IC.text} label="Text" sub={hasPhone ? 'Pick a message' : 'No phone'} tone="bg-violet-50 text-violet-700 hover:bg-violet-100" onClick={() => setSheet('text')} off={!hasPhone} />}
         <ActionTile icon={IC.inbox} label="Inbox" sub={!hasPhone ? 'No phone' : !canMessage ? 'No access' : thread?.length ? `${thread.length} texts` : 'Conversation'} tone="bg-sky-50 text-sky-700 hover:bg-sky-100" href={inboxHref} off={!hasPhone || !canMessage} />
         <ActionTile icon={IC.email} label="Email" sub={email ? 'Write one' : 'No email'} tone="bg-blue-50 text-blue-700 hover:bg-blue-100" onClick={canEmail ? () => setComposerOpen(true) : undefined} href={canEmail ? undefined : 'mailto:' + email} external={!canEmail} off={!email} />
         <ActionTile icon={IC.star} label="Review" sub={!hasPhone ? 'No phone' : !canMessage ? 'No access' : lastReview ? 'Sent ' + timeAgo(lastReview.created_at) : 'Google review'} tone="bg-amber-50 text-amber-700 hover:bg-amber-100" onClick={() => setSheet('review')} off={!hasPhone || !canMessage} />

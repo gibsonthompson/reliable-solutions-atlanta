@@ -611,7 +611,9 @@ export default function EstimateFlow({ record, user, canMessage = true, onChange
   const phone = hasRealPhone(record)
 
   const btn = 'flex items-center justify-center gap-1.5 rounded-xl font-semibold transition-all active:scale-[0.97] ' + (compact ? 'h-9 px-3 text-xs' : 'py-3 px-4 text-sm')
-  const textBtn = phone && contactButtons
+  const textBtn = record.source === 'thumbtack' && record.external_url && contactButtons
+    ? <a key="text" href={record.external_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={btn + ' bg-sky-600 text-white hover:bg-sky-700'}><Icon d={I.text} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />Thumbtack</a>
+    : phone && contactButtons
     ? <button key="text" onClick={(e) => { e.stopPropagation(); setSheet('text') }} className={btn + ' bg-violet-50 text-violet-700 hover:bg-violet-100'}><Icon d={I.text} className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} />Text</button>
     : null
   const callBtn = phone && contactButtons && (!compact || showCall)

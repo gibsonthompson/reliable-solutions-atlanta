@@ -27,6 +27,7 @@ function sourcePill(c) {
   if (c.attribution?.source) return { label: SOURCE_NAMES[c.attribution.source] || c.attribution.source, cls: 'bg-emerald-50 text-emerald-700' }
   if (c.source === 'admin' || c.source === 'calendar' || c.source === 'manual') return { label: 'Added By Team', cls: 'bg-gray-100 text-gray-600' }
   if (c.source === 'meta_ads' || c.source === 'facebook') return { label: 'Meta Ads', cls: 'bg-indigo-50 text-indigo-700' }
+  if (c.source === 'thumbtack') return { label: 'Thumbtack', cls: 'bg-sky-50 text-sky-700' }
   return { label: 'Website', cls: 'bg-sky-50 text-sky-700' }
 }
 

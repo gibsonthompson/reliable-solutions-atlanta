@@ -48,7 +48,7 @@ function splitContacts(contacts) {
   return { estimates, newLeads, followUps, jobs: contacts.filter(c => normalizeStage(c.status) === 'job') }
 }
 
-const SOURCE_PILL = { website: ['Website', 'bg-emerald-50 text-emerald-700'], meta_ads: ['Facebook Ad', 'bg-blue-50 text-blue-700'], admin: ['Added By Team', 'bg-gray-100 text-gray-600'] }
+const SOURCE_PILL = { website: ['Website', 'bg-emerald-50 text-emerald-700'], meta_ads: ['Facebook Ad', 'bg-blue-50 text-blue-700'], admin: ['Added By Team', 'bg-gray-100 text-gray-600'], thumbtack: ['Thumbtack', 'bg-sky-50 text-sky-700'] }
 
 function ContactRow({ c, fresh }) {
   const step = estimateStep(c)
