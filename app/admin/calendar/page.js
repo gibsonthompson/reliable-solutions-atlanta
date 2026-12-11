@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useAdminAuth } from '../layout'
 import { SERVICE_OPTIONS } from '../../../lib/pipeline'
 import ThemedSelect from '../components/ThemedSelect'
+import SlotPicker from '../components/SlotPicker'
 
 // The calendar shows two kinds of visits: estimate inspections and jobs.
 const STATUS_COLORS = {
@@ -201,10 +202,7 @@ export default function CalendarPage() {
               <div className="flex items-center justify-between"><h3 className="text-lg font-bold text-gray-900">Add Event</h3><button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-gray-600"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button></div>
             </div>
             <div className="p-4 sm:p-6 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Date *</label><input type="date" value={newEvent.scheduled_date} onChange={(e) => setNewEvent(p => ({ ...p, scheduled_date: e.target.value }))} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
-                <div><label className="block text-xs text-gray-500 font-semibold mb-1">Time</label><ThemedSelect value={newEvent.scheduled_time} onChange={(v) => setNewEvent(p => ({ ...p, scheduled_time: v }))} className="w-full" options={[...TIME_OPTIONS.map(t => ({ value: t, label: t }))]} /></div>
-              </div>
+              <div><label className="block text-xs text-gray-500 font-semibold mb-1">Date And Time *</label><SlotPicker date={newEvent.scheduled_date} time={newEvent.scheduled_time} onDate={(v) => setNewEvent(p => ({ ...p, scheduled_date: v }))} onTime={(v) => setNewEvent(p => ({ ...p, scheduled_time: v }))} /></div>
               <div><label className="block text-xs text-gray-500 font-semibold mb-1">Type</label><ThemedSelect value={newEvent.status} onChange={(v) => setNewEvent(p => ({ ...p, status: v }))} className="w-full" options={[{ value: 'inspection', label: 'Estimate Inspection' }, { value: 'job', label: 'Job' }]} /></div>
               <div><label className="block text-xs text-gray-500 font-semibold mb-1">Name *</label><input type="text" value={newEvent.name} onChange={(e) => setNewEvent(p => ({ ...p, name: e.target.value }))} placeholder="Customer name" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>
               <div><label className="block text-xs text-gray-500 font-semibold mb-1">Phone</label><input type="tel" value={newEvent.phone} onChange={(e) => setNewEvent(p => ({ ...p, phone: e.target.value }))} placeholder="(770) 000-0000" style={{ fontSize: '16px' }} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#115997]/20 outline-none transition-all" /></div>

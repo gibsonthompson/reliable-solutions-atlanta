@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import ThemedSelect from './ThemedSelect'
+import SlotPicker from './SlotPicker'
 import {
   normalizeStage, estimateStep, textTemplatesFor, fillTemplate, todayET, addDaysET, prettyDate,
   CLOSE_REASONS, SERVICE_OPTIONS, TIME_OPTIONS,
@@ -83,19 +84,9 @@ export function PrimaryBtn({ onClick, disabled, children, color = BRAND }) {
   return <button onClick={onClick} disabled={disabled} className="w-full py-3 rounded-xl text-white font-semibold disabled:opacity-40 shadow-sm transition-all active:scale-[0.99]" style={{ backgroundColor: color }}>{children}</button>
 }
 
+const FOLLOW_UP_QUICK = [['Tomorrow', 1], ['3 Days', 3], ['1 Week', 7], ['2 Weeks', 14]]
 function DateChips({ value, onChange }) {
-  const chips = [['Tomorrow', 1], ['3 Days', 3], ['1 Week', 7], ['2 Weeks', 14]]
-  return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-4 gap-1.5">
-        {chips.map(([label, n]) => {
-          const d = addDaysET(n)
-          return <button key={label} type="button" onClick={() => onChange(d)} className={'py-2 rounded-lg text-xs font-semibold border transition-colors ' + (value === d ? 'border-[#115997] bg-[#115997]/[0.06] text-[#115997]' : 'border-gray-200 text-gray-600 hover:bg-gray-50')}>{label}</button>
-        })}
-      </div>
-      <input type="date" value={value || ''} min={todayET()} onChange={(e) => onChange(e.target.value)} className={inputCls} />
-    </div>
-  )
+  return <SlotPicker date={value} onDate={onChange} dateOnly showBookings={false} quickDays={FOLLOW_UP_QUICK} />
 }
 
 // ---------------- Log a follow-up ----------------
@@ -183,12 +174,7 @@ function FollowUpSheet({ record, user, onClose, onDone, openConvert, fromCall = 
             {!fromCall && <Choice on={outcome === 'yes'} onClick={() => setOutcome('yes')} tone="green">They Said Yes</Choice>}
             <Choice on={outcome === 'no'} onClick={() => setOutcome('no')} tone="red">Not Interested</Choice>
           </div>
-          {outcome === 'inspection' && (
-            <div className="grid grid-cols-2 gap-2">
-              <input type="date" value={inspDate} min={todayET()} onChange={(e) => setInspDate(e.target.value)} className={inputCls} />
-              <ThemedSelect value={inspTime} onChange={setInspTime} placeholder="Time" options={TIME_OPTIONS} />
-            </div>
-          )}
+          {outcome === 'inspection' && <SlotPicker date={inspDate} time={inspTime} onDate={setInspDate} onTime={setInspTime} excludeId={record.id} />}
           {outcome === 'quote' && (
             <div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Quote amount" style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div>
           )}
@@ -462,10 +448,7 @@ function ConvertSheet({ record, user, onClose, onDone }) {
   return (
     <Sheet title="Convert To Job" sub={`${record.name}${record.service_type ? ' · ' + record.service_type : ''}`} onClose={onClose}
       footer={<PrimaryBtn onClick={save} disabled={saving} color="#7c3aed">{saving ? 'Saving...' : 'Book The Job'}</PrimaryBtn>}>
-      <div className="grid grid-cols-2 gap-2">
-        <div><p className="text-xs font-semibold text-gray-500 mb-1.5">Job Date</p><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} /></div>
-        <div><p className="text-xs font-semibold text-gray-500 mb-1.5">Arrival</p><ThemedSelect value={time} onChange={setTime} placeholder="Time" options={TIME_OPTIONS} /></div>
-      </div>
+      <div><p className="text-xs font-semibold text-gray-500 mb-1.5">Job Date</p><SlotPicker date={date} time={time} onDate={setDate} onTime={setTime} excludeId={record.id} /></div>
       <div><p className="text-xs font-semibold text-gray-500 mb-1.5">Job Price</p><div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div></div>
       {crewUsers.length > 0 && (
         <div>
@@ -545,12 +528,7 @@ function SimpleSheet({ kind, record, user, onClose, onDone }) {
   return (
     <Sheet title={conf.title} sub={record.name} onClose={onClose} footer={<PrimaryBtn onClick={save} disabled={!conf.ok || saving} color={conf.color}>{saving ? 'Saving...' : conf.btn}</PrimaryBtn>}>
       {kind === 'snooze' && <DateChips value={date} onChange={setDate} />}
-      {(kind === 'inspection' || kind === 'job_date') && (
-        <div className="grid grid-cols-2 gap-2">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
-          <ThemedSelect value={time} onChange={setTime} placeholder="Time" options={TIME_OPTIONS} />
-        </div>
-      )}
+      {(kind === 'inspection' || kind === 'job_date') && <SlotPicker date={date} time={time} onDate={setDate} onTime={setTime} excludeId={record.id} allowPast={kind === 'job_date'} />}
       {(kind === 'quote' || kind === 'job_date') && (
         <div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={kind === 'quote' ? 'Quote amount' : 'Job price'} style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div>
       )}
@@ -605,12 +583,7 @@ export function NewEstimateSheet({ user, onClose, onDone }) {
           <Choice on={where === 'quoted'} onClick={() => setWhere('quoted')}>Already Quoted</Choice>
         </div>
       </div>
-      {where === 'inspection' && (
-        <div className="grid grid-cols-2 gap-2">
-          <input type="date" value={inspDate} onChange={(e) => setInspDate(e.target.value)} className={inputCls} />
-          <ThemedSelect value={inspTime} onChange={setInspTime} placeholder="Time" options={TIME_OPTIONS} />
-        </div>
-      )}
+      {where === 'inspection' && <SlotPicker date={inspDate} time={inspTime} onDate={setInspDate} onTime={setInspTime} />}
       {where === 'quoted' && (
         <div className="space-y-2">
           <div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Quote amount (if you know it)" style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div>
