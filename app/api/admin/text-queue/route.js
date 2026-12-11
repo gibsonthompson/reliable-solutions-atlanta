@@ -31,6 +31,7 @@ export async function GET(request) {
   const { data, error } = await supabase
     .from('rsa_text_queue')
     .select('id, batch_id, kind, contact_id, name, body, send_at, status, error, sent_at')
+    .neq('kind', 'review_reminder') // reminders wait days; they live on the Reviews page
     .or(`status.in.(scheduled,sending),send_at.gte."${since}"`)
     .order('send_at', { ascending: true })
     .limit(300)
@@ -50,6 +51,8 @@ export async function POST(request) {
       let q = supabase.from('rsa_text_queue').update({ status: 'cancelled', error: `Stopped by ${auth.user.name || 'team'}` }).eq('status', 'scheduled')
       if (body.batch_id) q = q.eq('batch_id', body.batch_id)
       if (body.id) q = q.eq('id', body.id)
+      if (!body.id && body.kind !== 'review_reminder') q = q.neq('kind', 'review_reminder')
+      if (body.kind === 'review_reminder') q = q.eq('kind', 'review_reminder')
       const { data, error } = await q.select('id')
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
       return NextResponse.json({ success: true, cancelled: (data || []).length })
@@ -91,7 +94,7 @@ export async function POST(request) {
       rows.push({
         batch_id: batchId, kind, contact_id: it.contact_id, prospect_id: prospectId,
         name: it.name, phone: it.phone, body: it.body, send_at: times[i].toISOString(),
-        status: 'scheduled', created_by: auth.user.id,
+        status: 'scheduled', created_by: auth.user.id, link_code: it.link_code || null,
       })
     }
     const { error } = await supabase.from('rsa_text_queue').insert(rows)

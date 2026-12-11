@@ -10,6 +10,7 @@ import { Sheet, PrimaryBtn } from './EstimateFlow'
 const KIND = {
   follow_up: { title: 'Text Everyone A Follow-Up', pill: 'Follow-Up', cls: 'bg-indigo-50 text-indigo-700' },
   review: { title: 'Ask Everyone For A Review', pill: 'Review', cls: 'bg-amber-50 text-amber-700' },
+  review_reminder: { title: 'Review Reminders', pill: 'Review Reminder', cls: 'bg-amber-50 text-amber-600' },
 }
 const STATUS = {
   scheduled: { label: 'Scheduled', cls: 'bg-sky-50 text-sky-700' },

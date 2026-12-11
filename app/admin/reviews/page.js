@@ -5,15 +5,23 @@ import Link from 'next/link'
 import { useAdminAuth } from '../layout'
 import ProspectCSVImport from '../components/ProspectCSVImport'
 import { phoneKey, formatPhoneDisplay, personalizeMessage, smsSegments, firstNameFrom } from '../../../lib/reviews'
+import { trackedUrl, swapReviewLink, SAMPLE_CODE } from '../../../lib/review-tracking'
 
 const BATCH_SIZE = 10
 
 const FILTERS = [
   { key: 'not_asked', label: 'Not Asked' },
   { key: 'sent', label: 'Asked' },
+  { key: 'opened', label: 'Opened' },
+  { key: 'not_opened', label: 'Not Opened' },
   { key: 'failed', label: 'Failed' },
   { key: 'all', label: 'All' },
 ]
+const isOpened = (r) => r.reviewStatus === 'sent' && !!r.lastRequest?.opened_at
+const isNotOpened = (r) => r.reviewStatus === 'sent' && !!r.lastRequest?.link_code && !r.lastRequest?.opened_at && !r.lastRequest?.reviewed_at
+const matchFilter = (r, f) => f === 'all' ? true : f === 'opened' ? isOpened(r) : f === 'not_opened' ? isNotOpened(r) : r.reviewStatus === f
+const REMINDER_DAYS = [2, 3, 5, 7]
+const SAMPLE_LINK = trackedUrl(SAMPLE_CODE)
 
 const SOURCE_STYLE = {
   website: { label: 'Website', cls: 'bg-sky-50 text-sky-700' },
@@ -33,6 +41,28 @@ const STATUS_STYLE = {
 }
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+const fmtWhen = (d) => new Date(d).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const fmtDay = (d) => new Date(d).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' })
+
+// What happened after the review text: opened, reminder, reviewed.
+function TrackPills({ req, reminder }) {
+  if (!req || req.status !== 'sent') return null
+  const pills = []
+  if (req.reviewed_at) pills.push(<span key="rv" className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">Reviewed</span>)
+  if (req.opened_at) {
+    pills.push(<span key="op" className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800">Opened {fmtWhen(req.opened_at)}{req.open_count > 1 ? ` · ${req.open_count}x` : ''}</span>)
+  } else if (req.link_code) {
+    pills.push(<span key="no" className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600">Not Opened Yet</span>)
+  } else {
+    pills.push(<span key="nt" className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-gray-50 text-gray-400">Sent Before Tracking</span>)
+  }
+  if (reminder) {
+    if (reminder.status === 'scheduled' || reminder.status === 'sending') pills.push(<span key="rm" className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700">Reminder {fmtDay(reminder.send_at)}</span>)
+    else if (reminder.status === 'sent') pills.push(<span key="rm" className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-700">Reminder Sent {fmtDate(reminder.sent_at || reminder.send_at)}</span>)
+    else if (reminder.status === 'failed') pills.push(<span key="rm" className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-50 text-red-700">Reminder Failed</span>)
+  }
+  return pills
+}
 
 export default function ReviewsPage() {
   const { user, hasPermission } = useAdminAuth()
@@ -42,6 +72,12 @@ export default function ReviewsPage() {
   const [loadError, setLoadError] = useState('')
   const [contacts, setContacts] = useState([])
   const [requests, setRequests] = useState([])
+  const [reminders, setReminders] = useState([])
+  const [savedReminder, setSavedReminder] = useState(null) // { on, days, template }
+  const [reminderOn, setReminderOn] = useState(true)
+  const [reminderDays, setReminderDays] = useState(3)
+  const [reminderTemplate, setReminderTemplate] = useState('')
+  const [markingId, setMarkingId] = useState(null)
 
   const [savedLink, setSavedLink] = useState('')
   const [savedTemplate, setSavedTemplate] = useState('')
@@ -77,6 +113,11 @@ export default function ReviewsPage() {
       if (!r.ok) { setLoadError(d.error || `HTTP ${r.status}`); return }
       setContacts(d.contacts || [])
       setRequests(d.requests || [])
+      setReminders(d.reminders || [])
+      if (!savedReminder) {
+        const rm = { on: d.settings.reminder_on !== false, days: d.settings.reminder_days || 3, template: d.settings.reminder_template || '' }
+        setSavedReminder(rm); setReminderOn(rm.on); setReminderDays(rm.days); setReminderTemplate(rm.template)
+      }
       if (!savedTemplate) {
         // The message box shows exactly what gets sent, so an older saved
         // {link} placeholder is shown as the real link.
@@ -87,6 +128,18 @@ export default function ReviewsPage() {
     } catch (e) { setLoadError(e.message || 'Network error') }
     finally { setLoading(false) }
   }
+
+  // The reminder for each review text: the one still waiting, else the latest.
+  const reminderByRequest = useMemo(() => {
+    const m = new Map()
+    for (const q of reminders) {
+      if (!q.review_request_id) continue
+      const prev = m.get(q.review_request_id)
+      const live = q.status === 'scheduled' || q.status === 'sending'
+      if (!prev || (live && !(prev.status === 'scheduled' || prev.status === 'sending'))) m.set(q.review_request_id, q)
+    }
+    return m
+  }, [reminders])
 
   // One row per phone number. The same person often has several contact records
   // (repeat website submissions), and they should only ever get one review text.
@@ -114,10 +167,11 @@ export default function ReviewsPage() {
       }
       const req = key ? latestByPhone.get(key) : null
       const reviewStatus = !key ? 'no_phone' : req ? req.status : 'not_asked'
-      out.push({ ...c, key, reviewStatus, lastRequest: req || null, isCustomer: !!c.is_customer || (key && customerKeys.has(key)) })
+      const reminder = req ? reminderByRequest.get(req.id) || null : null
+      out.push({ ...c, key, reviewStatus, lastRequest: req || null, reminder, isCustomer: !!c.is_customer || (key && customerKeys.has(key)) })
     }
     return out
-  }, [contacts, requests])
+  }, [contacts, requests, reminderByRequest])
 
   const duplicatesHidden = useMemo(() => contacts.filter(c => phoneKey(c.phone)).length - rows.filter(r => r.key).length, [contacts, rows])
 
@@ -133,13 +187,16 @@ export default function ReviewsPage() {
     not_asked: scoped.filter(r => r.reviewStatus === 'not_asked').length,
     sent: scoped.filter(r => r.reviewStatus === 'sent').length,
     failed: scoped.filter(r => r.reviewStatus === 'failed').length,
+    opened: scoped.filter(isOpened).length,
+    not_opened: scoped.filter(isNotOpened).length,
+    tracked: scoped.filter(r => r.reviewStatus === 'sent' && r.lastRequest?.link_code).length,
   }), [scoped])
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     const qDigits = q.replace(/\D/g, '')
     return scoped
-      .filter(r => filter === 'all' || r.reviewStatus === filter)
+      .filter(r => matchFilter(r, filter))
       .filter(r => !q || r.name?.toLowerCase().includes(q) || r.email?.toLowerCase().includes(q) || (qDigits && r.key.includes(qDigits)))
   }, [scoped, filter, search])
 
@@ -150,11 +207,15 @@ export default function ReviewsPage() {
   // The review link is whatever link is in the message (pasted or inserted).
   const messageLink = (template.match(/https?:\/\/[^\s]+/i) || [])[0] || ''
   const effectiveLink = messageLink || (/\{link\}/i.test(template) ? link.trim() : '')
-  const templateDirty = template !== savedTemplate
+  const reminderDirty = !!savedReminder && (reminderOn !== savedReminder.on || reminderDays !== savedReminder.days || reminderTemplate !== savedReminder.template)
+  const templateDirty = template !== savedTemplate || reminderDirty
+  const reminderValid = !reminderOn || (/\{link\}/i.test(reminderTemplate) && reminderTemplate.trim().length > 0)
   const templateValid = !!effectiveLink && template.trim().length > 0
 
   const previewName = selectedRows[0]?.name || visible[0]?.name || 'Sarah Johnson'
-  const preview = personalizeMessage(template, { name: previewName, link: effectiveLink })
+  // Each person gets their own tracked link, so the preview shows one.
+  const preview = swapReviewLink(personalizeMessage(template, { name: previewName, link: effectiveLink }), effectiveLink, SAMPLE_LINK)
+  const reminderPreview = personalizeMessage(reminderTemplate, { name: previewName, link: SAMPLE_LINK })
   const segments = smsSegments(preview)
 
   const toggle = (id) => setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
@@ -174,16 +235,29 @@ export default function ReviewsPage() {
   const saveSettings = async () => {
     setSaving(true); setSettingsMsg('')
     try {
-      const r = await fetch('/api/admin/reviews', { method: 'PUT', headers, body: JSON.stringify({ review_link: effectiveLink, message_template: template }) })
+      const r = await fetch('/api/admin/reviews', { method: 'PUT', headers, body: JSON.stringify({ review_link: effectiveLink, message_template: template, reminder_on: reminderOn, reminder_days: reminderDays, reminder_template: reminderTemplate }) })
       const d = await r.json()
       if (!r.ok) { setSettingsMsg(d.error || 'Save failed'); return false }
       setSavedLink(d.settings.review_link); setLink(d.settings.review_link)
       setSavedTemplate(template)
+      setSavedReminder({ on: reminderOn, days: reminderDays, template: reminderTemplate })
       setSettingsMsg('Saved')
       setTimeout(() => setSettingsMsg(''), 2500)
       return true
     } catch (e) { setSettingsMsg('Save failed'); return false }
     finally { setSaving(false) }
+  }
+
+  const markReviewed = async (row, reviewed) => {
+    if (!row.lastRequest) return
+    setMarkingId(row.id)
+    try {
+      const r = await fetch('/api/admin/reviews', { method: 'PATCH', headers, body: JSON.stringify({ request_id: row.lastRequest.id, reviewed }) })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || 'Could not save')
+      fetchAll()
+    } catch (e) { setBanner({ type: 'error', text: e.message }) }
+    finally { setMarkingId(null) }
   }
 
   const postBatch = async (ids, allowResend) => {
@@ -259,7 +333,7 @@ export default function ReviewsPage() {
     { label: customersOnly ? 'Past Customers' : 'Contacts', value: counts.all, cls: 'text-gray-900', tint: 'bg-white' },
     { label: 'Not Asked Yet', value: counts.not_asked, cls: 'text-[#115997]', tint: 'bg-[#115997]/[0.04]' },
     { label: 'Review Texts Sent', value: counts.sent, cls: 'text-green-700', tint: 'bg-green-50/60' },
-    { label: 'Failed', value: counts.failed, cls: 'text-red-600', tint: 'bg-red-50/50' },
+    { label: counts.tracked ? `Opened The Link · ${Math.round((counts.opened / counts.tracked) * 100)}%` : 'Opened The Link', value: counts.opened, cls: 'text-emerald-700', tint: 'bg-emerald-50/60' },
   ]
 
   return (
@@ -315,7 +389,7 @@ export default function ReviewsPage() {
             {settingsMsg ? (
               <span className={'text-xs font-semibold ' + (settingsMsg === 'Saved' ? 'text-green-600' : 'text-red-600')}>{settingsMsg}</span>
             ) : templateDirty ? (
-              <button onClick={saveSettings} disabled={saving || !templateValid} className="px-3 py-1.5 text-xs font-semibold text-white bg-[#115997] rounded-lg disabled:opacity-40">{saving ? 'Saving...' : 'Save Changes'}</button>
+              <button onClick={saveSettings} disabled={saving || !templateValid || !reminderValid} className="px-3 py-1.5 text-xs font-semibold text-white bg-[#115997] rounded-lg disabled:opacity-40">{saving ? 'Saving...' : 'Save Changes'}</button>
             ) : (
               <span className="text-xs text-gray-400">Saved</span>
             )}
@@ -349,6 +423,44 @@ export default function ReviewsPage() {
                 <span className={'text-[11px] font-semibold px-2 py-0.5 rounded-full ' + (segments > 2 ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-500')}>{preview.length} chars · {segments} SMS</span>
               </div>
               <div className="bg-[#F5F6F8] rounded-2xl rounded-bl-md p-3 text-sm text-gray-800 whitespace-pre-wrap break-words">{preview}</div>
+              <p className="mt-1.5 text-[11px] text-gray-400 [text-wrap:pretty]">Everyone gets their own google-review link that goes straight to your Google review page, so you can see who opened it. In the text it shows a Google review preview.</p>
+            </div>
+
+            {/* Reminder */}
+            <div className="rounded-xl border border-gray-100 bg-gray-50/50 p-3 space-y-3">
+              <button type="button" onClick={() => setReminderOn(v => !v)} className="w-full flex items-center justify-between gap-3 text-left">
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-gray-900">Remind If They Don{"'"}t Open It</span>
+                  <span className="block text-[11px] text-gray-500 mt-0.5">One reminder only. Skipped if they open the link, text back, or you mark them Reviewed.</span>
+                </span>
+                <span className={'relative w-11 h-6 rounded-full flex-shrink-0 transition-colors ' + (reminderOn ? 'bg-[#115997]' : 'bg-gray-300')}>
+                  <span className={'absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ' + (reminderOn ? 'left-[22px]' : 'left-0.5')} />
+                </span>
+              </button>
+              {reminderOn && (
+                <>
+                  <div>
+                    <p className="text-xs font-semibold text-gray-500 mb-1.5">Send It After</p>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {REMINDER_DAYS.map(dd => (
+                        <button key={dd} type="button" onClick={() => setReminderDays(dd)} className={'py-2 rounded-lg text-xs font-semibold transition-all ' + (reminderDays === dd ? 'bg-[#115997] text-white shadow-sm shadow-[#115997]/20' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50')}>{dd} Days</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-semibold text-gray-500">Reminder Text</label>
+                      <div className="flex gap-1.5">
+                        <button type="button" onClick={() => setReminderTemplate(t => t + (t && !/\s$/.test(t) ? ' ' : '') + '{first_name}')} className="px-2 py-1 text-[11px] font-semibold rounded-md bg-purple-50 text-purple-700 hover:bg-purple-100">+ First Name</button>
+                        {!/\{link\}/i.test(reminderTemplate) && <button type="button" onClick={() => setReminderTemplate(t => t + (t && !/\s$/.test(t) ? ' ' : '') + '{link}')} className="px-2 py-1 text-[11px] font-semibold rounded-md bg-sky-50 text-sky-700 hover:bg-sky-100">+ Review Link</button>}
+                      </div>
+                    </div>
+                    <textarea value={reminderTemplate} onChange={(e) => setReminderTemplate(e.target.value)} rows={4} style={{ fontSize: '16px' }} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#115997]/20 focus:border-[#115997] outline-none resize-none" />
+                    {!reminderValid && <p className="mt-1 text-[11px] font-semibold text-amber-700">Add the review link to the reminder</p>}
+                    <div className="mt-2 bg-white border border-gray-100 rounded-2xl rounded-bl-md p-3 text-sm text-gray-800 whitespace-pre-wrap break-words">{reminderPreview}</div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -356,7 +468,7 @@ export default function ReviewsPage() {
         {/* Contacts */}
         <div className="lg:col-span-3 order-first lg:order-none bg-white rounded-xl shadow-sm border border-gray-100 animate-[fadeUp_0.45s_ease-out]">
           <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-gray-100 space-y-3">
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
               {FILTERS.map(f => (
                 <button key={f.key} onClick={() => setFilter(f.key)} className={'px-2 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ' + (filter === f.key ? 'bg-[#115997] text-white shadow-sm shadow-[#115997]/20' : 'bg-gray-50 text-gray-500 hover:bg-gray-100')}>
                   <span className="whitespace-nowrap">{f.label}</span><span className={'block sm:inline sm:ml-1 text-[11px] sm:text-sm ' + (filter === f.key ? 'text-white/70' : 'text-gray-400')}>{counts[f.key]}</span>
@@ -401,18 +513,26 @@ export default function ReviewsPage() {
                         <span className={'px-1.5 py-0.5 rounded text-[10px] font-semibold ' + src.cls}>{src.label}</span>
                         {r.isCustomer && r.source !== 'customer_list' && <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700">Past Customer</span>}
                         <span className={'px-1.5 py-0.5 rounded text-[10px] font-semibold ' + STATUS_STYLE[r.reviewStatus]}>{statusLabel}</span>
+                        <TrackPills req={r.lastRequest} reminder={r.reminder} />
                       </div>
                       <p className="text-xs text-gray-400 mt-0.5">{r.key ? formatPhoneDisplay(r.phone) : (r.phone || 'No phone number')}{r.email ? ' · ' + r.email : ''}</p>
                       {r.reviewStatus === 'failed' && r.lastRequest?.error_message && <p className="text-[11px] text-red-600 mt-1">{r.lastRequest.error_message}</p>}
                     </div>
+                    <div className="flex flex-col sm:flex-row gap-1.5 flex-shrink-0 items-stretch">
+                    {r.reviewStatus === 'sent' && r.lastRequest && (
+                      <button onClick={() => markReviewed(r, !r.lastRequest.reviewed_at)} disabled={markingId === r.id} className={'px-3 py-1.5 text-xs font-semibold rounded-lg flex-shrink-0 transition-all disabled:opacity-40 ' + (r.lastRequest.reviewed_at ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-amber-50 text-amber-700 hover:bg-amber-100')}>
+                        {markingId === r.id ? 'Saving...' : r.lastRequest.reviewed_at ? 'Reviewed' : 'Mark Reviewed'}
+                      </button>
+                    )}
                     {r.key && r.reviewStatus !== 'not_asked' && (
-                      <Link href={`/admin/messaging?to=%2B1${r.key}&name=${encodeURIComponent(r.name || '')}`} className="px-3 py-1.5 text-xs font-semibold rounded-lg flex-shrink-0 bg-gray-50 text-gray-600 hover:bg-gray-100">Texts</Link>
+                      <Link href={`/admin/messaging?to=%2B1${r.key}&name=${encodeURIComponent(r.name || '')}`} className="px-3 py-1.5 text-xs font-semibold rounded-lg flex-shrink-0 bg-gray-50 text-gray-600 hover:bg-gray-100 text-center">Texts</Link>
                     )}
                     {r.key && (
-                      <button onClick={() => sendOne(r)} disabled={rowSending === r.id || !!progress || !templateValid} className={'px-3 py-1.5 text-xs font-semibold rounded-lg flex-shrink-0 transition-all disabled:opacity-40 ' + (confirming ? 'bg-green-600 text-white' : 'bg-[#115997]/[0.06] text-[#115997] hover:bg-[#115997]/[0.12]')}>
+                      <button onClick={() => sendOne(r)} disabled={rowSending === r.id || !!progress || !templateValid || !reminderValid} className={'px-3 py-1.5 text-xs font-semibold rounded-lg flex-shrink-0 transition-all disabled:opacity-40 ' + (confirming ? 'bg-green-600 text-white' : 'bg-[#115997]/[0.06] text-[#115997] hover:bg-[#115997]/[0.12]')}>
                         {rowSending === r.id ? 'Sending...' : confirming ? 'Tap To Confirm' : r.reviewStatus === 'sent' ? 'Resend' : r.reviewStatus === 'failed' ? 'Retry' : 'Send'}
                       </button>
                     )}
+                    </div>
                   </div>
                 )
               })}

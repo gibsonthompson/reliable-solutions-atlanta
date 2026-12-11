@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
-import { sendFromReceptionist, STOP_BATCH_TYPES } from '../../../../lib/voiceai-sms'
+import { sendFromReceptionist, voiceAiClientGet, STOP_BATCH_TYPES } from '../../../../lib/voiceai-sms'
 import { nextFollowUpAfter, COLD_AFTER, normalizeStage } from '../../../../lib/pipeline'
-import { nextMorning } from '../../../../lib/text-queue'
+import { nextMorning, queueReminder, reviewSettings } from '../../../../lib/text-queue'
 
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'
@@ -36,6 +36,7 @@ async function log(contact_id, action, { new_value = null, note = null } = {}) {
 
 // Is this text still the right thing to send?
 async function stillWanted(row, c) {
+  if (row.kind === 'review_reminder') return reminderStillWanted(row, c)
   if (!c) return 'Contact was deleted'
   const stage = normalizeStage(c.status)
   if (row.kind === 'follow_up') {
@@ -45,6 +46,28 @@ async function stillWanted(row, c) {
     if (stage !== 'completed') return 'Job is no longer marked completed'
     const { data: prior } = await supabase.from('rsa_review_requests').select('id').eq('phone_snapshot', row.phone).eq('status', 'sent').limit(1)
     if (prior?.length) return 'Already got a review text'
+  }
+  return null
+}
+
+// A reminder only goes to someone who has not opened the link, has not texted
+// back, and is not marked as reviewed.
+async function reminderStillWanted(row, c) {
+  if (row.contact_id && !c) return 'Contact was deleted'
+  if (c && normalizeStage(c.status) !== 'completed') return 'Job is no longer marked completed'
+  const { data: req } = row.review_request_id
+    ? await supabase.from('rsa_review_requests').select('id, created_at, opened_at, reviewed_at, reminder_sent_at').eq('id', row.review_request_id).maybeSingle()
+    : { data: null }
+  if (!req) return 'The review text it follows was removed'
+  if (req.reviewed_at) return 'Marked as reviewed'
+  if (req.opened_at) return 'They opened the review link'
+  if (req.reminder_sent_at) return 'Reminder already sent'
+  const { data: newer } = await supabase.from('rsa_review_requests').select('id').eq('phone_snapshot', row.phone).eq('status', 'sent').gt('created_at', req.created_at).limit(1)
+  if (newer?.length) return 'A newer review text went out'
+  const r = await voiceAiClientGet('/messages', { phone: row.phone, limit: 25 })
+  if (r.ok) {
+    const replied = (r.data?.data || []).some(m => m.direction === 'inbound' && new Date(m.created_at) > new Date(req.created_at))
+    if (replied) return 'They texted back'
   }
   return null
 }
@@ -59,11 +82,25 @@ async function afterSent(row, c, messageId) {
       followup_count: count, last_follow_up_at: now, last_contacted_at: now, next_follow_up: nextFollowUpAfter(count), tags,
     }).eq('id', c.id)
     await log(c.id, 'follow_up', { new_value: 'text', note: row.body })
+  } else if (row.kind === 'review_reminder') {
+    await supabase.from('rsa_review_requests').update({ reminder_sent_at: now }).eq('id', row.review_request_id)
+    if (row.prospect_id) {
+      await supabase.from('rsa_outreach_log').insert([{ prospect_id: row.prospect_id, type: 'sms', subject: 'Google Review Reminder', body: row.body, user_id: row.created_by }])
+    }
+    if (c) await log(c.id, 'review_reminder_sent', { note: row.body })
   } else {
-    await supabase.from('rsa_review_requests').insert([{
-      prospect_id: row.prospect_id, name_snapshot: row.name, phone_snapshot: row.phone, body: row.body,
-      status: 'sent', telnyx_message_id: messageId || null, sent_by: row.created_by, created_at: now,
-    }])
+    const { data: req } = await supabase.from('rsa_review_requests').insert([{
+      prospect_id: row.prospect_id, contact_id: row.contact_id || null, name_snapshot: row.name, phone_snapshot: row.phone, body: row.body,
+      status: 'sent', telnyx_message_id: messageId || null, sent_by: row.created_by, created_at: now, link_code: row.link_code || null,
+    }]).select('id').single()
+    if (req?.id && row.link_code) {
+      try {
+        await queueReminder(supabase, {
+          settings: await reviewSettings(supabase), requestId: req.id, code: row.link_code, name: c?.name || row.name,
+          email: c?.email, phone: row.phone, contactId: row.contact_id, prospectId: row.prospect_id, createdBy: row.created_by,
+        })
+      } catch (e) { console.error('queue reminder', e) }
+    }
     if (row.prospect_id) {
       await supabase.from('rsa_outreach_log').insert([{ prospect_id: row.prospect_id, type: 'sms', subject: 'Google Review Request', body: row.body, user_id: row.created_by }])
       const { data: p } = await supabase.from('rsa_prospects').select('outreach_count').eq('id', row.prospect_id).maybeSingle()
@@ -103,7 +140,7 @@ async function run() {
     }
 
     const r = await sendFromReceptionist({
-      to: row.phone, body: row.body, label: row.kind === 'review' ? 'Reviews' : 'Follow-Ups', idempotencyKey: `rsa-queue-${row.id}`,
+      to: row.phone, body: row.body, label: row.kind === 'follow_up' ? 'Follow-Ups' : 'Reviews', idempotencyKey: `rsa-queue-${row.id}`,
     })
 
     if (r.ok) {

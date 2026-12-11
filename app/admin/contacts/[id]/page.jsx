@@ -37,6 +37,8 @@ function activityLine(e) {
       if (normalizeStage(e.old_value) === normalizeStage(e.new_value)) return { dot: 'bg-blue-400', title: `Moved along as ${STAGE_BY_KEY[normalizeStage(e.new_value)]?.label || e.new_value}`, note: e.note }
       return { dot: 'bg-blue-400', title: `${STAGE_BY_KEY[normalizeStage(e.old_value)]?.label || e.old_value || 'Start'} to ${STAGE_BY_KEY[normalizeStage(e.new_value)]?.label || e.new_value}`, note: e.note }
     case 'review_request_sent': return { dot: 'bg-amber-400', title: 'Google review text sent', note: e.note }
+    case 'review_link_opened': return { dot: 'bg-emerald-400', title: 'Opened the Google review link' }
+    case 'review_reminder_sent': return { dot: 'bg-amber-300', title: 'Google review reminder sent', note: e.note }
     case 'sms_sent': return { dot: 'bg-violet-400', title: 'Text sent', note: e.note }
     case 'thumbtack_message': return { dot: 'bg-sky-400', title: 'Thumbtack message', note: e.note }
     case 'thumbtack_review': return { dot: 'bg-amber-400', title: 'Thumbtack review', note: e.note }

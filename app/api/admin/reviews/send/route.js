@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server'
 import { verifyAdmin } from '../../../../../lib/admin-auth'
 import { formatPhoneForSms, personalizeMessage, phoneKey } from '../../../../../lib/reviews'
 import { sendFromReceptionist, voiceAiTextingReady, STOP_BATCH_TYPES } from '../../../../../lib/voiceai-sms'
+import { newLinkCode, trackedUrl, swapReviewLink } from '../../../../../lib/review-tracking'
+import { queueReminder, reviewSettings } from '../../../../../lib/text-queue'
 
 export const maxDuration = 60
 
@@ -71,6 +73,7 @@ export async function POST(request) {
       }
     }
     let stopReason = null
+    const settings = await reviewSettings(supabase)
 
     const results = []
     const sentThisBatch = new Set()
@@ -84,7 +87,9 @@ export async function POST(request) {
       if (!to) { results.push({ prospect_id: id, name: p.name, status: 'skipped', reason: 'No valid phone number' }); continue }
       if (alreadySent.has(to) || sentThisBatch.has(to)) { results.push({ prospect_id: id, name: p.name, status: 'skipped', reason: 'Already sent a review text' }); continue }
 
-      const body = personalizeMessage(template, { name: p.name, email: p.email, link })
+      // Their own tracked link, so the Reviews page can show who opened it.
+      const code = newLinkCode()
+      const body = swapReviewLink(personalizeMessage(template, { name: p.name, email: p.email, link }), link, trackedUrl(code))
       // Same key on a network retry (no double text); a new key for a real resend.
       const idempotencyKey = `rsa-review-${phoneKey(to)}-${attemptsByPhone.get(to) || 0}`
       const r = await sendFromReceptionist({ to, body, label: 'Reviews', idempotencyKey })
@@ -101,8 +106,9 @@ export async function POST(request) {
       const sms = r.ok ? { success: true, message_id: r.id } : { success: false, error: r.error }
       const now = new Date().toISOString()
 
-      await supabase.from('rsa_review_requests').insert([{
+      const { data: reqRow } = await supabase.from('rsa_review_requests').insert([{
         prospect_id: p.id,
+        link_code: sms.success ? code : null,
         name_snapshot: p.name || null,
         phone_snapshot: to,
         body,
@@ -111,13 +117,16 @@ export async function POST(request) {
         error_message: sms.success ? null : sms.error,
         sent_by: auth.user.id,
         created_at: now,
-      }])
+      }]).select('id').single()
 
       if (sms.success) {
         sentThisBatch.add(to)
         // Show it on the contact's Outreach History and bump their counters.
         await supabase.from('rsa_outreach_log').insert([{ prospect_id: p.id, type: 'sms', subject: 'Google Review Request', body, user_id: auth.user.id }])
         await supabase.from('rsa_prospects').update({ outreach_count: (p.outreach_count || 0) + 1, last_contacted_at: now }).eq('id', p.id)
+        try {
+          await queueReminder(supabase, { settings, requestId: reqRow?.id, code, name: p.name, email: p.email, phone: to, prospectId: p.id, createdBy: auth.user.id })
+        } catch (e) { console.error('queue reminder', e) }
         results.push({ prospect_id: id, name: p.name, status: 'sent' })
       } else {
         results.push({ prospect_id: id, name: p.name, status: 'failed', reason: sms.error })
