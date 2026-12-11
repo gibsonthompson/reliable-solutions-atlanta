@@ -1,11 +1,23 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { createClient } from '@supabase/supabase-js'
 import { useAdminAuth } from '../layout'
 
-let _supabase
-function getSupabase() { if (!_supabase) { const url = process.env.NEXT_PUBLIC_SUPABASE_URL; const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY; if (!url || !key) return null; _supabase = createClient(url, key) }; return _supabase }
+const MAX_SIZE = 50 * 1024 * 1024
+const KIND_OK = (f) => f.type.startsWith('image/') || f.type.startsWith('video/') || /\.(heic|heif|jpe?g|png|webp|mov|mp4)$/i.test(f.name)
+
+// One file: get a one-time upload link from our server, send the file
+// straight to storage, then save the photo record.
+async function uploadOne(file, user) {
+  const type = file.type || (/\.mov$/i.test(file.name) ? 'video/quicktime' : /\.mp4$/i.test(file.name) ? 'video/mp4' : 'image/jpeg')
+  const s = await fetch('/api/admin/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'sign', name: file.name }) })
+  const sign = await s.json().catch(() => ({}))
+  if (!s.ok || !sign.signedUrl) throw new Error(sign.error || 'Could not start the upload')
+  const up = await fetch(sign.signedUrl, { method: 'PUT', headers: { 'Content-Type': type, 'cache-control': '31536000', 'x-upsert': 'false' }, body: file })
+  if (!up.ok) { const t = await up.json().catch(() => ({})); throw new Error(t.message || t.error || 'Upload failed') }
+  const r = await fetch('/api/admin/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: sign.path, original_name: file.name, url: sign.publicUrl, file_size: file.size, mime_type: type, uploaded_by: user?.id || null, uploaded_by_name: user?.name || 'Unknown' }) })
+  if (!r.ok) { const t = await r.json().catch(() => ({})); throw new Error(t.error || 'Could not save the photo') }
+}
 
 export default function PhotosPage() {
   const { user, hasPermission } = useAdminAuth()
@@ -29,25 +41,22 @@ export default function PhotosPage() {
   const fetchPhotos = async () => { try { const r = await fetch('/api/admin/photos?limit=200'); const res = await r.json(); if (res.data) setPhotos(res.data) } catch (e) {} finally { setLoading(false) } }
 
   const handleUpload = async (files) => {
-    if (!files || files.length === 0) return; const sb = getSupabase(); if (!sb) { showToast('Storage not configured', 'error'); return }
+    if (!files || files.length === 0) return
     const fileArray = Array.from(files); setUploading(true); setUploadProgress({ current: 0, total: fileArray.length })
-    const MAX_SIZE = 10 * 1024 * 1024; let totalUploaded = 0; let totalErrors = 0
+    let totalUploaded = 0; let totalErrors = 0; let firstError = ''
     for (let i = 0; i < fileArray.length; i++) {
       const file = fileArray[i]
-      if (file.size > MAX_SIZE || (!file.type.startsWith('image/') && !file.type.startsWith('video/'))) { totalErrors++; setUploadProgress({ current: i + 1, total: fileArray.length }); continue }
       try {
-        const timestamp = Date.now(); const rand = Math.random().toString(36).slice(2, 8); const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'; const storagePath = `photos/${timestamp}-${rand}.${ext}`
-        const { error: uploadError } = await sb.storage.from('rsa-photos').upload(storagePath, file, { contentType: file.type, cacheControl: '31536000', upsert: false })
-        if (uploadError) { totalErrors++; setUploadProgress({ current: i + 1, total: fileArray.length }); continue }
-        const { data: urlData } = sb.storage.from('rsa-photos').getPublicUrl(storagePath)
-        const r = await fetch('/api/admin/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: storagePath, original_name: file.name, url: urlData?.publicUrl, file_size: file.size, mime_type: file.type, uploaded_by: user?.id || null, uploaded_by_name: user?.name || 'Unknown' }) })
-        if (r.ok) totalUploaded++; else totalErrors++
-      } catch (e) { totalErrors++ }
+        if (!KIND_OK(file)) throw new Error(file.name + ' is not a photo or video')
+        if (file.size > MAX_SIZE) throw new Error(file.name + ' is over 50 MB')
+        await uploadOne(file, user)
+        totalUploaded++
+      } catch (e) { totalErrors++; if (!firstError) firstError = e.message }
       setUploadProgress({ current: i + 1, total: fileArray.length })
     }
     setUploading(false); setUploadProgress({ current: 0, total: 0 })
     if (totalUploaded > 0) { showToast(totalUploaded + ' photo' + (totalUploaded !== 1 ? 's' : '') + ' uploaded'); fetchPhotos() }
-    if (totalErrors > 0) showToast(totalErrors + ' failed', 'error')
+    if (totalErrors > 0) setTimeout(() => showToast(totalErrors + ' failed: ' + firstError, 'error'), totalUploaded > 0 ? 3100 : 0)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 

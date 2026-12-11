@@ -33,9 +33,21 @@ export async function GET(request) {
   }
 }
 
+// Photos go straight from the phone to storage with a one-time upload link
+// made here, so uploads never depend on a browser key being set up.
+async function signUpload(body) {
+  const ext = String(body.name || '').split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg'
+  const path = `photos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+  const { data, error } = await getSupabase().storage.from('rsa-photos').createSignedUploadUrl(path)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  const { data: pub } = getSupabase().storage.from('rsa-photos').getPublicUrl(path)
+  return NextResponse.json({ path, signedUrl: data.signedUrl, publicUrl: pub?.publicUrl })
+}
+
 export async function POST(request) {
   try {
     const body = await request.json()
+    if (body.action === 'sign') return signUpload(body)
     const { filename, original_name, url, file_size, mime_type, uploaded_by, uploaded_by_name } = body
 
     if (!filename || !url) {
