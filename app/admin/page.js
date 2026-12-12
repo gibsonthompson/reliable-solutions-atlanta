@@ -228,6 +228,15 @@ export default function DashboardPage() {
     { href: '/admin/reviews', label: 'Reviews', icon: I.star, tone: 'bg-amber-50 text-amber-600' },
   ]
 
+
+  const newLeadsCard = (
+    <Card title="New Leads" dot="bg-emerald-500" href="/admin/contacts?tab=new" linkLabel={d.newLeads.length > 6 ? `All ${d.newLeads.length}` : 'Contacts'} count={d.newLeads.length}>
+      {d.newLeads.length === 0 ? <EmptyState icon={I.doc} text="No new leads waiting. Everyone has been reached." /> : (
+        <div className="divide-y divide-gray-50">{d.newLeads.slice(0, 6).map(c => <ContactRow key={c.id} c={c} fresh />)}</div>
+      )}
+    </Card>
+  )
+
   return (
     <div className="px-4 py-5 sm:py-8 pb-24">
       {/* Header */}
@@ -255,6 +264,7 @@ export default function DashboardPage() {
       <button onClick={() => setShowNew(true)} className="sm:hidden w-full mb-3 py-3.5 rounded-2xl text-white font-semibold bg-[#115997] shadow-sm shadow-[#115997]/25 flex items-center justify-center gap-2 active:scale-[0.99]">
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>New Estimate
       </button>
+      <div className="sm:hidden mb-4 animate-[fadeUp_0.35s_ease-out]">{newLeadsCard}</div>
       <div className="grid grid-cols-3 gap-2 mb-5 sm:hidden">
         {shortcuts.map(s => (
           <Link key={s.href} href={s.href} className="bg-white rounded-2xl border border-gray-100 shadow-sm py-3 flex flex-col items-center gap-1.5 active:scale-[0.97] transition-transform">
@@ -280,11 +290,8 @@ export default function DashboardPage() {
 
       {/* Requests + website */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 mb-4 sm:mb-5 animate-[fadeUp_0.45s_ease-out]">
-        <Card title="New Leads" dot="bg-emerald-500" href="/admin/contacts?tab=new" linkLabel={d.newLeads.length > 6 ? `All ${d.newLeads.length}` : 'Contacts'} count={d.newLeads.length}>
-          {d.newLeads.length === 0 ? <EmptyState icon={I.doc} text="No new leads waiting. Everyone has been reached." /> : (
-            <div className="divide-y divide-gray-50">{d.newLeads.slice(0, 6).map(c => <ContactRow key={c.id} c={c} fresh />)}</div>
-          )}
-        </Card>
+        {/* On phones New Leads sits right under New Estimate instead */}
+        <div className="hidden sm:grid">{newLeadsCard}</div>
 
         <Card title="Follow-Ups Due" dot="bg-amber-500" href="/admin/contacts?tab=due" linkLabel={d.followUps.length > 6 ? `All ${d.followUps.length}` : 'Contacts'} count={d.followUps.length}>
           {d.followUps.length === 0 ? <EmptyState icon={I.bell} text="All caught up. No follow-ups due." href="/admin/contacts?tab=estimate" linkLabel="See open estimates" /> : (
