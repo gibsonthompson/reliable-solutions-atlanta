@@ -18,14 +18,17 @@ const SERVICE_BY_PATH = [
   ['/foundation-repair', 'Foundation Repair'],
 ]
 
-// Current offer. Set enabled to false when the promo ends and every spot
-// (exit pop-up, phone banner, desktop card) falls back to the plain free estimate.
+// Current offer. It turns itself off at the deadline (midnight Atlanta time),
+// and every spot (exit pop-up, phone banner, desktop card) falls back to the
+// plain free estimate. Set enabled to false to end it early.
+const PROMO_ENDS = Date.parse('2027-01-01T00:00:00-05:00')
 const PROMO = {
-  enabled: true,
+  enabled: Date.now() < PROMO_ENDS,
   amount: '$500 Off',
+  deadline: 'Schedule Before January 1st',
   title: 'Waterproofing & Basement Leak Repair',
-  pitch: 'Recent storms have basements across Metro Atlanta leaking. Book a free estimate now and lock in $500 off your waterproofing job.',
-  fine: 'Valid on waterproofing jobs booked from a free estimate. Mention this offer when we call. Limited time, one per home.',
+  pitch: 'Recent storms have basements across Metro Atlanta leaking. Book a free estimate now and get $500 off your waterproofing job when it is scheduled before January 1st.',
+  fine: 'Valid on waterproofing jobs booked from a free estimate and scheduled before January 1, 2027. Mention this offer when we call. One per home.',
   leadNote: 'Claimed the $500 Off Waterproofing offer',
 }
 
@@ -208,7 +211,7 @@ export default function SiteConversion() {
           <div className="mb-2.5 flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 pl-3 pr-1.5 py-1.5 shadow-sm">
             <button data-track="Offer Banner - Tap" onClick={() => { setPromoBar(false); writeStore(PROMO_BAR_KEY); openPromo() }} className="flex-1 min-w-0 text-left">
               <p className="text-[13px] font-extrabold text-[#273373] leading-tight">{PROMO.amount} Waterproofing</p>
-              <p className="text-[11px] font-semibold text-[#273373]/80 leading-tight">Tap to claim with a free estimate</p>
+              <p className="text-[11px] font-semibold text-[#273373]/80 leading-tight">When scheduled before Jan 1st</p>
             </button>
             <button data-track="Offer Banner - Claim" onClick={() => { setPromoBar(false); writeStore(PROMO_BAR_KEY); openPromo() }} className="px-3 py-2 rounded-lg bg-[#273373] text-white text-xs font-bold flex-shrink-0">Claim</button>
             <button onClick={closePromoBar} className="w-8 h-8 flex items-center justify-center text-[#273373]/60 flex-shrink-0" aria-label="Close offer">
@@ -240,7 +243,9 @@ export default function SiteConversion() {
               {PROMO.enabled
                 ? <p className="text-sm font-extrabold text-[#273373] leading-tight"><span className="bg-amber-300 rounded px-1 mr-1">{PROMO.amount}</span>Waterproofing</p>
                 : <p className="text-sm font-bold text-[#273373] leading-tight">Free Estimate</p>}
-              <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5"><Stars /> 5.0 on Google</p>
+              {PROMO.enabled
+                ? <p className="text-xs font-semibold text-gray-500 mt-0.5">Schedule before Jan 1st</p>
+                : <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5"><Stars /> 5.0 on Google</p>}
             </div>
             <a href={'tel:' + PHONE} data-track="Floating Card - Call" className="w-11 h-11 rounded-xl flex items-center justify-center text-[#115997] bg-[#84d2f2]/30 hover:bg-[#84d2f2]/50 transition-colors" aria-label={'Call ' + PHONE}><PhoneIcon /></a>
             <button data-track={PROMO.enabled ? 'Floating Card - Claim Offer' : 'Floating Card - Get Started'} onClick={() => (PROMO.enabled ? openPromo() : open())} className="px-4 h-11 rounded-xl font-bold text-white bg-[#115997] hover:bg-[#273373] transition-colors">{PROMO.enabled ? 'Claim Offer' : 'Get Started'}</button>
@@ -263,7 +268,7 @@ export default function SiteConversion() {
                 <button onClick={() => setModal(null)} className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center" aria-label="Close">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
-                <p className="text-[11px] font-bold tracking-wide text-amber-300 pr-10">Limited Time Offer</p>
+                <p className="text-[11px] font-bold tracking-wide text-amber-300 pr-10">{PROMO.deadline}</p>
                 <div className="mt-2 rounded-2xl border-2 border-dashed border-amber-300/80 bg-white/[0.06] px-4 py-4 text-center">
                   <p className="text-5xl sm:text-6xl font-extrabold leading-none text-amber-300 font-display">{PROMO.amount}</p>
                   <p className="text-base sm:text-lg font-bold mt-2 [text-wrap:balance]">{PROMO.title}</p>
