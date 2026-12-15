@@ -41,12 +41,12 @@ export async function GET(request) {
 }
 
 // POST log a new outreach entry
-const REVIEW_LINK_RE = /lrd=0x|g\.page\/r\/|writereview|search\.google\.com\/local\/writereview/i
+const REVIEW_LINK_RE = /lrd=0x|g\.page\/r\/|writereview|search\.google\.com\/local\/writereview|\/google-review\//i
 
 export async function POST(request) {
   try {
     const body = await request.json()
-    const { contact_id, prospect_id, type, subject, body: emailBody, template_id } = body
+    const { contact_id, prospect_id, type, subject, body: emailBody, template_id, review_link_code } = body
 
     if (!contact_id && !prospect_id) {
       return NextResponse.json({ error: 'contact_id or prospect_id required' }, { status: 400 })
@@ -77,7 +77,7 @@ export async function POST(request) {
     if (contact_id) {
       const { data: contactData } = await supabase
         .from('contact_submissions')
-        .select('outreach_count, tags')
+        .select('outreach_count, tags, name, phone')
         .eq('id', contact_id)
         .single()
 
@@ -94,6 +94,19 @@ export async function POST(request) {
         .from('contact_submissions')
         .update(contactUpdate)
         .eq('id', contact_id)
+
+      // An emailed review request with its own tracked link: save it like a
+      // texted one, so opens show up on the contact and on the Reviews page.
+      const code = String(review_link_code || '')
+      if (/^[A-Za-z0-9]{5,12}$/.test(code) && String(emailBody || '').includes('/google-review/' + code)) {
+        const digits = String(contactData?.phone || '').replace(/\D/g, '').slice(-10)
+        const { error: reqErr } = await supabase.from('rsa_review_requests').insert([{
+          contact_id, name_snapshot: contactData?.name || null, phone_snapshot: digits ? '+1' + digits : '',
+          body: `${subject ? subject + '\n\n' : ''}${emailBody}`, status: 'sent', link_code: code, channel: 'email',
+        }])
+        if (reqErr) console.error('Email review request insert error:', reqErr)
+        await supabase.from('rsa_activity_log').insert([{ contact_id, action: 'review_request_sent', note: 'Emailed: ' + (subject || '') }])
+      }
     }
 
     if (prospect_id) {

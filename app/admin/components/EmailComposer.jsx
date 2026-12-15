@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import ThemedSelect from './ThemedSelect'
 import { DEFAULT_REVIEW_LINK, firstNameFrom } from '../../../lib/reviews'
 import { normalizeStage } from '../../../lib/pipeline'
+import { newLinkCode, trackedUrl } from '../../../lib/review-tracking'
 
 const RSA_PHONE = '(770) 895-2039'
 const RSA_WEBSITE = 'waterhelpme.com'
@@ -145,7 +146,7 @@ function generateEmailHTML({ subject, body }) {
 </html>`
 }
 
-function replaceVariables(text, contact) {
+function replaceVariables(text, contact, reviewLink = GOOGLE_REVIEW_URL) {
   if (!text) return ''
   return text
     .replace(/\{name\}/g, contact.name || '')
@@ -154,7 +155,7 @@ function replaceVariables(text, contact) {
     .replace(/\{phone\}/g, contact.phone || '')
     .replace(/\{service_type\}/g, contact.service_type || '')
     .replace(/\{scope\}/g, String(contact.scope_of_work || contact.service_type || 'project').trim().replace(/^the\s+/i, ''))
-    .replace(/\{review_link\}/g, GOOGLE_REVIEW_URL)
+    .replace(/\{review_link\}/g, reviewLink)
     .replace(/\{target_area\}/g, 'Metro Atlanta')
 }
 
@@ -168,6 +169,11 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
   const [logged, setLogged] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
   const previewRef = useRef(null)
+  // Each email gets its own tracked Google review link (waterhelpme.com/google-review/...),
+  // so opens show on the contact like the texts do.
+  const [linkCode, setLinkCode] = useState('')
+  const linkCodeRef = useRef('')
+  useEffect(() => { linkCodeRef.current = linkCode }, [linkCode])
 
   useEffect(() => {
     if (isOpen) {
@@ -177,6 +183,9 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
       setCopied(false)
       setLogged(false)
       setShowPreview(false)
+      const code = newLinkCode()
+      linkCodeRef.current = code
+      setLinkCode(code)
       fetchTemplates()
     }
   }, [isOpen])
@@ -203,8 +212,9 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
 
   const handleTemplateSelect = (template) => {
     setSelectedTemplate(template.id)
-    setSubject(replaceVariables(template.subject, contact))
-    setBody(replaceVariables(template.body, contact))
+    const link = linkCodeRef.current ? trackedUrl(linkCodeRef.current) : GOOGLE_REVIEW_URL
+    setSubject(replaceVariables(template.subject, contact, link))
+    setBody(replaceVariables(template.body, contact, link))
   }
 
   const emailHTML = generateEmailHTML({
@@ -245,6 +255,8 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
         subject,
         body,
         template_id: selectedTemplate || null,
+        // Tells the server this email carries a tracked review link.
+        review_link_code: linkCode && body.includes(trackedUrl(linkCode)) ? linkCode : null,
       }),
     })
     if (!isProspect && purposeFor(contact) === 'follow_up' && !/google review/i.test(templates.find(t => t.id === selectedTemplate)?.name || '')) {
