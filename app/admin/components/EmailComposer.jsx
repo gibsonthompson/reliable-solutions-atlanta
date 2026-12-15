@@ -6,9 +6,6 @@ import { DEFAULT_REVIEW_LINK, firstNameFrom } from '../../../lib/reviews'
 import { normalizeStage } from '../../../lib/pipeline'
 import { newLinkCode, trackedUrl } from '../../../lib/review-tracking'
 
-const RSA_PHONE = '(770) 895-2039'
-const RSA_WEBSITE = 'waterhelpme.com'
-const RSA_EMAIL = 'rsolrepair@gmail.com'
 const GOOGLE_REVIEW_URL = DEFAULT_REVIEW_LINK
 
 // The Gmail account emails go out from. Must be signed in on this browser.
@@ -25,126 +22,6 @@ function purposeFor(contact) {
   return null
 }
 const PURPOSE_TEMPLATE = { review: /google review request/i, follow_up: /estimate follow-?up/i }
-
-// Generate branded HTML email shell — wraps plain text body in RSA branding
-function generateEmailHTML({ subject, body }) {
-  const bodyHTML = body
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\n\n/g, '</p><p style="margin:0 0 16px 0;color:#374151;font-size:15px;line-height:1.75;">')
-    .replace(/\n/g, '<br>')
-
-  return `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-<body style="margin:0;padding:0;background-color:#f3f4f6;font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f3f4f6;padding:24px 12px;">
-<tr><td align="center">
-<table role="presentation" width="620" cellpadding="0" cellspacing="0" style="max-width:620px;width:100%;">
-
-<!-- HEADER -->
-<tr><td style="background-color:#ffffff;padding:28px 40px 20px 40px;border-radius:12px 12px 0 0;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;border-top:1px solid #e5e7eb;text-align:center;">
-  <img src="https://waterhelpme.com/images/logo.png" alt="Reliable Solutions Atlanta" width="200" style="max-width:200px;height:auto;display:inline-block;margin-bottom:12px;" />
-  <p style="margin:0;color:#6b7280;font-size:12px;letter-spacing:0.5px;text-transform:uppercase;">
-    Waterproofing &amp; Foundation Repair Experts &middot; Metro Atlanta
-  </p>
-</td></tr>
-
-<!-- HEADLINE -->
-<tr><td style="background-color:#115997;padding:24px 40px;text-align:center;">
-  <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;line-height:1.35;">
-    ${subject.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}
-  </h1>
-</td></tr>
-
-<!-- BODY -->
-<tr><td style="background-color:#ffffff;padding:36px 40px;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;">
-  <p style="margin:0 0 16px 0;color:#374151;font-size:15px;line-height:1.75;">${bodyHTML}</p>
-</td></tr>
-
-<!-- CTA -->
-<tr><td style="background-color:#f8fafc;padding:28px 40px;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;text-align:center;">
-  <p style="margin:0 0 4px 0;color:#273373;font-size:17px;font-weight:700;">Alex Lopez</p>
-  <p style="margin:0 0 16px 0;color:#6b7280;font-size:14px;">Reliable Solutions Atlanta</p>
-  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
-  <tr><td>
-    <a href="tel:+17708952039" style="display:inline-block;background-color:#115997;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">
-      Call: ${RSA_PHONE}
-    </a>
-  </td></tr>
-  </table>
-  <p style="margin:12px 0 0 0;color:#9ca3af;font-size:12px;">Or reply directly to this email</p>
-</td></tr>
-
-<!-- TRUST BAR -->
-<tr><td style="background-color:#ffffff;padding:24px 40px;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-    <tr>
-      <td align="center" style="padding:0 12px;vertical-align:middle;">
-        <img src="https://waterhelpme.com/images/bbb-badge.png" alt="BBB Accredited Business A+" height="44" style="height:44px;width:auto;display:inline-block;background-color:#ffffff;border-radius:4px;" />
-      </td>
-      <td align="center" style="padding:0 12px;vertical-align:middle;">
-        <img src="https://waterhelpme.com/images/iicrc-badge.png" alt="IICRC Certified" height="44" style="height:44px;width:auto;display:inline-block;" />
-      </td>
-      <td align="center" style="padding:0 12px;vertical-align:middle;">
-        <table role="presentation" cellpadding="0" cellspacing="0">
-          <tr><td align="center" style="padding-bottom:4px;">
-            <img src="https://waterhelpme.com/images/google-logo.png" alt="Google" height="24" style="height:24px;width:auto;display:inline-block;" />
-          </td></tr>
-          <tr><td align="center">
-            <span style="color:#f59e0b;font-size:14px;letter-spacing:1px;">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
-          </td></tr>
-          <tr><td align="center">
-            <a href="${GOOGLE_REVIEW_URL}" style="color:#374151;font-size:11px;text-decoration:none;font-weight:600;">60+ 5-Star Reviews</a>
-          </td></tr>
-        </table>
-      </td>
-      <td align="center" style="padding:0 12px;vertical-align:middle;">
-        <img src="https://waterhelpme.com/images/greensky-badge.png" alt="GreenSky Financing Available" height="40" style="height:40px;width:auto;display:inline-block;" />
-      </td>
-    </tr>
-  </table>
-</td></tr>
-
-<!-- FINANCING -->
-<tr><td style="background-color:#ffffff;padding:0 40px 20px 40px;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;text-align:center;">
-  <p style="margin:0;color:#6b7280;font-size:12px;line-height:1.5;">
-    Financing options available through GreenSky &mdash; homeowners can pay over time with plans starting at 0% interest.
-  </p>
-</td></tr>
-
-<!-- FOOTER -->
-<tr><td style="background-color:#1e293b;padding:28px 40px;border-radius:0 0 12px 12px;text-align:center;">
-  <p style="margin:0 0 4px 0;color:#ffffff;font-size:15px;font-weight:700;">Reliable Solutions Atlanta</p>
-  <p style="margin:0 0 4px 0;color:rgba(255,255,255,0.6);font-size:12px;">Waterproofing &middot; Foundation Repair &middot; Drainage &middot; Crawl Space</p>
-  <p style="margin:0 0 4px 0;color:rgba(255,255,255,0.6);font-size:12px;">${RSA_PHONE} &middot; ${RSA_EMAIL} &middot; ${RSA_WEBSITE}</p>
-  <p style="margin:0 0 16px 0;color:rgba(255,255,255,0.4);font-size:11px;">Serving Metro Atlanta &middot; Licensed &amp; Insured &middot; 20+ Years Experience</p>
-  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 16px auto;">
-    <tr>
-      <td style="padding:0 6px;">
-        <a href="${GOOGLE_REVIEW_URL}" style="display:inline-block;width:30px;height:30px;background-color:rgba(255,255,255,0.12);border-radius:50%;text-align:center;line-height:30px;text-decoration:none;color:#ffffff;font-size:13px;font-weight:700;" title="Google Reviews">G</a>
-      </td>
-      <td style="padding:0 6px;">
-        <a href="#FACEBOOK_URL" style="display:inline-block;width:30px;height:30px;background-color:rgba(255,255,255,0.12);border-radius:50%;text-align:center;line-height:30px;text-decoration:none;color:#ffffff;font-size:13px;font-weight:700;" title="Facebook">f</a>
-      </td>
-      <td style="padding:0 6px;">
-        <a href="#INSTAGRAM_URL" style="display:inline-block;width:30px;height:30px;background-color:rgba(255,255,255,0.12);border-radius:50%;text-align:center;line-height:30px;text-decoration:none;color:#ffffff;font-size:13px;font-weight:700;" title="Instagram">ig</a>
-      </td>
-    </tr>
-  </table>
-  <p style="margin:0;color:rgba(255,255,255,0.25);font-size:10px;line-height:1.5;">
-    You received this because you are in touch with Reliable Solutions Atlanta.<br>
-    If you&rsquo;d prefer not to hear from us, simply reply &ldquo;unsubscribe&rdquo; and we&rsquo;ll remove you right away.
-  </p>
-</td></tr>
-
-</table>
-</td></tr>
-</table>
-</body>
-</html>`
-}
 
 function replaceVariables(text, contact, reviewLink = GOOGLE_REVIEW_URL) {
   if (!text) return ''
@@ -167,8 +44,6 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
   const [logged, setLogged] = useState(false)
-  const [showPreview, setShowPreview] = useState(false)
-  const previewRef = useRef(null)
   // Each email gets its own tracked Google review link (waterhelpme.com/google-review/...),
   // so opens show on the contact like the texts do.
   const [linkCode, setLinkCode] = useState('')
@@ -182,7 +57,6 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
       setSelectedTemplate('')
       setCopied(false)
       setLogged(false)
-      setShowPreview(false)
       const code = newLinkCode()
       linkCodeRef.current = code
       setLinkCode(code)
@@ -217,29 +91,14 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
     setBody(replaceVariables(template.body, contact, link))
   }
 
-  const emailHTML = generateEmailHTML({
-    subject,
-    body,
-  })
-
+  // Plain text only, no branded HTML: it pastes into any email as a normal message.
   const handleCopyHTML = async () => {
     try {
-      // Copy as rich HTML so Gmail/Outlook preserves formatting
-      const blob = new Blob([emailHTML], { type: 'text/html' })
-      const plainBlob = new Blob([body], { type: 'text/plain' })
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          'text/html': blob,
-          'text/plain': plainBlob,
-        })
-      ])
+      await navigator.clipboard.writeText(body)
       setCopied(true)
       setTimeout(() => setCopied(false), 3000)
     } catch (err) {
-      // Fallback: copy plain text
-      await navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 3000)
+      console.error('Copy failed:', err)
     }
   }
 
@@ -273,7 +132,7 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
   const handleLogAndGmail = () => {
     handleCopyHTML()
     // authuser opens the RSA Gmail even when a personal Gmail is the browser default.
-    const gmailUrl = `https://mail.google.com/mail/?authuser=${encodeURIComponent(SEND_FROM)}&view=cm&fs=1&to=${encodeURIComponent(contact.email || '')}&su=${encodeURIComponent(subject)}`
+    const gmailUrl = `https://mail.google.com/mail/?authuser=${encodeURIComponent(SEND_FROM)}&view=cm&fs=1&to=${encodeURIComponent(contact.email || '')}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     window.open(gmailUrl, '_blank')
     logEmail()
       .then(() => { setLogged(true); if (onSent) onSent() })
@@ -284,7 +143,7 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50">
-      <div className="bg-white w-full sm:rounded-2xl sm:max-w-4xl sm:mx-4 max-h-[95vh] sm:max-h-[90vh] flex flex-col rounded-t-2xl overflow-hidden">
+      <div className="bg-white w-full sm:rounded-2xl sm:max-w-2xl sm:mx-4 max-h-[95vh] sm:max-h-[90vh] flex flex-col rounded-t-2xl overflow-hidden">
         {/* Header */}
         <div className="sticky top-0 bg-white px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100 z-10 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
@@ -348,29 +207,8 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
                 />
               </div>
 
-              {/* Toggle Preview (mobile) */}
-              <button
-                onClick={() => setShowPreview(!showPreview)}
-                className="sm:hidden w-full py-2.5 text-sm font-medium text-[#115997] border border-[#115997]/30 rounded-xl active:scale-[0.98]"
-              >
-                {showPreview ? 'Hide Preview' : 'Show Branded Preview'}
-              </button>
             </div>
 
-            {/* Live Preview */}
-            <div className={'lg:w-[380px] lg:border-l border-gray-100 bg-gray-50 p-4 sm:p-6 ' + (showPreview ? 'block' : 'hidden lg:block')}>
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-semibold text-gray-500">Email Preview</p>
-                <span className="text-[10px] text-gray-400">How it looks in inbox</span>
-              </div>
-              <div
-                ref={previewRef}
-                className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
-                style={{ transform: 'scale(0.55)', transformOrigin: 'top left', width: '182%', maxHeight: '900px' }}
-              >
-                <div dangerouslySetInnerHTML={{ __html: emailHTML }} />
-              </div>
-            </div>
           </div>
         </div>
 
@@ -378,7 +216,7 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
         <div className="sticky bottom-0 bg-white px-4 sm:px-6 py-3 sm:py-4 border-t border-gray-100 safe-area-bottom"
           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
         >
-          <p className="text-[11px] text-gray-500 mb-2 [text-wrap:pretty]">{logged ? 'Saved on their contact. In the Gmail tab, click into the message and paste (Cmd+V, or press and hold, then Paste).' : `Log & Open Gmail copies the email, saves it on their contact, and opens ${SEND_FROM} addressed to them. Then just paste and send.`}</p>
+          <p className="text-[11px] text-gray-500 mb-2 [text-wrap:pretty]">{logged ? 'Saved on their contact. Gmail opened with the email filled in, just press Send.' : `Log & Open Gmail saves it on their contact and opens ${SEND_FROM} with the email already filled in. Just press Send.`}</p>
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
@@ -405,7 +243,7 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
               className="flex-[1.6] sm:flex-none flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 text-sm font-semibold text-white bg-[#115997] rounded-xl hover:bg-[#273373] transition-colors disabled:opacity-50 active:scale-[0.98]"
             >
               {logged ? (
-                <><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg><span>Logged, Paste In Gmail</span></>
+                <><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg><span>Logged, Opened In Gmail</span></>
               ) : (
                 <><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg><span>Log &amp; Open Gmail</span></>
               )}
