@@ -2,11 +2,25 @@
 
 import { useState, useEffect, useRef } from 'react'
 import ThemedSelect from './ThemedSelect'
+import { DEFAULT_REVIEW_LINK, firstNameFrom } from '../../../lib/reviews'
+import { normalizeStage } from '../../../lib/pipeline'
 
 const RSA_PHONE = '(770) 895-2039'
 const RSA_WEBSITE = 'waterhelpme.com'
 const RSA_EMAIL = 'rsolrepair@gmail.com'
-const GOOGLE_REVIEW_URL = 'https://www.google.com/search?q=(770)+895-2039#lrd=0x88f5bde216fbfbdf:0x8d3c5e27cda0c48b,3'
+const GOOGLE_REVIEW_URL = DEFAULT_REVIEW_LINK
+
+// Which email this person needs right now, so the right template opens first.
+//   Finished job still waiting on a review  -> Google Review Request (Email)
+//   Estimate given, not booked yet          -> Estimate Follow-up
+function purposeFor(contact) {
+  if (!contact) return null
+  const stage = normalizeStage(contact.status)
+  if (stage === 'completed' && (contact.tags || []).includes('needs_review')) return 'review'
+  if (stage === 'estimate') return 'follow_up'
+  return null
+}
+const PURPOSE_TEMPLATE = { review: /google review request/i, follow_up: /estimate follow-?up/i }
 
 // Generate branded HTML email shell — wraps plain text body in RSA branding
 function generateEmailHTML({ subject, body }) {
@@ -132,7 +146,7 @@ function replaceVariables(text, contact) {
   if (!text) return ''
   return text
     .replace(/\{name\}/g, contact.name || '')
-    .replace(/\{first_name\}/g, (contact.name || '').split(' ')[0])
+    .replace(/\{first_name\}/g, firstNameFrom(contact.name, contact.email) || 'there')
     .replace(/\{email\}/g, contact.email || '')
     .replace(/\{phone\}/g, contact.phone || '')
     .replace(/\{service_type\}/g, contact.service_type || '')
@@ -170,10 +184,12 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
       const response = await fetch('/api/admin/templates')
       const data = await response.json()
       if (data.templates) {
-        setTemplates(data.templates)
-        // Auto-select default template
-        const def = data.templates.find(t => t.is_default)
-        if (def) handleTemplateSelect(def)
+        // Only real email templates (they have a subject); text templates live in Text.
+        const list = data.templates.filter(t => String(t.subject || '').trim())
+        setTemplates(list)
+        const want = PURPOSE_TEMPLATE[purposeFor(contact)]
+        const pick = (want && list.find(t => want.test(t.name))) || list.find(t => t.is_default)
+        if (pick) handleTemplateSelect(pick)
       }
     } catch (error) {
       console.error('Failed to fetch templates:', error)
@@ -214,34 +230,38 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
     }
   }
 
-  const handleLogAndCopy = async () => {
-    await handleCopyHTML()
-
-    // Log outreach
-    try {
-      await fetch('/api/admin/outreach', {
+  // Saves the email on the contact. A follow-up email on an open estimate also
+  // counts as that follow-up (sets the next follow-up date, like a text does).
+  const logEmail = async () => {
+    await fetch('/api/admin/outreach', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...(isProspect ? { prospect_id: contact.id } : { contact_id: contact.id }),
+        type: 'email',
+        subject,
+        body,
+        template_id: selectedTemplate || null,
+      }),
+    })
+    if (!isProspect && purposeFor(contact) === 'follow_up' && !/google review/i.test(templates.find(t => t.id === selectedTemplate)?.name || '')) {
+      await fetch('/api/admin/estimates', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...(isProspect ? { prospect_id: contact.id } : { contact_id: contact.id }),
-          type: 'email',
-          subject,
-          body,
-          template_id: selectedTemplate || null,
-        }),
+        body: JSON.stringify({ id: contact.id, action: 'follow_up', method: 'email', note: `Email: ${subject}` }),
       })
-      setLogged(true)
-      if (onSent) onSent()
-      setTimeout(() => onClose(), 2000)
-    } catch (error) {
-      console.error('Failed to log outreach:', error)
     }
   }
 
-  const handleOpenGmail = async () => {
-    await handleCopyHTML()
-    const gmailUrl = `https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(contact.email)}&su=${encodeURIComponent(subject)}`
+  // One tap: copy the branded email, log it, and open Gmail addressed to them.
+  // The copy and the new tab start right away so the phone does not block them.
+  const handleLogAndGmail = () => {
+    handleCopyHTML()
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(contact.email || '')}&su=${encodeURIComponent(subject)}`
     window.open(gmailUrl, '_blank')
+    logEmail()
+      .then(() => { setLogged(true); if (onSent) onSent() })
+      .catch(error => console.error('Failed to log email:', error))
   }
 
   if (!isOpen || !contact) return null
@@ -299,7 +319,7 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-xs text-gray-500">Message</label>
                   <span className="text-[10px] text-gray-400">
-                    Variables: {'{name}'} {'{first_name}'} {'{service_type}'} {'{target_area}'}
+                    Variables: {'{first_name}'} {'{scope}'} {'{review_link}'} {'{service_type}'}
                   </span>
                 </div>
                 <textarea
@@ -342,6 +362,7 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
         <div className="sticky bottom-0 bg-white px-4 sm:px-6 py-3 sm:py-4 border-t border-gray-100 safe-area-bottom"
           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
         >
+          <p className="text-[11px] text-gray-500 mb-2 [text-wrap:pretty]">{logged ? 'Saved on their contact. In the Gmail tab, click into the message and paste (Cmd+V, or press and hold, then Paste).' : 'Log & Open Gmail copies the email, saves it on their contact, and opens Gmail addressed to them. Then just paste and send.'}</p>
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
@@ -363,26 +384,15 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
             </button>
 
             <button
-              onClick={handleLogAndCopy}
-              disabled={!body || logged}
-              className="flex-[1.3] sm:flex-none flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 text-sm font-medium text-white bg-[#115997] rounded-xl hover:bg-[#273373] transition-colors disabled:opacity-50 active:scale-[0.98]"
+              onClick={handleLogAndGmail}
+              disabled={!body || !contact.email || logged}
+              className="flex-[1.6] sm:flex-none flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 text-sm font-semibold text-white bg-[#115997] rounded-xl hover:bg-[#273373] transition-colors disabled:opacity-50 active:scale-[0.98]"
             >
               {logged ? (
-                <><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg><span>Logged!</span></>
+                <><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg><span>Logged, Paste In Gmail</span></>
               ) : (
-                <><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg><span>Copy &amp; Log</span></>
+                <><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg><span>Log &amp; Open Gmail</span></>
               )}
-            </button>
-
-            <button
-              onClick={handleOpenGmail}
-              disabled={!contact.email}
-              className="hidden sm:flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-600 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors disabled:opacity-40"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-              </svg>
-              Gmail
             </button>
           </div>
         </div>
