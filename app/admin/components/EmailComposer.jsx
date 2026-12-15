@@ -10,6 +10,9 @@ const RSA_WEBSITE = 'waterhelpme.com'
 const RSA_EMAIL = 'rsolrepair@gmail.com'
 const GOOGLE_REVIEW_URL = DEFAULT_REVIEW_LINK
 
+// The Gmail account emails go out from. Must be signed in on this browser.
+const SEND_FROM = 'k.lopez@waterhelpme.com'
+
 // Which email this person needs right now, so the right template opens first.
 //   Finished job still waiting on a review  -> Google Review Request (Email)
 //   Estimate given, not booked yet          -> Estimate Follow-up
@@ -257,7 +260,8 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
   // The copy and the new tab start right away so the phone does not block them.
   const handleLogAndGmail = () => {
     handleCopyHTML()
-    const gmailUrl = `https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(contact.email || '')}&su=${encodeURIComponent(subject)}`
+    // authuser opens the RSA Gmail even when a personal Gmail is the browser default.
+    const gmailUrl = `https://mail.google.com/mail/?authuser=${encodeURIComponent(SEND_FROM)}&view=cm&fs=1&to=${encodeURIComponent(contact.email || '')}&su=${encodeURIComponent(subject)}`
     window.open(gmailUrl, '_blank')
     logEmail()
       .then(() => { setLogged(true); if (onSent) onSent() })
@@ -362,7 +366,7 @@ export default function EmailComposer({ isOpen, onClose, contact, onSent, isPros
         <div className="sticky bottom-0 bg-white px-4 sm:px-6 py-3 sm:py-4 border-t border-gray-100 safe-area-bottom"
           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
         >
-          <p className="text-[11px] text-gray-500 mb-2 [text-wrap:pretty]">{logged ? 'Saved on their contact. In the Gmail tab, click into the message and paste (Cmd+V, or press and hold, then Paste).' : 'Log & Open Gmail copies the email, saves it on their contact, and opens Gmail addressed to them. Then just paste and send.'}</p>
+          <p className="text-[11px] text-gray-500 mb-2 [text-wrap:pretty]">{logged ? 'Saved on their contact. In the Gmail tab, click into the message and paste (Cmd+V, or press and hold, then Paste).' : `Log & Open Gmail copies the email, saves it on their contact, and opens ${SEND_FROM} addressed to them. Then just paste and send.`}</p>
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}

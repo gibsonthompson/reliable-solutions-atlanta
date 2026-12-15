@@ -8,6 +8,7 @@ import ThemedSelect from '../components/ThemedSelect'
 import EstimateFlow, { NewEstimateSheet, hasRealPhone } from '../components/EstimateFlow'
 import { BatchTextSheet, QueueStrip, useTextQueue } from '../components/BatchTexts'
 import SourceBadge from '../components/SourceBadge'
+import EmailComposer from '../components/EmailComposer'
 import { normalizeStage, getStage, estimateStep, followUpLabel, prettyDate, todayET, daysFromToday, TAGS, isNewLead } from '../../../lib/pipeline'
 
 // Contacts: everyone who asked for a price, one row per person, grouped by
@@ -22,6 +23,21 @@ import { normalizeStage, getStage, estimateStep, followUpLabel, prettyDate, toda
 const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US')
 const formatPhone = (p) => { const c = String(p || '').replace(/\D/g, '').replace(/^1(\d{10})$/, '$1'); if (!c || /^0+$/.test(c)) return ''; return c.length === 10 ? `(${c.slice(0, 3)}) ${c.slice(3, 6)}-${c.slice(6)}` : p }
 const timeAgo = (d) => { const s = Math.floor((Date.now() - new Date(d)) / 1000); if (s < 3600) return Math.max(1, Math.floor(s / 60)) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; if (s < 2592000) return Math.floor(s / 86400) + 'd ago'; return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }
+
+const hasEmail = (r) => /\S+@\S+\.\S+/.test(String(r?.email || ''))
+const MAIL_ICON = 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'
+
+// Opens the email composer right from the list, no need to open the contact.
+function EmailBtn({ r, onOpen, small }) {
+  if (!hasEmail(r)) return null
+  return (
+    <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpen(r) }} title={'Email ' + r.email}
+      className={'inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors flex-shrink-0 ' + (small ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs')}>
+      <svg className={small ? 'w-3.5 h-3.5' : 'w-4 h-4'} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d={MAIL_ICON} /></svg>
+      Email
+    </button>
+  )
+}
 
 const TABS = [
   { key: 'new', label: 'New Leads' },
@@ -79,11 +95,11 @@ export default function ContactsPage() {
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState('smart')
   const [showNew, setShowNew] = useState(false)
-  const [showHelp, setShowHelp] = useState(false)
   const [toast, setToast] = useState('')
   const [blockedCount, setBlockedCount] = useState(0)
   const canMessage = hasPermission('messaging')
   const [batch, setBatch] = useState(null)
+  const [emailFor, setEmailFor] = useState(null)
   const [queue, loadQueue] = useTextQueue(user)
   const queuedBy = useMemo(() => Object.fromEntries(queue.filter(q => q.status === 'scheduled' && q.contact_id).map(q => [q.contact_id, q])), [queue])
 
@@ -224,7 +240,6 @@ export default function ContactsPage() {
           <p className="text-gray-400 text-sm mt-0.5 [text-wrap:pretty] hidden sm:block">Tap anyone to text them, follow up, book the job or send a review.</p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
-          <button onClick={() => setShowHelp(true)} aria-label="Help" className="w-10 h-10 flex items-center justify-center text-gray-400 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 hover:text-gray-600 transition-all"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.065 2.05-1.37 2.772-1.153.508.153.942.535 1.025 1.059.108.685-.378 1.232-.816 1.627-.39.354-.816.659-.816 1.267V13m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></button>
           {user?.role === 'admin' && <Link href="/admin/contacts/blocked" className="hidden sm:flex h-10 px-3 text-sm font-semibold text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-all items-center gap-1.5">Blocked{blockedCount > 0 && <span className="min-w-[20px] h-5 px-1 inline-flex items-center justify-center rounded-full bg-amber-100 text-amber-700 text-[11px] font-bold tabular-nums">{blockedCount}</span>}</Link>}
           <button onClick={() => setShowNew(true)} className="h-10 px-4 text-sm font-semibold text-white bg-[#115997] rounded-xl hover:bg-[#0d4a7a] shadow-sm shadow-[#115997]/20 transition-all flex items-center gap-1.5"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg><span className="hidden sm:inline">New Estimate</span><span className="sm:hidden">New</span></button>
         </div>
@@ -318,7 +333,7 @@ export default function ContactsPage() {
                       </td>
                       <td className="px-5 py-3.5"><RowPills r={r} queued={queuedBy[r.id]} /></td>
                       <td className="px-5 py-3.5"><WhenCell r={r} /></td>
-                      <td className="px-5 py-3.5"><EstimateFlow record={r} user={user} canMessage={canMessage} onChanged={onChanged} compact showCall={tab === 'new'} className="justify-end" /></td>
+                      <td className="px-5 py-3.5"><div className="flex items-center justify-end gap-2"><EmailBtn r={r} onOpen={setEmailFor} /><EstimateFlow record={r} user={user} canMessage={canMessage} onChanged={onChanged} compact showCall={tab === 'new'} className="justify-end" /></div></td>
                     </tr>
                   ))}
                 </tbody>
@@ -334,7 +349,7 @@ export default function ContactsPage() {
                         <div className="min-w-0"><p className="font-semibold text-gray-900 truncate">{r.name}</p>{r.address && <p className="text-xs text-gray-400 truncate">{r.address}</p>}</div>
                         <WhenCell r={r} />
                       </div>
-                      <div className="mt-1.5"><RowPills r={r} queued={queuedBy[r.id]} /></div>
+                      <div className="mt-1.5 flex items-end justify-between gap-2"><RowPills r={r} queued={queuedBy[r.id]} /><EmailBtn r={r} onOpen={setEmailFor} small /></div>
                     </div>
                   </Link>
                 </div>
@@ -344,27 +359,10 @@ export default function ContactsPage() {
         )}
       </div>
 
+      <EmailComposer isOpen={!!emailFor} contact={emailFor} onClose={() => setEmailFor(null)} onSent={() => fetchRows()} />
       {batch && <BatchTextSheet user={user} kind={batch.kind} ids={batch.ids} onClose={() => setBatch(null)} onDone={(msg) => { setBatch(null); loadQueue(); flash(msg) }} />}
       {showNew && <NewEstimateSheet user={user} onClose={() => setShowNew(false)} onDone={(data, msg) => { setShowNew(false); onChanged(data, msg); setTab('due') }} />}
 
-      {showHelp && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowHelp(false)}>
-          <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-lg max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 border-b border-gray-100"><div className="w-8 h-1 bg-gray-300 rounded-full mx-auto mb-3 sm:hidden" /><div className="flex items-center justify-between"><h3 className="text-lg font-bold text-gray-900">How Contacts Work</h3><button onClick={() => setShowHelp(false)} aria-label="Close" className="text-gray-400 hover:text-gray-600"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button></div></div>
-            <div className="p-5 space-y-4">
-              {[
-                ['One page per person', 'Tap anyone to open their contact page. Call, text, the Inbox conversation, email, the Google review text and every step of their estimate or job are all on that page.'],
-                ['1. Estimate', 'Every website request lands here on its own, with a follow-up due the same day. Add phone-in or referral estimates with New Estimate.'],
-                ['2. Follow up until they decide', 'Text opens a window with the right message for where they are (follow-up, quote check-in, job confirmation and more). Edit it, then tap Send. Nothing goes out until you do. Log is for calls: one tap for no answer, or pick what happened when you talked. The next follow-up date is set for you: 2 days, then 4, then 7. After 4 tries with no answer it is marked Gone Cold and checked every 2 weeks.'],
-                ['3. Convert To Job', 'When they say yes. Add the job date, price and crew. It goes on the Schedule and Calendar.'],
-                ['4. Job Completed', 'When the work is done. You see the Google review text before it sends and can send it right away.'],
-                ['Where they are', 'Each estimate shows its real step: Needs Inspection, Inspection Booked, Needs Quote (inspected but no price yet) or Quoted. Missed Follow-Up marks older estimates nobody got back to.'],
-              ].map(([h, t]) => <div key={h}><h4 className="text-sm font-bold text-gray-800 mb-1">{h}</h4><p className="text-sm text-gray-500 leading-relaxed">{t}</p></div>)}
-            </div>
-            <div className="p-5 border-t border-gray-100"><button onClick={() => setShowHelp(false)} className="w-full py-3 bg-[#115997] text-white rounded-xl font-semibold hover:bg-[#0d4a7a] transition-colors">Got It</button></div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
