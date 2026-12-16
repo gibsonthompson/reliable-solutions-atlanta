@@ -395,9 +395,9 @@ export function ReviewSheet({ record, user, onClose, onDone }) {
   const [err, setErr] = useState('')
   useEffect(() => {
     act(user, { action: 'review_info', id: record.id })
-      .then(d => { setInfo(d); setBody(fillName(d.message_template, record.name).replace(/\{link\}/gi, d.review_link || '')) })
+      .then(d => { setInfo(d); setBody(fillTemplate(d.message_template, record).replace(/\{link\}/gi, d.review_link || '')) })
       .catch(e => setErr(e.message))
-  }, [record.id, record.name, user])
+  }, [record.id, record.name, user]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasLink = /https?:\/\/\S+/i.test(body)
   const send = async () => {
