@@ -5,7 +5,7 @@ import Link from 'next/link'
 import ThemedSelect from './ThemedSelect'
 import SlotPicker from './SlotPicker'
 import {
-  normalizeStage, estimateStep, textTemplatesFor, fillTemplate, THUMBTACK_REVIEW_TEXT, todayET, addDaysET, prettyDate, followUpLabel, daysFromToday,
+  normalizeStage, estimateStep, textTemplatesFor, fillTemplate, THUMBTACK_REVIEW_TEXT, todayET, addDaysET, prettyDate, followUpLabel, daysFromToday, jobDoneBy, needsDoneCheck,
   CLOSE_REASONS, SERVICE_OPTIONS, TIME_OPTIONS,
 } from '../../../lib/pipeline'
 
@@ -437,10 +437,35 @@ export function ReviewSheet({ record, user, onClose, onDone }) {
   )
 }
 
+// ---------------- When will the work be done ----------------
+// Quick lengths from the start day, or any day on the calendar. On that day
+// the dashboard asks "is this job done?".
+const LENGTHS = [['1 Day', 0], ['2 Days', 1], ['3 Days', 2], ['1 Week', 6]]
+const FROM_TODAY = [['Tomorrow', 1], ['2 Days', 2], ['3 Days', 3], ['1 Week', 7]]
+function DoneByPicker({ base, value, onChange, lengths = LENGTHS }) {
+  const from = base || todayET()
+  const [custom, setCustom] = useState(false)
+  const quick = lengths.map(([l, n]) => [l, addDaysET(n, from)])
+  const isQuick = quick.some(([, d]) => d === value)
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-4 gap-1.5">
+        {quick.map(([l, d]) => (
+          <button key={l} type="button" onClick={() => { onChange(d); setCustom(false) }} className={'py-2.5 rounded-xl text-xs font-semibold border transition-colors ' + (value === d && !custom ? 'border-[#115997] bg-[#115997]/10 text-[#115997]' : 'border-gray-200 text-gray-700 hover:bg-gray-50')}>{l}</button>
+        ))}
+      </div>
+      <button type="button" onClick={() => setCustom(v => !v)} className={'w-full py-2 rounded-xl text-xs font-semibold border ' + (custom || (value && !isQuick) ? 'border-[#115997] bg-[#115997]/10 text-[#115997]' : 'border-gray-200 text-gray-600 hover:bg-gray-50')}>{value && !isQuick ? 'Done By ' + longDate(value) : 'Pick Another Day'}</button>
+      {custom && <SlotPicker date={value || from} onDate={(d) => { onChange(d); setCustom(false) }} dateOnly showBookings={false} />}
+      {value && <p className="text-[11px] text-gray-500">On {longDate(value)} the dashboard will ask if this job is done.</p>}
+    </div>
+  )
+}
+
 // ---------------- Convert to job ----------------
 function ConvertSheet({ record, user, onClose, onDone }) {
   const [date, setDate] = useState(record.job_date || '')
   const [time, setTime] = useState(record.job_time || '')
+  const [end, setEnd] = useState(record.job_end_date || '')
   const [amount, setAmount] = useState(record.job_amount || record.quoted_amount || '')
   const [crewUsers, setCrewUsers] = useState([])
   const [crew, setCrew] = useState([])
@@ -451,15 +476,16 @@ function ConvertSheet({ record, user, onClose, onDone }) {
   const save = async () => {
     setSaving(true); setErr('')
     try {
-      const d = await act(user, { action: 'convert_to_job', id: record.id, job_date: date || null, job_time: time || null, job_amount: amount, crew: crew.map(user_id => ({ user_id, role: 'crew' })) })
-      onDone(d.data, date ? `Job booked for ${prettyDate(date)}` : 'Moved to Jobs')
+      const d = await act(user, { action: 'convert_to_job', id: record.id, job_date: date || null, job_time: time || null, job_end_date: date ? (end || date) : null, job_amount: amount, crew: crew.map(user_id => ({ user_id, role: 'crew' })) })
+      onDone(d.data, date ? `Work starts ${prettyDate(date)}` : 'Booked. Set the start date when you know it')
     } catch (e) { setErr(e.message); setSaving(false) }
   }
   return (
-    <Sheet title="Convert To Job" sub={`${record.name}${record.service_type ? ' · ' + record.service_type : ''}`} onClose={onClose}
-      footer={<PrimaryBtn onClick={save} disabled={saving} color="#7c3aed">{saving ? 'Saving...' : 'Book The Job'}</PrimaryBtn>}>
-      <div><p className="text-xs font-semibold text-gray-500 mb-1.5">Job Date</p><SlotPicker date={date} time={time} onDate={setDate} onTime={setTime} excludeId={record.id} /></div>
-      <div><p className="text-xs font-semibold text-gray-500 mb-1.5">Job Price</p><div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div></div>
+    <Sheet title="They Said Yes" sub={`${record.name}${record.service_type ? ' · ' + record.service_type : ''}`} onClose={onClose}
+      footer={<PrimaryBtn onClick={save} disabled={saving} color="#7c3aed">{saving ? 'Saving...' : 'Book The Work'}</PrimaryBtn>}>
+      <div><p className="text-xs font-semibold text-gray-500 mb-1.5">When Does Work Start?</p><SlotPicker date={date} time={time} onDate={(d) => { setDate(d); if (end && end < d) setEnd(d) }} onTime={setTime} excludeId={record.id} /></div>
+      {date && <div><p className="text-xs font-semibold text-gray-500 mb-1.5">How Long Will It Take?</p><DoneByPicker base={date} value={end || date} onChange={setEnd} /></div>}
+      <div><p className="text-xs font-semibold text-gray-500 mb-1.5">Price (Optional)</p><div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div></div>
       {crewUsers.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-gray-500 mb-1.5">Crew (optional)</p>
@@ -472,7 +498,7 @@ function ConvertSheet({ record, user, onClose, onDone }) {
           </div>
         </div>
       )}
-      <p className="text-[11px] text-gray-400">The job goes on the Schedule and Calendar. You can leave the date empty and set it later.</p>
+      <p className="text-[11px] text-gray-400">The work goes on the Schedule and Calendar. No start date yet? Leave it empty and set it later.</p>
       {err && <p className="text-sm text-red-600">{err}</p>}
     </Sheet>
   )
@@ -519,14 +545,16 @@ function SimpleSheet({ kind, record, user, onClose, onDone }) {
   const [date, setDate] = useState(kind === 'snooze' ? (record.next_follow_up && record.next_follow_up >= todayET() ? record.next_follow_up : addDaysET(1)) : kind === 'job_date' ? (record.job_date || '') : (record.scheduled_date || ''))
   const [time, setTime] = useState(kind === 'job_date' ? (record.job_time || '') : (record.scheduled_time || ''))
   const [amount, setAmount] = useState(kind === 'job_date' ? (record.job_amount || '') : (record.quoted_amount || ''))
+  const [end, setEnd] = useState(kind === 'finish' ? '' : (record.job_end_date || record.job_date || ''))
   const [reason, setReason] = useState('')
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
   const conf = {
     snooze: { title: 'Next Check-In', btn: 'Save Date', ok: !!date, payload: { action: 'snooze', next_follow_up: date }, done: (d) => `Next check-in ${prettyDate(d.next_follow_up)}` },
-    inspection: { title: record.scheduled_date ? 'Change Inspection' : 'Book Inspection', btn: 'Save Inspection', ok: !!date, payload: { action: 'book_inspection', scheduled_date: date, scheduled_time: time }, done: () => `Inspection set for ${prettyDate(date)}` },
-    quote: { title: Number(record.quoted_amount) > 0 ? 'Change Price' : 'Add The Price', btn: 'Save Price', ok: Number(String(amount).replace(/[^0-9.]/g, '')) > 0, payload: { action: 'quote', quoted_amount: amount }, done: () => 'Price saved. Check-in in 2 days' },
-    job_date: { title: 'Job Date And Price', btn: 'Save', ok: true, payload: { action: 'update_job', job_date: date || null, job_time: time, job_amount: amount }, done: () => 'Job updated' },
+    inspection: { title: record.scheduled_date ? 'Change Estimate Date' : 'Schedule Estimate', btn: 'Save', ok: !!date, payload: { action: 'book_inspection', scheduled_date: date, scheduled_time: time }, done: () => `Estimate set for ${prettyDate(date)}` },
+    quote: { title: Number(record.quoted_amount) > 0 ? 'Change Price' : 'Add A Price (Optional)', btn: 'Save Price', ok: Number(String(amount).replace(/[^0-9.]/g, '')) > 0, payload: { action: 'quote', quoted_amount: amount }, done: () => 'Price saved. Check-in in 2 days' },
+    job_date: { title: 'Work Dates', btn: 'Save', ok: true, payload: { action: 'update_job', job_date: date || null, job_time: time, job_end_date: date ? (end && end >= date ? end : date) : null, job_amount: amount }, done: () => 'Work dates saved' },
+    finish: { title: 'Not Done Yet', btn: 'Save', ok: !!end, payload: { action: 'update_job', job_end_date: end }, done: () => `We will ask again ${prettyDate(end)}` },
     lost: { title: 'Why Did It Not Go Ahead?', btn: 'Not Going Ahead', ok: !!reason, payload: { action: 'lost', reason }, done: () => 'Marked lost', color: '#dc2626' },
     reopen: { title: 'Reopen As An Estimate?', btn: 'Reopen', ok: true, payload: { action: 'reopen' }, done: () => 'Reopened, check-in due today' },
   }[kind]
@@ -538,7 +566,11 @@ function SimpleSheet({ kind, record, user, onClose, onDone }) {
   return (
     <Sheet title={conf.title} sub={record.name} onClose={onClose} footer={<PrimaryBtn onClick={save} disabled={!conf.ok || saving} color={conf.color}>{saving ? 'Saving...' : conf.btn}</PrimaryBtn>}>
       {kind === 'snooze' && <DateChips value={date} onChange={setDate} />}
-      {(kind === 'inspection' || kind === 'job_date') && <SlotPicker date={date} time={time} onDate={setDate} onTime={setTime} excludeId={record.id} allowPast={kind === 'job_date'} />}
+      {kind === 'inspection' && <SlotPicker date={date} time={time} onDate={setDate} onTime={setTime} excludeId={record.id} />}
+      {kind === 'job_date' && <div><p className="text-xs font-semibold text-gray-500 mb-1.5">When Does Work Start?</p><SlotPicker date={date} time={time} onDate={(d) => { setDate(d); if (end && end < d) setEnd(d) }} onTime={setTime} excludeId={record.id} allowPast /></div>}
+      {kind === 'job_date' && date && <div><p className="text-xs font-semibold text-gray-500 mb-1.5">How Long Will It Take?</p><DoneByPicker base={date} value={end && end >= date ? end : date} onChange={setEnd} /></div>}
+      {kind === 'finish' && <div><p className="text-xs font-semibold text-gray-500 mb-1.5">When Should It Be Done Now?</p><DoneByPicker value={end} onChange={setEnd} lengths={FROM_TODAY} /></div>}
+      {kind === 'job_date' && <p className="text-xs font-semibold text-gray-500">Price (Optional)</p>}
       {(kind === 'quote' || kind === 'job_date') && (
         <div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={kind === 'quote' ? 'Price you gave them' : 'Job price'} style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div>
       )}
@@ -687,7 +719,7 @@ export default function EstimateFlow({ record, user, canMessage = true, onChange
       {sheet === 'follow' && <FollowUpSheet record={record} user={user} onClose={() => setSheet(null)} onDone={done} openConvert={() => setSheet('convert')} />}
       {sheet === 'convert' && <ConvertSheet record={record} user={user} onClose={() => setSheet(null)} onDone={done} />}
       {sheet === 'complete' && <CompleteSheet record={record} user={user} canMessage={canMessage} onClose={() => setSheet(null)} onDone={done} />}
-      {['snooze', 'inspection', 'quote', 'job_date', 'lost', 'reopen'].includes(sheet) && <SimpleSheet kind={sheet} record={record} user={user} onClose={() => setSheet(null)} onDone={done} />}
+      {['snooze', 'inspection', 'quote', 'job_date', 'finish', 'lost', 'reopen'].includes(sheet) && <SimpleSheet kind={sheet} record={record} user={user} onClose={() => setSheet(null)} onDone={done} />}
       </span>}
     </>
   )
@@ -704,129 +736,165 @@ export default function EstimateFlow({ record, user, canMessage = true, onChange
   )
 }
 
-// ---------------- Where things stand (the record page) ----------------
-// One card in plain words: the four real steps of a job, what to do next,
-// and when to check in again.
+// ---------------- The record page card ----------------
+// Three questions a glance should answer: is the estimate scheduled, when does
+// the work start, when will it be done. When the done-by day comes it asks
+// "is this job done?" so the review text goes out.
 const money = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US')
 const shortDate = (d) => prettyDate(d, { month: 'short', day: 'numeric' })
-const longDate = (d) => prettyDate(d, { weekday: 'short', month: 'short', day: 'numeric' })
+function longDate(d) { return prettyDate(d, { weekday: 'short', month: 'short', day: 'numeric' }) }
+
+function Row({ n, q, a, tone = 'text-gray-900', done, action }) {
+  return (
+    <div className="flex items-center gap-3 py-3 border-b border-gray-100 last:border-0">
+      <span className={'w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ' + (done ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-500')}>{done ? <Icon d={I.done} className="w-4 h-4" /> : n}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-semibold text-gray-500">{q}</p>
+        <p className={'text-[15px] font-bold leading-snug ' + tone}>{a}</p>
+      </div>
+      {action && <button onClick={action.onClick} className={'flex-shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all active:scale-[0.97] ' + (action.tone || 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50')}>{action.label}</button>}
+    </div>
+  )
+}
+
+const small = 'py-2.5 rounded-xl text-xs font-semibold transition-colors'
 
 function StatusCard({ record: r, user, canMessage, onChanged, open, call, children }) {
   const stage = normalizeStage(r.status)
   const step = stage === 'estimate' ? estimateStep(r) : null
-  const quote = Number(r.quoted_amount) || 0
   const phone = hasRealPhone(r)
+  const today = todayET()
+  const end = jobDoneBy(r)
+  const checkDone = needsDoneCheck(r, today)
 
-  // Which of the 4 steps we are on (4 = all done).
-  const at = stage === 'completed' ? 4 : stage === 'job' ? 3 : step?.key === 'quoted' ? 2 : step?.key === 'needs_quote' ? 1 : 0
-  const doneDate = r.completed_at ? new Date(r.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''
-  const steps = [
-    { label: 'Inspection', detail: r.scheduled_date ? shortDate(r.scheduled_date) : at > 0 ? 'Skipped' : 'Not booked' },
-    { label: 'Price', detail: quote > 0 ? money(quote) : at > 1 ? 'Sent' : 'Not yet' },
-    { label: 'Said Yes', detail: at > 2 ? 'Yes' : at === 2 ? 'Waiting' : '' },
-    { label: 'Job Done', detail: at === 4 ? (doneDate || 'Done') : stage === 'job' && r.job_date ? 'Job ' + shortDate(r.job_date) : '' },
-  ]
-
-  // Plain-words headline, one line on what to do, and the two buttons that do it.
-  let head = '', sub = '', main = null, second = null
-  const B = (label, onClick, tone) => ({ label, onClick, tone })
-  if (stage === 'estimate') {
-    if (step.key === 'needs_inspection') {
-      head = 'Needs An Inspection'; sub = 'Book a time to go look at the job.'
-      main = B('Book Inspection', () => open('inspection'), 'bg-cyan-600 text-white hover:bg-cyan-700'); second = B('Already Gave A Price', () => open('quote'))
-    } else if (step.key === 'inspection') {
-      const d = daysFromToday(r.scheduled_date)
-      head = d === 0 ? 'Inspection Is Today' : `Inspection Booked For ${longDate(r.scheduled_date)}`
-      sub = (r.scheduled_time ? r.scheduled_time + '. ' : '') + 'After you look at it, add the price you give them.'
-      main = B('Add The Price', () => open('quote'), 'bg-indigo-600 text-white hover:bg-indigo-700'); second = B('Change Inspection', () => open('inspection'))
-    } else if (step.key === 'needs_quote') {
-      head = 'Inspected, Needs A Price'; sub = 'Add the price you gave them so the check-in texts can mention it.'
-      main = B('Add The Price', () => open('quote'), 'bg-indigo-600 text-white hover:bg-indigo-700'); second = B('They Said Yes', () => open('convert'))
-    } else {
-      head = 'Waiting On Their Answer'
-      sub = quote > 0 ? `They have the price (${money(quote)}). Check in until they say yes or no.` : 'They have the estimate. Check in until they say yes or no.'
-      main = B('They Said Yes', () => open('convert'), 'bg-emerald-600 text-white hover:bg-emerald-700'); second = B(quote > 0 ? 'Change Price' : 'Add The Price', () => open('quote'))
-    }
-  } else if (stage === 'job') {
-    const d = daysFromToday(r.job_date)
-    const price = Number(r.job_amount) > 0 ? ` Job price ${money(r.job_amount)}.` : ''
-    if (d === null) { head = 'They Said Yes, Needs A Job Date'; sub = 'Pick the day the crew goes out.' + price; main = B('Set Job Date', () => open('job_date'), 'bg-violet-600 text-white hover:bg-violet-700'); second = B('Job Done', () => open('complete')) }
-    else {
-      head = d < 0 ? 'Job Date Has Passed' : d === 0 ? 'Job Is Today' : `Job Booked For ${longDate(r.job_date)}`
-      sub = (d < 0 ? 'Mark it done or move the date.' : (r.job_time ? r.job_time + '. ' : '') + 'It is on the schedule.') + price
-      main = B('Job Done', () => open('complete'), 'bg-emerald-600 text-white hover:bg-emerald-700'); second = B('Change Date', () => open('job_date'))
-    }
-  } else if (stage === 'completed') {
-    head = 'Job Done'; sub = 'Ask them for a review if you have not yet.'
-    if (r.source === 'thumbtack' && r.external_url) main = B('Ask Thumbtack Review', () => askThumbtackReview(r, user, onChanged), 'bg-sky-600 text-white hover:bg-sky-700')
-    else if (canMessage && phone) main = B('Send Review Text', () => open('review'), 'bg-amber-500 text-white hover:bg-amber-600')
-    second = B('Reopen', () => open('reopen'))
-  } else {
-    head = 'Did Not Go Ahead'; sub = (r.close_reason || 'No reason given') + (r.lost_at ? `. Marked ${sinceShort(r.lost_at)}.` : '.')
-    second = B('Reopen As An Estimate', () => open('reopen'))
+  if (stage === 'lost') {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5">
+        <p className="text-[15px] font-bold text-gray-900">Did Not Go Ahead</p>
+        <p className="text-sm text-gray-500 mt-0.5">{r.close_reason || 'No reason given'}{r.lost_at ? ` · ${sinceShort(r.lost_at)}` : ''}</p>
+        <button onClick={() => open('reopen')} className={'mt-3 w-full ' + small + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}>Reopen As An Estimate</button>
+        {children}
+      </div>
+    )
   }
-  const btns = [main, second].filter(Boolean)
+
+  // 1. Estimate scheduled?
+  let q1
+  if (r.scheduled_date && r.scheduled_date >= today) q1 = { a: `Yes, ${daysFromToday(r.scheduled_date) === 0 ? 'Today' : longDate(r.scheduled_date)}${r.scheduled_time ? ' · ' + r.scheduled_time : ''}`, tone: 'text-cyan-700', action: stage === 'estimate' ? { label: 'Change', onClick: () => open('inspection') } : null }
+  else if (r.scheduled_date) q1 = { a: `Done ${shortDate(r.scheduled_date)}`, done: true }
+  else if (stage !== 'estimate' || step?.key === 'quoted') q1 = { a: 'Already Given', done: true }
+  else q1 = { a: 'Not Yet', tone: 'text-amber-600', action: { label: 'Schedule', onClick: () => open('inspection'), tone: 'bg-cyan-600 text-white hover:bg-cyan-700' } }
+
+  // 2. When does work start?
+  let q2
+  if (stage === 'estimate') q2 = { a: 'Waiting On Their Yes', tone: 'text-gray-400', action: { label: 'They Said Yes', onClick: () => open('convert'), tone: step?.key === 'quoted' ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' } }
+  else if (stage === 'job') q2 = r.job_date
+    ? { a: `${r.job_date < today ? 'Started ' : daysFromToday(r.job_date) === 0 ? 'Today, ' : ''}${longDate(r.job_date)}${r.job_time ? ' · ' + r.job_time : ''}`, tone: 'text-violet-700', done: r.job_date < today, action: { label: 'Change', onClick: () => open('job_date') } }
+    : { a: 'No Date Yet', tone: 'text-amber-600', action: { label: 'Set Date', onClick: () => open('job_date'), tone: 'bg-violet-600 text-white hover:bg-violet-700' } }
+  else q2 = { a: r.job_date ? `Started ${shortDate(r.job_date)}` : 'Started', done: true }
+
+  // 3. When will it be done?
+  const doneDate = r.completed_at ? new Date(r.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''
+  let q3
+  if (stage === 'estimate') q3 = { a: 'After They Say Yes', tone: 'text-gray-400' }
+  else if (stage === 'job') q3 = !end
+    ? { a: 'Not Set', tone: 'text-gray-400' }
+    : end < today ? { a: `Was Due ${longDate(end)}`, tone: 'text-red-600', action: { label: 'Change', onClick: () => open('job_date') } }
+    : { a: end === today ? 'Today' : longDate(end), tone: 'text-gray-900', action: { label: 'Change', onClick: () => open('job_date') } }
+  else q3 = { a: doneDate ? `Done ${doneDate}` : 'Done', done: true }
+
   const fu = followUpLabel(r.next_follow_up)
   const tries = r.followup_count || 0
+  const quote = Number(r.quoted_amount) || 0
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5">
-      <h3 className="text-xs font-semibold text-gray-500">Where Things Stand</h3>
-      <p className="text-lg font-bold text-gray-900 mt-0.5 leading-snug" style={{ textWrap: 'balance' }}>{head}</p>
-      <p className="text-sm text-gray-600 mt-0.5" style={{ textWrap: 'pretty' }}>{sub}</p>
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 sm:px-5 py-1.5">
+      <Row n={1} q="Estimate Scheduled?" {...q1} />
+      <Row n={2} q="When Does Work Start?" {...q2} />
+      <Row n={3} q="When Will It Be Done?" {...q3} />
 
-      {stage !== 'lost' && (
-        <div className="grid grid-cols-4 gap-1.5 mt-3.5">
-          {steps.map((st, i) => {
-            const done = i < at, now = i === at
-            return (
-              <div key={st.label} className={'rounded-xl px-2 py-2 text-center ' + (done ? 'bg-emerald-50' : now ? 'bg-[#115997]/10 ring-1 ring-[#115997]/30' : 'bg-gray-50')}>
-                <span className={'mx-auto w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ' + (done ? 'bg-emerald-500 text-white' : now ? 'bg-[#115997] text-white' : 'bg-gray-200 text-gray-500')}>{done ? <Icon d={I.done} className="w-3 h-3" /> : i + 1}</span>
-                <p className={'text-[11px] font-bold mt-1 ' + (done ? 'text-emerald-700' : now ? 'text-[#115997]' : 'text-gray-400')}>{st.label}</p>
-                {st.detail && <p className="text-[10px] text-gray-500 truncate tabular-nums">{st.detail}</p>}
-              </div>
-            )
-          })}
+      {stage === 'job' && checkDone && (
+        <div className="mt-3 mb-2 rounded-xl bg-amber-50 ring-1 ring-amber-200 p-3">
+          <p className="text-sm font-bold text-amber-900">Is This Job Done?</p>
+          <p className="text-xs text-amber-800 mt-0.5">Mark it done and you can send the Google review text right away.</p>
+          <div className="grid grid-cols-2 gap-2 mt-2.5">
+            <button onClick={() => open('complete')} className={small + ' bg-emerald-600 text-white hover:bg-emerald-700'}>Yes, It&apos;s Done</button>
+            <button onClick={() => open('finish')} className={small + ' bg-white border border-amber-200 text-amber-800 hover:bg-amber-100'}>Not Yet</button>
+          </div>
         </div>
       )}
-
-      {btns.length > 0 && (
-        <div className={'grid gap-2 mt-3.5 ' + (btns.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
-          {btns.map(b => <button key={b.label} onClick={b.onClick} className={'py-3 px-3 rounded-xl text-sm font-semibold transition-all active:scale-[0.97] ' + (b.tone || 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50')}>{b.label}</button>)}
+      {stage === 'job' && checkDone && <button onClick={() => open('lost')} className={'w-full mb-2 ' + small + ' text-gray-500 hover:bg-gray-50'}>Job Cancelled</button>}
+      {stage === 'job' && !checkDone && (
+        <div className="grid grid-cols-2 gap-2 my-3">
+          <button onClick={() => open('complete')} className={small + ' bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}>Mark Job Done</button>
+          <button onClick={() => open('lost')} className={small + ' bg-gray-100 text-gray-600 hover:bg-gray-200'}>Job Cancelled</button>
         </div>
       )}
 
       {stage === 'estimate' && (
-        <div className="mt-3.5 rounded-xl bg-[#F5F6F8] p-3">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[11px] text-gray-500 font-semibold">Next Check-In</p>
-              <span className={'inline-flex mt-1 px-2.5 py-1 rounded-lg text-sm font-bold ' + fu.tone}>{fu.text}</span>
+        <>
+          <div className="mt-3 rounded-xl bg-[#F5F6F8] p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] text-gray-500 font-semibold">Next Check-In</p>
+                <span className={'inline-flex mt-1 px-2.5 py-1 rounded-lg text-sm font-bold ' + fu.tone}>{fu.text}</span>
+              </div>
+              <div className="text-right text-[11px] text-gray-500 leading-relaxed">
+                <p>Reached out <span className="font-bold text-gray-800">{tries} {tries === 1 ? 'time' : 'times'}</span></p>
+                <p>Last: <span className="font-bold text-gray-800">{r.last_follow_up_at ? sinceShort(r.last_follow_up_at) : 'Never'}</span></p>
+              </div>
             </div>
-            <div className="text-right text-[11px] text-gray-500 leading-relaxed">
-              <p>Reached out <span className="font-bold text-gray-800">{tries} {tries === 1 ? 'time' : 'times'}</span></p>
-              <p>Last: <span className="font-bold text-gray-800">{r.last_follow_up_at ? sinceShort(r.last_follow_up_at) : 'Never'}</span></p>
+            <div className="grid grid-cols-2 gap-2 mt-2.5">
+              <button onClick={() => open('follow')} className={small + ' bg-[#115997] text-white hover:bg-[#0d4a7a]'}>I Reached Out</button>
+              <button onClick={() => open('snooze')} className={small + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}>Change Date</button>
             </div>
+            <p className="text-[11px] text-gray-500 mt-2">Calls and texts from this app count on their own. Tap I Reached Out when you called or texted from your own phone.</p>
           </div>
-          <div className="grid grid-cols-2 gap-2 mt-2.5">
-            <button onClick={() => open('follow')} className="py-2.5 rounded-xl text-sm font-semibold bg-[#115997] text-white hover:bg-[#0d4a7a]">I Reached Out</button>
-            <button onClick={() => open('snooze')} className="py-2.5 rounded-xl text-sm font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50">Change Date</button>
+          <div className="grid grid-cols-2 gap-2 my-3">
+            <button onClick={() => open('quote')} className={small + ' bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'}>{quote > 0 ? `Price ${money(quote)}` : 'Add Price (Optional)'}</button>
+            <button onClick={() => open('lost')} className={small + ' bg-gray-100 text-gray-600 hover:bg-gray-200'}>Not Going Ahead</button>
           </div>
-          <p className="text-[11px] text-gray-500 mt-2">Calls and texts made from this app count on their own. Tap I Reached Out when you called or texted from your own phone.</p>
+        </>
+      )}
+
+      {stage === 'completed' && (
+        <div className="grid grid-cols-2 gap-2 my-3">
+          {r.source === 'thumbtack' && r.external_url
+            ? <button onClick={() => askThumbtackReview(r, user, onChanged)} className={small + ' bg-sky-600 text-white hover:bg-sky-700'}>Ask Thumbtack Review</button>
+            : <button onClick={() => open('review')} disabled={!(canMessage && phone)} className={small + ' bg-amber-500 text-white hover:bg-amber-600 disabled:opacity-40'}>Send Review Text</button>}
+          <button onClick={() => open('reopen')} className={small + ' bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}>Reopen</button>
         </div>
       )}
 
-      {(stage === 'estimate' || stage === 'job') && (
-        <button onClick={() => open('lost')} className="mt-2.5 w-full py-2 rounded-xl text-xs font-semibold text-gray-500 hover:bg-gray-50">{stage === 'job' ? 'Job Cancelled' : 'Not Going Ahead'}</button>
-      )}
-
       {r.call_pending_at && !call.sheet && (
-        <button onClick={call.openResult} className="mt-2 w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-red-50 text-left hover:bg-red-100 transition-colors">
+        <button onClick={call.openResult} className="mb-3 w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-red-50 text-left hover:bg-red-100 transition-colors">
           <span className="flex items-center gap-2 min-w-0"><span className="w-2 h-2 rounded-full bg-red-500 animate-pulse flex-shrink-0" /><span className="text-sm font-semibold text-red-800 truncate">Called {sinceShort(r.call_pending_at)}. How did it go?</span></span>
           <span className="text-xs font-bold text-red-700 flex-shrink-0">Log Result</span>
         </button>
       )}
       {children}
+    </div>
+  )
+}
+
+// ---------------- Dashboard: "is this job done?" ----------------
+export function JobDoneCheck({ record: r, user, canMessage = true, onChanged }) {
+  const [sheet, setSheet] = useState(null)
+  const done = (data, msg) => { setSheet(null); onChanged?.(data, msg) }
+  const end = jobDoneBy(r)
+  const late = end && end < todayET()
+  return (
+    <div className="px-4 sm:px-5 py-3 flex items-center gap-3">
+      <Link href={'/admin/contacts/' + r.id} className="min-w-0 flex-1 group">
+        <p className="text-sm font-semibold text-gray-900 truncate group-hover:text-[#115997]">{r.name}</p>
+        <p className={'text-[11px] font-semibold mt-0.5 ' + (late ? 'text-red-600' : 'text-amber-700')}>{late ? `Was due ${longDate(end)}` : 'Due to finish today'}{r.service_type ? <span className="text-gray-400 font-normal"> · {r.service_type}</span> : null}</p>
+      </Link>
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        <button onClick={() => setSheet('finish')} className="h-9 px-3 rounded-xl text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50">Not Yet</button>
+        <button onClick={() => setSheet('complete')} className="h-9 px-3 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">Done</button>
+      </div>
+      {sheet === 'complete' && <CompleteSheet record={r} user={user} canMessage={canMessage} onClose={() => setSheet(null)} onDone={done} />}
+      {sheet === 'finish' && <SimpleSheet kind="finish" record={r} user={user} onClose={() => setSheet(null)} onDone={done} />}
     </div>
   )
 }

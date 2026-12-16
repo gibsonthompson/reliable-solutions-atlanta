@@ -225,10 +225,9 @@ export default function ContactsPage() {
   const STEP_CHIPS = [
     { key: 'all', label: 'All', cls: 'bg-gray-100 text-gray-700' },
     { key: 'missed', label: 'Missed Follow-Up', cls: 'bg-red-50 text-red-700', n: stepCounts.missed },
-    { key: 'needs_inspection', label: 'Needs Inspection', cls: 'bg-sky-50 text-sky-700', n: stepCounts.needs_inspection },
-    { key: 'inspection', label: 'Inspection Booked', cls: 'bg-cyan-50 text-cyan-700', n: stepCounts.inspection },
-    { key: 'needs_quote', label: 'Needs Quote', cls: 'bg-amber-50 text-amber-700', n: stepCounts.needs_quote },
-    { key: 'quoted', label: 'Quoted', cls: 'bg-indigo-50 text-indigo-700', n: stepCounts.quoted },
+    { key: 'needs_inspection', label: 'Not Scheduled', cls: 'bg-sky-50 text-sky-700', n: stepCounts.needs_inspection },
+    { key: 'inspection', label: 'Estimate Scheduled', cls: 'bg-cyan-50 text-cyan-700', n: stepCounts.inspection },
+    { key: 'quoted', label: 'Estimate Given', cls: 'bg-indigo-50 text-indigo-700', n: stepCounts.quoted },
     { key: 'cold', label: 'Gone Cold', cls: 'bg-slate-100 text-slate-600', n: stepCounts.cold },
   ]
 

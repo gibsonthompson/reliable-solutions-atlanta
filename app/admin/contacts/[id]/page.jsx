@@ -32,7 +32,8 @@ function activityLine(e) {
     case 'inspection_booked': return { dot: 'bg-cyan-400', title: `Inspection booked for ${prettyDate(e.new_value)}${e.note ? ', ' + e.note : ''}` }
     case 'quote_given': return { dot: 'bg-indigo-400', title: `Price given: ${money(e.new_value)}`, note: e.note }
     case 'follow_up_moved': return { dot: 'bg-gray-400', title: `Next check-in moved to ${prettyDate(e.new_value)}`, note: e.note }
-    case 'job_updated': return { dot: 'bg-violet-400', title: `Job date set to ${e.new_value === 'no date' ? 'no date' : prettyDate(e.new_value)}` }
+    case 'job_end_moved': return { dot: 'bg-amber-400', title: `Not done yet. Done by ${e.new_value === 'no date' ? 'not set' : prettyDate(e.new_value)}` }
+    case 'job_updated': return { dot: 'bg-violet-400', title: `Work start set to ${e.new_value === 'no date' ? 'no date' : prettyDate(e.new_value)}` }
     case 'created': return { dot: 'bg-blue-400', title: 'Estimate created', note: e.note }
     case 'status_change':
       if (normalizeStage(e.old_value) === normalizeStage(e.new_value)) return { dot: 'bg-blue-400', title: `Moved along as ${STAGE_BY_KEY[normalizeStage(e.new_value)]?.label || e.new_value}`, note: e.note }

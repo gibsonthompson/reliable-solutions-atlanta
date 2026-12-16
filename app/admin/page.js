@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { useAdminAuth } from './layout'
-import { normalizeStage, estimateStep, followUpLabel, todayET, daysFromToday, TAGS, isNewLead } from '../../lib/pipeline'
-import { NewEstimateSheet } from './components/EstimateFlow'
+import { normalizeStage, estimateStep, followUpLabel, todayET, daysFromToday, TAGS, isNewLead, needsDoneCheck, jobDoneBy } from '../../lib/pipeline'
+import { NewEstimateSheet, JobDoneCheck } from './components/EstimateFlow'
 import SourceBadge from './components/SourceBadge'
 
 // Admin home: what needs doing right now, then today's crew and schedule,
@@ -46,7 +46,10 @@ function splitContacts(contacts) {
   const followUps = estimates
     .filter(c => !newIds.has(c.id) && c.next_follow_up && c.next_follow_up <= etToday)
     .sort((a, b) => (a.next_follow_up || '0').localeCompare(b.next_follow_up || '0'))
-  return { estimates, newLeads, followUps, jobs: contacts.filter(c => normalizeStage(c.status) === 'job') }
+  const jobs = contacts.filter(c => normalizeStage(c.status) === 'job')
+  // Jobs whose done-by day has come: ask if they are finished.
+  const doneChecks = jobs.filter(c => needsDoneCheck(c, etToday)).sort((a, b) => (jobDoneBy(a) || '').localeCompare(jobDoneBy(b) || ''))
+  return { estimates, newLeads, followUps, jobs, doneChecks }
 }
 
 
@@ -165,18 +168,18 @@ export default function DashboardPage() {
     const upcoming = []
     for (const c of contacts) {
       const st = normalizeStage(c.status)
-      if (st === 'estimate' && c.scheduled_date && c.scheduled_date >= today && c.scheduled_date <= weekEndStr) upcoming.push({ ...c, ev_kind: 'Inspection', ev_date: c.scheduled_date, ev_time: c.scheduled_time })
+      if (st === 'estimate' && c.scheduled_date && c.scheduled_date >= today && c.scheduled_date <= weekEndStr) upcoming.push({ ...c, ev_kind: 'Estimate', ev_date: c.scheduled_date, ev_time: c.scheduled_time })
       if (st === 'job' && c.job_date && c.job_date >= today && c.job_date <= weekEndStr) upcoming.push({ ...c, ev_kind: 'Job', ev_date: c.job_date, ev_time: c.job_time })
     }
     upcoming.sort((a, b) => (a.ev_date + (a.ev_time || '')).localeCompare(b.ev_date + (b.ev_time || '')))
     upcoming.splice(6)
 
     // Headline counts (estimate follow-ups use Atlanta's date)
-    const { estimates, newLeads, followUps, jobs } = splitContacts(contacts)
+    const { estimates, newLeads, followUps, jobs, doneChecks } = splitContacts(contacts)
     const unread = (inbox?.conversations || []).filter(c => (c.unread_count || 0) > 0)
 
     setD({
-      contacts, estimates, newLeads, followUps, jobs, unread, activeCrew, todayJobs, upcoming,
+      contacts, estimates, newLeads, followUps, jobs, doneChecks, unread, activeCrew, todayJobs, upcoming,
       crewTotal: activeUsers.filter(u => u.role === 'member').length,
       site: site && site.totals ? site : null,
     })
@@ -237,6 +240,13 @@ export default function DashboardPage() {
     </Card>
   )
 
+  // Only shows when a job's done-by day has come.
+  const doneCard = d.doneChecks.length > 0 && (
+    <Card title="Is This Job Done?" dot="bg-amber-500 animate-pulse" href="/admin/contacts?tab=job" linkLabel="Jobs" count={d.doneChecks.length}>
+      <div className="divide-y divide-gray-50">{d.doneChecks.map(c => <JobDoneCheck key={c.id} record={c} user={user} canMessage={can.messaging} onChanged={onChanged} />)}</div>
+    </Card>
+  )
+
   return (
     <div className="px-4 py-5 sm:py-8 pb-24">
       {/* Header */}
@@ -264,6 +274,7 @@ export default function DashboardPage() {
       <button onClick={() => setShowNew(true)} className="sm:hidden w-full mb-3 py-3.5 rounded-2xl text-white font-semibold bg-[#115997] shadow-sm shadow-[#115997]/25 flex items-center justify-center gap-2 active:scale-[0.99]">
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>New Estimate
       </button>
+      {doneCard && <div className="sm:hidden mb-4 animate-[fadeUp_0.35s_ease-out]">{doneCard}</div>}
       <div className="sm:hidden mb-4 animate-[fadeUp_0.35s_ease-out]">{newLeadsCard}</div>
       <div className="grid grid-cols-3 gap-2 mb-5 sm:hidden">
         {shortcuts.map(s => (
@@ -273,6 +284,8 @@ export default function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {doneCard && <div className="hidden sm:block mb-5 animate-[fadeUp_0.35s_ease-out]">{doneCard}</div>}
 
       {/* Headline tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5 animate-[fadeUp_0.35s_ease-out]">

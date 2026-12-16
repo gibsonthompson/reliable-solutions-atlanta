@@ -288,9 +288,11 @@ export async function POST(request) {
       // ---------- Won: becomes a job ----------
       case 'convert_to_job': {
         const jobDate = validDate(body.job_date)
+        // When the work should be done. Same day as the start when not given.
+        const endDate = validDate(body.job_end_date) || jobDate
         const amount = money(body.job_amount) ?? (Number(c.quoted_amount) || null)
         update = {
-          status: 'job', job_date: jobDate, job_time: clean(body.job_time, 40), job_amount: amount,
+          status: 'job', job_date: jobDate, job_end_date: endDate && jobDate && endDate < jobDate ? jobDate : endDate, job_time: clean(body.job_time, 40), job_amount: amount,
           next_follow_up: null, tags: withoutTags(c.tags, ['needs_follow_up', 'gone_cold']),
         }
         // Put it on the crew schedule.
@@ -298,12 +300,12 @@ export async function POST(request) {
         if (!jobId) {
           const { data: job } = await supabase.from('rsa_jobs').insert([{
             address: c.address || c.name, client: c.name, notes: c.service_type || null, description: c.service_type || null,
-            date_start: jobDate, date_end: validDate(body.job_end_date), status: 'active',
+            date_start: jobDate, date_end: update.job_end_date, status: 'active',
             labor: 0, material: 0, gas: 0, misc: 0, revenue: amount || 0, taxes: 0, payment_method: null,
           }]).select('id').single()
           jobId = job?.id || null
         } else {
-          await supabase.from('rsa_jobs').update({ date_start: jobDate, revenue: amount || 0, status: 'active' }).eq('id', jobId)
+          await supabase.from('rsa_jobs').update({ date_start: jobDate, date_end: update.job_end_date, revenue: amount || 0, status: 'active' }).eq('id', jobId)
         }
         if (jobId) {
           update.job_id = jobId
@@ -311,17 +313,24 @@ export async function POST(request) {
             if (m?.user_id) await supabase.from('rsa_job_crew').upsert({ job_id: jobId, user_id: m.user_id, role: m.role || 'crew', assigned_by: auth.user.id }, { onConflict: 'job_id,user_id' })
           }
         }
-        await log(id, 'status_change', { old_value: c.status, new_value: 'job', note: [jobDate ? `Job date ${jobDate}` : 'No date yet', amount ? `$${amount.toLocaleString('en-US')}` : null].filter(Boolean).join(', ') })
+        await log(id, 'status_change', { old_value: c.status, new_value: 'job', note: [jobDate ? `Work starts ${jobDate}` : 'No start date yet', update.job_end_date && update.job_end_date !== jobDate ? `done by ${update.job_end_date}` : null, amount ? `$${amount.toLocaleString('en-US')}` : null].filter(Boolean).join(', ') })
         result.job_id = jobId
         break
       }
 
       case 'update_job': {
-        const jobDate = body.job_date === null ? null : validDate(body.job_date)
-        update = { job_date: jobDate, job_time: clean(body.job_time, 40) }
+        // Only the dates that were sent change (the "Not Yet" button sends just the finish date).
+        update = {}
+        if (body.job_date !== undefined) { update.job_date = body.job_date === null ? null : validDate(body.job_date); update.job_time = clean(body.job_time, 40) }
+        if (body.job_end_date !== undefined) update.job_end_date = body.job_end_date === null ? null : validDate(body.job_end_date)
         if (body.job_amount !== undefined) update.job_amount = money(body.job_amount)
-        if (c.job_id) await supabase.from('rsa_jobs').update({ date_start: jobDate, ...(update.job_amount !== undefined ? { revenue: update.job_amount || 0 } : {}) }).eq('id', c.job_id)
-        await log(id, 'job_updated', { new_value: jobDate || 'no date' })
+        const start = update.job_date !== undefined ? update.job_date : c.job_date
+        let end = update.job_end_date !== undefined ? update.job_end_date : c.job_end_date
+        if (start && (!end || end < start)) end = start
+        update.job_end_date = end || null
+        if (c.job_id) await supabase.from('rsa_jobs').update({ date_start: start || null, date_end: end || null, ...(update.job_amount !== undefined ? { revenue: update.job_amount || 0 } : {}) }).eq('id', c.job_id)
+        if (body.job_date !== undefined) await log(id, 'job_updated', { new_value: start || 'no date' })
+        else await log(id, 'job_end_moved', { new_value: end || 'no date' })
         break
       }
 
@@ -330,7 +339,7 @@ export async function POST(request) {
         update = { status: 'completed', completed_at: new Date().toISOString(), next_follow_up: null }
         // Thumbtack customers get asked for the review in Thumbtack (it ranks pros by it).
         if (c.source === 'thumbtack' && !(c.tags || []).includes('thumbtack_review')) update.tags = [...(c.tags || []), 'thumbtack_review']
-        if (c.job_id) await supabase.from('rsa_jobs').update({ status: 'completed', date_end: c.job_date ? undefined : todayET() }).eq('id', c.job_id)
+        if (c.job_id) await supabase.from('rsa_jobs').update({ status: 'completed', date_end: todayET() }).eq('id', c.job_id)
         let prospectId = null
         try { prospectId = await ensureProspect(c.email === 'noemail@placeholder.com' ? { ...c, email: null } : c, { customer: true }) } catch {}
         await log(id, 'status_change', { old_value: c.status, new_value: 'completed' })
