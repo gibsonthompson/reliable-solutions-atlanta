@@ -482,7 +482,7 @@ function ConvertSheet({ record, user, onClose, onDone }) {
   }
   return (
     <Sheet title="They Said Yes" sub={`${record.name}${record.service_type ? ' · ' + record.service_type : ''}`} onClose={onClose}
-      footer={<PrimaryBtn onClick={save} disabled={saving} color="#7c3aed">{saving ? 'Saving...' : 'Book The Work'}</PrimaryBtn>}>
+      footer={<PrimaryBtn onClick={save} disabled={saving} color="#059669">{saving ? 'Saving...' : 'Book The Work'}</PrimaryBtn>}>
       <div><p className="text-xs font-semibold text-gray-500 mb-1.5">When Does Work Start?</p><SlotPicker date={date} time={time} onDate={(d) => { setDate(d); if (end && end < d) setEnd(d) }} onTime={setTime} excludeId={record.id} /></div>
       {date && <div><p className="text-xs font-semibold text-gray-500 mb-1.5">How Long Will It Take?</p><DoneByPicker base={date} value={end || date} onChange={setEnd} /></div>}
       <div><p className="text-xs font-semibold text-gray-500 mb-1.5">Price (Optional)</p><div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div></div>
