@@ -55,10 +55,9 @@ const I = {
 
 export function Sheet({ title, sub, onClose, children, footer, wide = false }) {
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
-      <div className={'bg-white rounded-t-2xl sm:rounded-2xl w-full max-h-[88vh] overflow-y-auto animate-[fadeUp_0.2s_ease-out] ' + (wide ? 'sm:max-w-4xl' : 'sm:max-w-md')} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={onClose}>
+      <div className={'bg-white rounded-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl animate-[popIn_0.18s_ease-out] ' + (wide ? 'max-w-4xl' : 'max-w-md')} onClick={(e) => e.stopPropagation()}>
         <div className="px-5 pt-4 pb-3 border-b border-gray-100">
-          <div className="w-8 h-1 bg-gray-300 rounded-full mx-auto mb-3 sm:hidden" />
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0"><h3 className="text-lg font-bold text-gray-900">{title}</h3>{sub && <p className="text-xs text-gray-400 mt-0.5 truncate">{sub}</p>}</div>
             <button onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-gray-600 p-1 -mr-1"><Icon d={I.x} className="w-5 h-5" /></button>
@@ -552,33 +551,48 @@ function SimpleSheet({ kind, record, user, onClose, onDone }) {
 }
 
 // ---------------- New estimate ----------------
+// Built for the moment someone wants a price: who they are, then the one
+// thing that decides what happens next (do we still need to see the job, or
+// did we already give a price).
 export function NewEstimateSheet({ user, onClose, onDone }) {
   const [f, setF] = useState({ name: '', phone: '', email: '', address: '', service_type: '', scope_of_work: '', notes: '' })
-  const [where, setWhere] = useState('needs_inspection')
+  const [step, setStep] = useState('inspection') // inspection | quoted
   const [inspDate, setInspDate] = useState('')
   const [inspTime, setInspTime] = useState('')
   const [amount, setAmount] = useState('')
-  const [missed, setMissed] = useState(false)
+  const [justCalled, setJustCalled] = useState(false)
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
   const set = (k) => (e) => setF(p => ({ ...p, [k]: e.target.value }))
-  const ok = f.name.trim() && (where !== 'inspection' || inspDate) && (where !== 'quoted' || Number(String(amount).replace(/[^0-9.]/g, '')) > 0 || f.scope_of_work.trim())
+  const ok = !!f.name.trim()
   const save = async () => {
     setSaving(true); setErr('')
     try {
+      const booked = step === 'inspection' && !!inspDate
       const d = await act(user, {
-        action: 'create', ...f, scope_of_work: where === 'quoted' ? f.scope_of_work : '',
-        scheduled_date: where === 'inspection' ? inspDate : null,
-        scheduled_time: where === 'inspection' ? inspTime : null,
-        quoted_amount: where === 'quoted' ? amount : null,
-        next_follow_up: where === 'inspection' && inspDate ? addDaysET(1, inspDate) : todayET(),
-        tags: missed ? ['needs_follow_up'] : [],
+        action: 'create', ...f, scope_of_work: step === 'quoted' ? f.scope_of_work : '',
+        scheduled_date: booked ? inspDate : null,
+        scheduled_time: booked ? inspTime : null,
+        quoted_amount: step === 'quoted' ? amount : null,
+        // Booked: check in the day after the inspection. Otherwise: today, so it gets handled.
+        next_follow_up: booked ? addDaysET(1, inspDate) : step === 'quoted' ? addDaysET(2) : todayET(),
+        just_called: justCalled,
       })
-      onDone(d.data, 'Estimate added')
+      onDone(d.data, booked ? `Inspection booked for ${prettyDate(inspDate)}` : 'Estimate added')
     } catch (e) { setErr(e.message); setSaving(false) }
   }
+  const stepBtn = (key, title, sub) => (
+    <button type="button" onClick={() => setStep(key)} className={'px-3.5 py-3 rounded-xl border-2 text-left transition-all active:scale-[0.98] ' + (step === key ? 'border-[#115997] bg-[#115997]/[0.06]' : 'border-gray-200 hover:bg-gray-50')}>
+      <span className={'block text-sm font-bold ' + (step === key ? 'text-[#115997]' : 'text-gray-800')}>{title}</span>
+      <span className="block text-[11px] text-gray-500 mt-0.5">{sub}</span>
+    </button>
+  )
   return (
-    <Sheet title="New Estimate" sub="Someone who wants a price" onClose={onClose} footer={<PrimaryBtn onClick={save} disabled={!ok || saving}>{saving ? 'Saving...' : 'Add Estimate'}</PrimaryBtn>}>
+    <Sheet title="New Estimate" sub="Someone who wants a price" onClose={onClose} footer={<PrimaryBtn onClick={save} disabled={!ok || saving}>{saving ? 'Saving...' : step === 'inspection' && inspDate ? 'Add And Book Inspection' : 'Add Estimate'}</PrimaryBtn>}>
+      <button type="button" onClick={() => setJustCalled(v => !v)} className={'w-full flex items-center gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors ' + (justCalled ? 'border-emerald-300 bg-emerald-50' : 'border-gray-200 hover:bg-gray-50')}>
+        <span className={'w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 ' + (justCalled ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-gray-300')}>{justCalled && <Icon d={I.done} className="w-3 h-3" />}</span>
+        <span className="text-sm"><span className="font-semibold text-gray-800">They Just Called</span><span className="block text-xs text-gray-500">Marks the lead as a phone call</span></span>
+      </button>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <input value={f.name} onChange={set('name')} placeholder="Name *" autoFocus style={{ fontSize: '16px' }} className={inputCls} />
         <input value={f.phone} onChange={set('phone')} placeholder="Phone" type="tel" style={{ fontSize: '16px' }} className={inputCls} />
@@ -587,25 +601,26 @@ export function NewEstimateSheet({ user, onClose, onDone }) {
         <input value={f.address} onChange={set('address')} placeholder="Property address" autoComplete="street-address" style={{ fontSize: '16px' }} className={inputCls + ' sm:col-span-2'} />
       </div>
       <div>
-        <p className="text-xs font-semibold text-gray-500 mb-2">Where Are They At?</p>
-        <div className="grid grid-cols-3 gap-2">
-          <Choice on={where === 'needs_inspection'} onClick={() => setWhere('needs_inspection')}>Needs Inspection</Choice>
-          <Choice on={where === 'inspection'} onClick={() => setWhere('inspection')}>Inspection Booked</Choice>
-          <Choice on={where === 'quoted'} onClick={() => setWhere('quoted')}>Already Quoted</Choice>
+        <p className="text-xs font-semibold text-gray-500 mb-2">Have We Given Them A Price Yet?</p>
+        <div className="grid grid-cols-2 gap-2">
+          {stepBtn('inspection', 'Not Yet', 'We need to see the job first')}
+          {stepBtn('quoted', 'Yes, Already Quoted', 'They have a price from us')}
         </div>
       </div>
-      {where === 'inspection' && <SlotPicker date={inspDate} time={inspTime} onDate={setInspDate} onTime={setInspTime} />}
-      {where === 'quoted' && (
+      {step === 'inspection' && (
         <div className="space-y-2">
-          <div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Quote amount (if you know it)" style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div>
-          <input value={f.scope_of_work} onChange={set('scope_of_work')} placeholder="Scope Of Work, e.g. full crawl space encapsulation" style={{ fontSize: '16px' }} className={inputCls} />
-          <p className="text-[11px] text-gray-500 px-1">Follow-up texts say: &quot;the estimate we sent over for the <span className="font-semibold text-[#115997]">{f.scope_of_work.trim() || 'scope of work'}</span>&quot;</p>
+          <p className="text-xs font-semibold text-gray-500">Inspection Time <span className="font-normal text-gray-400">(skip if not set yet)</span></p>
+          <SlotPicker date={inspDate} time={inspTime} onDate={setInspDate} onTime={setInspTime} />
+          {inspDate && <button type="button" onClick={() => { setInspDate(''); setInspTime('') }} className="text-xs font-semibold text-gray-500 hover:text-gray-700">Clear Time</button>}
         </div>
       )}
-      <button type="button" onClick={() => setMissed(m => !m)} className={'w-full flex items-center gap-3 px-3.5 py-3 rounded-xl border text-left transition-colors ' + (missed ? 'border-red-200 bg-red-50' : 'border-gray-200 hover:bg-gray-50')}>
-        <span className={'w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 ' + (missed ? 'bg-red-500 border-red-500 text-white' : 'border-gray-300')}>{missed && <Icon d={I.done} className="w-3 h-3" />}</span>
-        <span className="text-sm"><span className="font-semibold text-gray-800">Missed Follow-Up</span><span className="block text-xs text-gray-500">An older estimate nobody followed up on</span></span>
-      </button>
+      {step === 'quoted' && (
+        <div className="space-y-2">
+          <input value={f.scope_of_work} onChange={set('scope_of_work')} placeholder="What the price was for, e.g. crawl space encapsulation" style={{ fontSize: '16px' }} className={inputCls} />
+          <div className="relative"><span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Price (optional)" style={{ fontSize: '16px' }} className={inputCls + ' pl-7'} /></div>
+          <p className="text-[11px] text-gray-500 px-1">We will check in with them in 2 days.</p>
+        </div>
+      )}
       <textarea value={f.notes} onChange={set('notes')} rows={2} placeholder="Notes (optional)" style={{ fontSize: '16px' }} className={inputCls + ' resize-none'} />
       {err && <p className="text-sm text-red-600">{err}</p>}
     </Sheet>

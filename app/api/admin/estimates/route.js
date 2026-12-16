@@ -108,7 +108,7 @@ export async function POST(request) {
         notes: clean(body.notes, 4000),
         scope_of_work: clean(body.scope_of_work, 300),
         status: 'estimate',
-        source: 'admin',
+        source: body.just_called ? 'phone' : 'admin',
         scheduled_date: validDate(body.scheduled_date),
         scheduled_time: clean(body.scheduled_time, 40),
         quoted_amount: money(body.quoted_amount),
@@ -118,7 +118,7 @@ export async function POST(request) {
       }
       const { data, error } = await supabase.from('contact_submissions').insert([row]).select(SELECT).single()
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-      await log(data.id, 'created', { new_value: 'estimate', note: `Added by ${auth.user.name || 'team'}` })
+      await log(data.id, 'created', { new_value: 'estimate', note: `${body.just_called ? 'They called in. ' : ''}Added by ${auth.user.name || 'team'}` })
       try { await ensureProspect({ ...data, phone: row.phone === '0000000000' ? null : row.phone, email: row.email === 'noemail@placeholder.com' ? null : row.email }) } catch {}
       return NextResponse.json({ success: true, data })
     }

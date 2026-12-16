@@ -25,6 +25,7 @@ const LINE = {
   link: 'M13.83 10.17a4 4 0 010 5.66l-3 3a4 4 0 01-5.66-5.66l1.5-1.5m3.5-1.5a4 4 0 010-5.66l3-3a4 4 0 015.66 5.66l-1.5 1.5',
   user: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
   upload: 'M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4',
+  phone: 'M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z',
   search: 'M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z',
 }
 
@@ -32,7 +33,7 @@ const ICON_FOR = {
   thumbtack: 'thumbtack', facebook: 'facebook', facebook_ad: 'facebook', instagram: 'instagram', nextdoor: 'nextdoor',
   yelp: 'yelp', homeadvisor: 'homeadvisor', chatgpt: 'openai', ai: 'openai', youtube: 'youtube', tiktok: 'tiktok',
   bing: 'line:search', referral: 'line:people', yard_sign: 'line:sign', drove_by: 'line:truck', link: 'line:link',
-  website: 'line:globe', team: 'line:user', imported: 'line:upload',
+  website: 'line:globe', called: 'line:phone', team: 'line:user', imported: 'line:upload',
 }
 
 export function GoogleG({ className = 'w-3.5 h-3.5' }) {
