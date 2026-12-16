@@ -28,10 +28,10 @@ const METHOD_LABEL = { text: 'Sent a text', call_no_answer: 'Called, no answer',
 function activityLine(e) {
   if (e.type === 'outreach') return { dot: 'bg-purple-400', title: 'Email: ' + (e.subject || 'No subject'), note: e.body ? e.body.slice(0, 400) : null }
   switch (e.action) {
-    case 'follow_up': return { dot: 'bg-amber-400', title: 'Follow-up: ' + (METHOD_LABEL[e.new_value] || e.new_value), note: e.note }
+    case 'follow_up': return { dot: 'bg-amber-400', title: 'Reached Out: ' + (METHOD_LABEL[e.new_value] || e.new_value), note: e.note }
     case 'inspection_booked': return { dot: 'bg-cyan-400', title: `Inspection booked for ${prettyDate(e.new_value)}${e.note ? ', ' + e.note : ''}` }
-    case 'quote_given': return { dot: 'bg-indigo-400', title: `Quote given: ${money(e.new_value)}`, note: e.note }
-    case 'follow_up_moved': return { dot: 'bg-gray-400', title: `Next follow-up moved to ${prettyDate(e.new_value)}`, note: e.note }
+    case 'quote_given': return { dot: 'bg-indigo-400', title: `Price given: ${money(e.new_value)}`, note: e.note }
+    case 'follow_up_moved': return { dot: 'bg-gray-400', title: `Next check-in moved to ${prettyDate(e.new_value)}`, note: e.note }
     case 'job_updated': return { dot: 'bg-violet-400', title: `Job date set to ${e.new_value === 'no date' ? 'no date' : prettyDate(e.new_value)}` }
     case 'created': return { dot: 'bg-blue-400', title: 'Estimate created', note: e.note }
     case 'status_change':
@@ -176,11 +176,7 @@ export default function ContactPage() {
 
   const stage = normalizeStage(c.status)
   const step = stage === 'estimate' ? estimateStep(c) : null
-  const rec = getRecommendedAction(stage, c)
-  const fu = followUpLabel(c.next_follow_up)
   const email = realEmail(c.email)
-  const STEPS = [['estimate', 'Estimate'], ['job', 'Job'], ['completed', 'Completed']]
-  const stepIndex = stage === 'lost' ? -1 : STEPS.findIndex(s => s[0] === stage)
   const history = [...activityLog.filter(a => !(a.action === 'status_change' && normalizeStage(a.old_value) === normalizeStage(a.new_value))).map(a => ({ ...a, type: 'activity' })), ...outreachLog.map(o => ({ ...o, type: 'outreach' }))].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
   const lastReview = activityLog.find(a => a.action === 'review_request_sent')
   const inboxHref = '/admin/messaging?' + new URLSearchParams({ to: phoneDigits, name: c.name || '' }).toString()
@@ -249,28 +245,10 @@ export default function ContactPage() {
         <ActionTile logo={<AppleMapsLogo muted={!c.address} />} label="Maps" sub={c.address ? 'Directions' : 'No address'} tone="bg-white border border-gray-200 text-gray-800 hover:bg-gray-50" href={appleMapsUrl(c.address)} external="blank" off={!c.address} />
       </div>
 
-      <div className="lg:hidden mb-4 animate-[fadeUp_0.35s_ease-out]">{detailsCard}</div>
+      {/* Where things stand: first thing under the buttons */}
+      <div className="mb-4 animate-[fadeUp_0.35s_ease-out]"><EstimateFlow record={c} user={user} canMessage={canMessage} onChanged={onChanged} contactButtons={false} /></div>
 
-      {/* Where they are + next step */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5 mb-4 animate-[fadeUp_0.36s_ease-out]">
-        {stage === 'lost' ? (
-          <div className="flex items-center gap-3"><span className="w-9 h-9 rounded-xl bg-gray-100 text-gray-500 flex items-center justify-center"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></span><div><p className="text-sm font-bold text-gray-800">Lost</p><p className="text-xs text-gray-500">{c.close_reason || 'No reason given'}{c.lost_at ? ` · ${timeAgo(c.lost_at)}` : ''}</p></div></div>
-        ) : (
-          <div className="flex items-center">
-            {STEPS.map(([k, label], i) => (
-              <div key={k} className="flex items-center flex-1 last:flex-none">
-                <div className="flex items-center gap-2">
-                  <span className={'w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ' + (i < stepIndex ? 'bg-emerald-500 text-white' : i === stepIndex ? 'bg-[#115997] text-white ring-4 ring-[#115997]/15' : 'bg-gray-100 text-gray-400')}>{i < stepIndex ? <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg> : i + 1}</span>
-                  <span className={'text-sm font-semibold ' + (i === stepIndex ? 'text-gray-900' : i < stepIndex ? 'text-emerald-700' : 'text-gray-400')}>{label}</span>
-                </div>
-                {i < STEPS.length - 1 && <div className={'flex-1 h-0.5 mx-3 rounded ' + (i < stepIndex ? 'bg-emerald-400' : 'bg-gray-200')} />}
-              </div>
-            ))}
-          </div>
-        )}
-        {rec && <div className={'mt-4 rounded-xl px-3.5 py-3 flex items-center gap-2.5 ' + (rec.urgency === 'high' ? 'bg-amber-50' : 'bg-blue-50')}>{rec.urgency === 'high' && <span className="w-2 h-2 bg-amber-500 rounded-full animate-pulse flex-shrink-0" />}<p className={'text-sm font-semibold ' + (rec.urgency === 'high' ? 'text-amber-800' : 'text-blue-800')}>{rec.text}</p></div>}
-        <div className="mt-4"><EstimateFlow record={c} user={user} canMessage={canMessage} onChanged={onChanged} contactButtons={false} /></div>
-      </div>
+      <div className="lg:hidden mb-4 animate-[fadeUp_0.36s_ease-out]">{detailsCard}</div>
 
       <div className="grid gap-4 lg:grid-cols-3 animate-[fadeUp_0.45s_ease-out]">
         <div className="lg:col-span-2 space-y-4">
@@ -350,32 +328,9 @@ export default function ContactPage() {
           </div>
         </div>
 
-        {/* Side (first on phones so the follow-up date is near the top) */}
-        <div className="space-y-4 order-first lg:order-none">
-          {stage === 'estimate' && (
-            <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-gray-100">
-              <h3 className="font-bold text-gray-900 mb-3 text-sm">Follow-Up</h3>
-              <span className={'inline-flex px-2.5 py-1 rounded-lg text-sm font-bold ' + fu.tone}>{fu.text}</span>
-              {c.next_follow_up && daysFromToday(c.next_follow_up) > 1 && <p className="text-xs text-gray-500 mt-1.5">{prettyDate(c.next_follow_up, { weekday: 'long', month: 'long', day: 'numeric' })}</p>}
-              <div className="grid grid-cols-2 gap-2 mt-3">
-                <div className="bg-[#F5F6F8] rounded-xl p-2.5"><p className="text-[11px] text-gray-500 font-semibold">Tries</p><p className="text-lg font-bold text-gray-900 tabular-nums">{c.followup_count || 0}</p></div>
-                <div className="bg-[#F5F6F8] rounded-xl p-2.5"><p className="text-[11px] text-gray-500 font-semibold">Last Reached Out</p><p className="text-sm font-bold text-gray-900 mt-0.5">{c.last_follow_up_at ? timeAgo(c.last_follow_up_at) : 'Never'}</p></div>
-              </div>
-            </div>
-          )}
-
-          <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-gray-100">
-            <h3 className="font-bold text-gray-900 mb-3 text-sm">{stage === 'estimate' ? 'Estimate' : 'Job'}</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="bg-cyan-50 rounded-xl p-2.5"><p className="text-[11px] text-cyan-700 font-semibold">Inspection</p><p className="text-sm font-bold text-gray-900 mt-0.5">{c.scheduled_date ? prettyDate(c.scheduled_date) : 'Not booked'}</p>{c.scheduled_time && <p className="text-[11px] text-gray-500">{c.scheduled_time}</p>}</div>
-              <div className="bg-indigo-50 rounded-xl p-2.5"><p className="text-[11px] text-indigo-700 font-semibold">Quote</p><p className="text-sm font-bold text-gray-900 mt-0.5 tabular-nums">{Number(c.quoted_amount) > 0 ? money(c.quoted_amount) : 'Not yet'}</p></div>
-              {stage !== 'estimate' && <>
-                <div className="bg-violet-50 rounded-xl p-2.5"><p className="text-[11px] text-violet-700 font-semibold">Job Date</p><p className="text-sm font-bold text-gray-900 mt-0.5">{c.job_date ? prettyDate(c.job_date) : 'Not set'}</p>{c.job_time && <p className="text-[11px] text-gray-500">{c.job_time}</p>}</div>
-                <div className="bg-emerald-50 rounded-xl p-2.5"><p className="text-[11px] text-emerald-700 font-semibold">Job Price</p><p className="text-sm font-bold text-gray-900 mt-0.5 tabular-nums">{Number(c.job_amount) > 0 ? money(c.job_amount) : 'Not set'}</p></div>
-              </>}
-            </div>
-            {c.job_id && <Link href="/admin/schedule" className="mt-3 block text-center text-xs font-semibold text-[#115997] hover:underline">See it on the Schedule</Link>}
-          </div>
+        {/* Side */}
+        <div className="space-y-4">
+          {c.job_id && <Link href="/admin/schedule" className="block bg-white rounded-2xl shadow-sm p-3.5 border border-gray-100 text-center text-sm font-semibold text-[#115997] hover:underline">See The Job On The Schedule</Link>}
 
           <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-gray-100">
             <h3 className="font-bold text-gray-900 mb-3 text-sm">Google Review</h3>
