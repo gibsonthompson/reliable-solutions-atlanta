@@ -11,8 +11,10 @@ const DEFAULT_SERVICES = [
   'Crawl Space Repair',
   'Crawl Space Waterproofing',
   'Concrete Repair',
+  'Crack Injection',
   'Drainage',
   'Foundation Repair',
+  'Mold Remediation',
 ]
 
 const REFERRAL_OPTIONS = [
@@ -27,6 +29,12 @@ const REFERRAL_OPTIONS = [
   'Angi / HomeAdvisor',
   'Other',
 ]
+
+// "Other" plus what they typed, e.g. "Other: Church bulletin".
+export function referralValue(choice, typed) {
+  const t = String(typed || '').trim()
+  return choice === 'Other' && t ? `Other: ${t}` : choice
+}
 
 const inputCls = 'w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#84d2f2] focus:border-[#2692cc] outline-none transition-all bg-white'
 const selectBtnCls = 'px-4 py-3 border border-gray-200 rounded-lg bg-white text-base'
@@ -44,7 +52,9 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
     started.current = true
     track('form_start', { label: formLabel, props: trackMode ? { mode: trackMode } : undefined })
   }
-  const serviceNames = (services && services.length ? services.map(s => s.name || s) : DEFAULT_SERVICES)
+  // Page-provided services first, then any form-only services they don't list.
+  const given = services && services.length ? services.map(s => s.name || s) : []
+  const serviceNames = given.length ? [...given, ...DEFAULT_SERVICES.filter(n => !given.includes(n))] : DEFAULT_SERVICES
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -57,6 +67,7 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
   const [status, setStatus] = useState('idle')
   const [phoneError, setPhoneError] = useState('')
   const [serviceError, setServiceError] = useState('')
+  const [otherSource, setOtherSource] = useState('')
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -96,7 +107,7 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, message: note || undefined, company: honeypot, attribution: { ...getAttribution(), form: formLabel, ...(trackSource ? { opened_by: trackSource } : {}) }, elapsed_ms: Date.now() - openedAt.current }),
+        body: JSON.stringify({ ...formData, referral_source: referralValue(formData.referral_source, otherSource), message: note || undefined, company: honeypot, attribution: { ...getAttribution(), form: formLabel, ...(trackSource ? { opened_by: trackSource } : {}) }, elapsed_ms: Date.now() - openedAt.current }),
       })
 
       if (!response.ok) throw new Error('Failed to submit')
@@ -121,6 +132,8 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
 
       setStatus('complete')
       setFormData({ name: '', email: '', phone: '', address: '', service_type: '', referral_source: '' })
+      setOtherSource('')
+      setOtherSource('')
       onSubmitted?.()
     } catch (error) {
       track('form_error', { label: formLabel, props: { field: 'server' } })
@@ -206,6 +219,9 @@ export default function HomeQuoteForm({ services, compact = false, defaultServic
           placeholder="Select one..."
           buttonClassName={selectBtnCls}
         />
+        {formData.referral_source === 'Other' && (
+          <input type="text" value={otherSource} onChange={(e) => setOtherSource(e.target.value)} autoFocus maxLength={120} className={inputCls + ' mt-2'} style={{ fontSize: '16px' }} placeholder="Where did you hear about us?" />
+        )}
       </div>
       <button type="submit" disabled={status === 'submitting'} className="w-full py-4 rounded-lg font-bold text-lg text-white bg-[#115997] hover:bg-[#273373] shadow-lg shadow-[#115997]/25 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.99]">
         {status === 'submitting' ? 'Sending...' : (submitLabel || 'Get My Free Estimate')}

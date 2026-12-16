@@ -66,6 +66,8 @@ function eventKind(body) {
 function serviceFrom(category, description) {
   const t = `${category || ''} ${description || ''}`.toLowerCase()
   const rules = [
+    [/mold|mildew/, 'Mold Remediation'],
+    [/crack.*inject|inject.*crack|epoxy|polyurethane/, 'Crack Injection'],
     [/crawl ?space.*(encapsul|vapor|barrier)|encapsul/, 'Crawl Space Encapsulation'],
     [/crawl ?space.*(waterproof|moisture|water)/, 'Crawl Space Waterproofing'],
     [/crawl ?space/, 'Crawl Space Repair'],

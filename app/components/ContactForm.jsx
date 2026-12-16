@@ -4,6 +4,7 @@ import { useState, useRef } from 'react'
 import { track, getAttribution } from '../../lib/track'
 import { notify } from './notify'
 import ThemedSelect from '../admin/components/ThemedSelect'
+import { referralValue } from './HomeQuoteForm'
 
 const selectBtnCls = 'px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 text-gray-800 text-base'
 
@@ -20,6 +21,8 @@ export default function ContactForm() {
   const [honeypot, setHoneypot] = useState('')
   const [status, setStatus] = useState('idle')
   const [serviceError, setServiceError] = useState('')
+  const [otherService, setOtherService] = useState('')
+  const [otherSource, setOtherSource] = useState('')
 
   const serviceOptions = [
     'Basement Waterproofing',
@@ -28,7 +31,9 @@ export default function ContactForm() {
     'Crawl Space Encapsulation',
     'Crawl Space Waterproofing',
     'Concrete Repair',
+    'Crack Injection',
     'Drainage',
+    'Mold Remediation',
     'Other',
   ]
 
@@ -69,7 +74,12 @@ export default function ContactForm() {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, company: honeypot, attribution: { ...getAttribution(), form: 'Contact Page Form' }, elapsed_ms: Date.now() - openedAt.current }),
+        body: JSON.stringify({
+          ...formData,
+          referral_source: referralValue(formData.referral_source, otherSource),
+          // Typed "Other" service goes at the top of their message.
+          message: formData.service_type === 'Other' && otherService.trim() ? `Service needed: ${otherService.trim()}${formData.message ? '\n\n' + formData.message : ''}` : formData.message,
+          company: honeypot, attribution: { ...getAttribution(), form: 'Contact Page Form' }, elapsed_ms: Date.now() - openedAt.current }),
       })
 
       if (!response.ok) throw new Error('Failed to submit')
@@ -92,6 +102,8 @@ export default function ContactForm() {
       // Request received. Show the thank-you; the team gets the new lead alert.
       setStatus('complete')
       setFormData({ name: '', email: '', phone: '', address: '', service_type: '', referral_source: '', message: '' })
+      setOtherService(''); setOtherSource('')
+      setOtherService(''); setOtherSource('')
     } catch (error) {
       track('form_error', { label: 'Contact Page Form', props: { field: 'server' } })
       setStatus('error')
@@ -163,6 +175,9 @@ export default function ContactForm() {
             placeholder="Select a service"
             buttonClassName={selectBtnCls + (serviceError ? ' ring-2 ring-red-400' : '')}
           />
+          {formData.service_type === 'Other' && (
+            <input type="text" value={otherService} onChange={(e) => setOtherService(e.target.value)} autoFocus maxLength={120} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800 text-base mt-2" placeholder="What do you need help with?" />
+          )}
           {serviceError && <p className="text-red-200 text-xs mt-1">{serviceError}</p>}
         </div>
       </div>
@@ -181,6 +196,9 @@ export default function ContactForm() {
           placeholder="Select one..."
           buttonClassName={selectBtnCls}
         />
+        {formData.referral_source === 'Other' && (
+          <input type="text" value={otherSource} onChange={(e) => setOtherSource(e.target.value)} autoFocus maxLength={120} className="w-full px-4 py-3 bg-white/80 backdrop-blur-sm rounded-lg border-0 focus:ring-2 focus:ring-[#115997] text-gray-800 text-base mt-2" placeholder="Where did you hear about us?" />
+        )}
       </div>
 
       <div>
