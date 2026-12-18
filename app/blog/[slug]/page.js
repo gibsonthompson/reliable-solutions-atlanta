@@ -1682,7 +1682,11 @@ export default async function BlogPost({ params }) {
     if (!genPost || !genPost.html_content) {
       notFound()
     }
-    return <GeneratedPostPage post={genPost} />
+    // Hand-built guides, so newer posts can link to them in Related Guides.
+    const handbuiltPosts = Object.entries(blogPosts)
+      .filter(([s2]) => !RETIRED_REDIRECTS[s2] && !REMOVED_SLUGS.includes(s2))
+      .map(([s2, p2]) => ({ slug: s2, title: p2.title, category: p2.category }))
+    return <GeneratedPostPage post={genPost} handbuiltPosts={handbuiltPosts} />
   }
 
   // ── Static post renderer (existing block-based posts) ──

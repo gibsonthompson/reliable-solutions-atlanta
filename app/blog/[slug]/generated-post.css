@@ -248,3 +248,183 @@
   text-wrap: pretty;
 }
 
+
+/* Byline: who wrote it, when it was published and last updated */
+.post-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0;
+  color: #6b7280;
+  font-size: 0.95rem;
+}
+
+.post-byline a {
+  color: #115997;
+  font-weight: 600;
+}
+
+.post-byline-dot {
+  margin: 0 0.6rem;
+}
+
+/* In This Guide */
+.generated-article .post-toc {
+  background: #eef6fc;
+  border: 1px solid #cfe6f6;
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 2.5rem;
+}
+
+.generated-article .post-toc-title {
+  font-weight: 700;
+  color: #273373;
+  margin-bottom: 0.6rem;
+  font-size: 1rem;
+}
+
+.generated-article .post-toc ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+  margin: 0;
+  columns: 1;
+}
+
+@media (min-width: 768px) {
+  .generated-article .post-toc ol {
+    columns: 2;
+    column-gap: 2rem;
+  }
+}
+
+.generated-article .post-toc li {
+  margin-bottom: 0.4rem;
+  break-inside: avoid;
+  color: #115997;
+}
+
+.generated-article .post-toc a {
+  color: #115997;
+  font-weight: 600;
+  font-size: 0.975rem;
+  text-wrap: pretty;
+}
+
+.generated-article .post-toc a:hover {
+  color: #273373;
+}
+
+.generated-article .article-content h2[id] {
+  scroll-margin-top: 6rem;
+}
+
+/* Sources, About and Related Guides */
+.generated-article .post-sources,
+.generated-article .post-about,
+.generated-article .post-related {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.generated-article .post-sources h2,
+.generated-article .post-about h2,
+.generated-article .post-related h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #273373;
+  margin-bottom: 1rem;
+}
+
+.generated-article .post-sources ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+
+.generated-article .post-sources li {
+  margin-bottom: 0.6rem;
+  color: #374151;
+  font-size: 0.975rem;
+  line-height: 1.5;
+}
+
+.generated-article .post-sources a {
+  color: #115997;
+  font-weight: 600;
+}
+
+.generated-article .post-source-host {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  background: #eef6fc;
+  color: #273373;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.generated-article .post-about {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-left: 4px solid #115997;
+  border-radius: 0 0.75rem 0.75rem 0;
+  padding: 1.5rem;
+}
+
+.generated-article .post-about p {
+  color: #374151;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.generated-article .post-about a {
+  color: #115997;
+  font-weight: 600;
+}
+
+.generated-article .post-related-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .generated-article .post-related-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.generated-article .post-related-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  background: white;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.generated-article .post-related-card:hover {
+  border-color: #115997;
+  box-shadow: 0 4px 14px rgba(17, 89, 151, 0.12);
+}
+
+.generated-article .post-related-tag {
+  align-self: flex-start;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: #eef6fc;
+  color: #115997;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.generated-article .post-related-title {
+  color: #273373;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}

@@ -59,6 +59,48 @@ function modifiedDate(post) {
   return published || updated || undefined
 }
 
+// Plain text from a bit of post HTML.
+function textOf(html) {
+  return (html || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, ' ').trim()
+}
+
+// "In this guide" list, built from the post's own h2 ids.
+function tableOfContents(html) {
+  const items = []
+  const re = /<h2[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/h2>/gi
+  let m
+  while ((m = re.exec(html)) !== null) {
+    if (m[1] === 'faq-heading') continue
+    items.push({ id: m[1], text: textOf(m[2]) })
+  }
+  return items
+}
+
+// Every outside page the post links to, listed once, so readers and AI search
+// tools can see where each number and claim comes from.
+function sourcesOf(html) {
+  const seen = new Map()
+  const re = /<a([^>]+)>([\s\S]*?)<\/a>/gi
+  let m
+  while ((m = re.exec(html)) !== null) {
+    const href = m[1].match(/href="(https?:\/\/[^"]+)"/i)
+    if (!href) continue
+    const url = href[1]
+    if (/waterhelpme\.com/i.test(url) || seen.has(url)) continue
+    // A link's title attribute names the source (for example "NRMCA, Cracking Concrete Surfaces").
+    const title = m[1].match(/title="([^"]+)"/i)
+    let host = url
+    try { host = new URL(url).hostname.replace(/^www\./, '') } catch {}
+    seen.set(url, { url, host, text: title ? textOf(title[1]) : textOf(m[2]) })
+  }
+  return [...seen.values()]
+}
+
+function prettyDate(iso) {
+  if (!iso) return null
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
+}
+
 export function generatedPostMetadata(post) {
   const url = `${SITE_URL}/blog/${post.slug}`
   const description = post.meta_description || post.title
@@ -205,13 +247,34 @@ export async function getGeneratedPostsForIndex() {
   }
 }
 
-export function GeneratedPostPage({ post }) {
+// Up to 4 neighbors for a post: same topic first (hand-built and newer posts), then the newest others.
+async function relatedFor(post, handbuiltPosts) {
+  const label = CATEGORY_LABELS[post.category] || post.category
+  const newer = (await getGeneratedPostsForIndex()).filter(p => p.slug !== post.slug)
+  const older = (handbuiltPosts || []).filter(p => p.slug !== post.slug)
+  const same = [
+    ...newer.filter(p => p.category === label).map(p => ({ slug: p.slug, title: p.title, category: p.category })),
+    ...older.filter(p => p.category === label),
+  ]
+  const rest = newer.filter(p => p.category !== label).map(p => ({ slug: p.slug, title: p.title, category: p.category }))
+  const picked = [...same, ...rest].slice(0, 4)
+  // Keep rows full: show 4 or 2, never an odd leftover.
+  return picked.length >= 4 ? picked : picked.slice(0, picked.length - (picked.length % 2))
+}
+
+export async function GeneratedPostPage({ post, handbuiltPosts }) {
   const category = CATEGORY_LABELS[post.category] || post.category || 'Guide'
   const html = cleanHtml(post.html_content)
   const url = `${SITE_URL}/blog/${post.slug}`
   const publishDate = post.publish_date
     ? new Date(`${post.publish_date}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
     : new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+
+  const modified = modifiedDate(post)
+  const updatedDate = modified && post.publish_date && modified > post.publish_date ? prettyDate(modified) : null
+  const toc = tableOfContents(html)
+  const sources = sourcesOf(html)
+  const related = await relatedFor(post, handbuiltPosts)
 
   // Extract FAQ items for schema
   const faqItems = []
@@ -241,10 +304,13 @@ export function GeneratedPostPage({ post }) {
         description: post.meta_description || post.title,
         image: [postImageUrl(post)],
         datePublished: post.publish_date || undefined,
-        dateModified: modifiedDate(post),
-        author: { '@id': BUSINESS_ID },
+        dateModified: modified,
+        author: { '@type': 'Organization', '@id': BUSINESS_ID, name: 'Reliable Solutions Atlanta', url: `${SITE_URL}/about` },
         publisher: { '@id': BUSINESS_ID },
         mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+        isPartOf: { '@type': 'Blog', '@id': `${SITE_URL}/blog#blog`, name: 'Reliable Solutions Atlanta Blog', url: `${SITE_URL}/blog` },
+        ...(post.primary_keyword ? { about: post.primary_keyword } : {}),
+        ...(sources.length > 0 ? { citation: sources.map(src => src.url) } : {}),
         url,
         wordCount: post.word_count || undefined,
         articleSection: category,
@@ -287,9 +353,17 @@ export function GeneratedPostPage({ post }) {
             <span className="inline-block text-[#115997] text-sm font-semibold mb-4">{category}</span>
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-[#273373] font-display mb-6">{post.title}</h1>
             <div className="w-24 h-1 bg-gradient-to-r from-[#115997] to-[#84d2f2] rounded-full mb-6"></div>
-            <div className="flex items-center text-gray-500">
-              <time dateTime={post.publish_date || undefined}>{publishDate}</time>
-              <span className="mx-3">&bull;</span>
+            <div className="post-byline">
+              <span>By <Link href="/about">Reliable Solutions Atlanta</Link></span>
+              <span className="post-byline-dot">&bull;</span>
+              <span>Published <time dateTime={post.publish_date || undefined}>{publishDate}</time></span>
+              {updatedDate && (
+                <>
+                  <span className="post-byline-dot">&bull;</span>
+                  <span>Updated <time dateTime={modified}>{updatedDate}</time></span>
+                </>
+              )}
+              <span className="post-byline-dot">&bull;</span>
               <span>{post.read_time || `${Math.ceil((post.word_count || 2000) / 200)} min read`}</span>
             </div>
           </div>
@@ -299,7 +373,55 @@ export function GeneratedPostPage({ post }) {
       <section className="pb-16 md:pb-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl generated-article">
+            {toc.length >= 3 && (
+              <nav className="post-toc" aria-label="In this guide">
+                <p className="post-toc-title">In This Guide</p>
+                <ol>
+                  {toc.map(item => (
+                    <li key={item.id}><a href={`#${item.id}`}>{item.text}</a></li>
+                  ))}
+                </ol>
+              </nav>
+            )}
+
             <div className="article-content" dangerouslySetInnerHTML={{ __html: html }} />
+
+            {sources.length > 0 && (
+              <section className="post-sources" aria-labelledby="sources-heading">
+                <h2 id="sources-heading">Sources</h2>
+                <ol>
+                  {sources.map(src => (
+                    <li key={src.url}>
+                      <a href={src.url} target="_blank" rel="noopener">{src.text}</a>
+                      <span className="post-source-host">{src.host}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            <section className="post-about" aria-labelledby="about-heading">
+              <h2 id="about-heading">About Reliable Solutions Atlanta</h2>
+              <p>
+                Reliable Solutions Atlanta is a family owned waterproofing and foundation repair company serving Metro Atlanta since 2015.
+                The team has over 20 years of experience, is BBB A+ accredited, IICRC certified, licensed and insured, and offers free inspections.
+                Call or text <a href="tel:770-895-2039">770-895-2039</a> or <Link href="/about">learn more about us</Link>.
+              </p>
+            </section>
+
+            {related.length > 0 && (
+              <section className="post-related" aria-labelledby="related-heading">
+                <h2 id="related-heading">Related Guides</h2>
+                <div className="post-related-grid">
+                  {related.map(r => (
+                    <Link key={r.slug} href={`/blog/${r.slug}`} className="post-related-card">
+                      <span className="post-related-tag">{r.category}</span>
+                      <span className="post-related-title">{r.title}</span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         </div>
       </section>
